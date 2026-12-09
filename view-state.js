@@ -81,7 +81,7 @@ const viewState=(()=>{
    if(!history.state?.mvViewport||history.state.mvViewport.session!==session){depth=0;history.replaceState({...history.state,mvViewport:{session,depth,route:next}},'');}
    else if(!same){depth++;history.pushState({mvViewport:{session,depth,route:next}},'');}
   }
-  fromHistory=false;decorate();restoreDrafts();restore(saved||{y:0,anchor:null});
+  fromHistory=false;decorate();restoreDrafts();if(typeof cmIdentity!=='undefined')cmIdentity.refreshComposers();restore(saved||{y:0,anchor:null});
   for(const el of root().querySelectorAll('.ov2')){
    const old=overlays.find(item=>item.id===(el.querySelector('input,textarea,form')?.id||''));if(old)el.scrollTop=old.top;
   }

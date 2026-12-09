@@ -64,7 +64,7 @@ test('스크롤 및 화면 이동이 저장된 세계관·게시물을 수정하
 const app=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 function comments(){
  const elements={};const c=vm.createContext({console,structuredClone,ResizeObserver:class{},window:{},document:{getElementById:id=>elements[id]||null},viewState:{clearComposer(){},focusReply(){}}});
- vm.runInContext(app,c);const run=s=>vm.runInContext(s,c);
+ vm.runInContext(app,c);vm.runInContext(fs.readFileSync(path.join(__dirname,'cm-identity.js'),'utf8'),c);const run=s=>vm.runInContext(s,c);
  run(`const world=mkWorld('test');S={cur:world.id,worlds:[world]};world.accounts=[{id:'alice',nick:'앨리스'},{id:'bob',nick:'밥'}];const ch=getCh(world,'channel');world.posts=[{id:'p',ch:ch.id,platform:'cm',comments:[{a:'alice',t:'parent',re:-1,time:1},{a:'bob',t:'reply',re:0,time:2}],body:'body',imgs:[],msComments:true}];save=()=>{};render=()=>{};`);
  return {run,elements};
 }

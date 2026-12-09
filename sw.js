@@ -1,5 +1,5 @@
-const cacheName='myverse-cloud-shell-v2';
-const shell=['./','./index.html','./view-state.js','./sync-config.js','./sync.mjs','./codec.mjs','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const cacheName='myverse-cloud-shell-v3';
+const shell=['./','./index.html','./view-state.js','./cm-identity.js','./sync-config.js','./sync.mjs','./codec.mjs','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const base=new URL(self.registration.scope);
 const paths=new Set(shell.map(file=>new URL(file,base).pathname));
 self.addEventListener('install',event=>{
