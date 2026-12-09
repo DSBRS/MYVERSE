@@ -96,3 +96,18 @@ test('좋아요로 다시 렌더링해도 작성 중인 댓글과 선택 계정 
 test('삭제된 게시물로 브라우저 뒤로 가기 시 목록으로 복귀',()=>{
  const f=fixture();f.run('ui.view={id:"one"}');f.render();f.run('S.worlds[0].posts=[];ui.view=null');f.render();f.run('viewState.back()');assert.equal(f.run('ui.view'),null);
 });
+
+test('유튜브 타임라인 클릭은 장면만 변경하고 최상단 이동을 요청하지 않음',()=>{
+ const {run}=comments();
+ run(`FP('p').platform='yt';FP('p').title='영상';FP('p').len='2:00';FP('p').tl=[{t:'00:00',title:'시작',desc:'첫 장면',lines:[],ix:[]},{t:'01:00',title:'다음 장면',desc:'두 번째 장면',lines:[],ix:[]}];ui.tab='yt';ui.view={t:'vid',id:'p'};ui.tl=0;let renders=0;render=()=>renders++;`);
+ const markup=run(`vidView(W(),FP('p'))`);
+ const handler=markup.match(/onclick="(ui\.tl=1;[^"]*)"/)[1];
+ run(handler);
+ assert.equal(run('ui.tl'),1);assert.equal(run('renders'),1);assert.equal(run('ui.view.id'),'p');
+ assert.match(run(`vidView(W(),FP('p'))`),/두 번째 장면/);
+});
+test('같은 영상의 타임라인을 선택하고 이미지 높이가 바뀌어도 위치 보존',()=>{
+ const f=fixture();f.run('ui.tab="yt";ui.view={t:"vid",id:"video"}');f.render();
+ f.win.scrollY=420;f.run('ui.tl=1');f.render();assert.equal(f.win.scrollY,420);
+ f.root.children[1].position+=180;f.resize();f.flush();assert.equal(f.win.scrollY,600);
+});
