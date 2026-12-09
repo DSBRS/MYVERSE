@@ -1,0 +1,121 @@
+/* Ephemeral navigation/viewport state. No changes to world or post storage. */
+const viewState=(()=>{
+ const positions=new Map(),drafts=new Map();
+ const session=Math.random().toString(36).slice(2);
+ let current=null,currentRoute=null,restoring=null,frame=0,observer=null,fromHistory=false,depth=0,recordFrame=0,lastInput=0;
+ const root=()=>document.getElementById('app');
+ const route=()=>({world:S.cur,tab:ui.tab,view:ui.view?{...ui.view}:null,ct:ui.view?.t==='ch'?ui.ct||'home':null});
+ const key=r=>JSON.stringify([r.world,r.tab,r.view?.t||'',r.view?.id||'',r.ct]);
+ const y=()=>Math.max(0,window.scrollY||document.scrollingElement?.scrollTop||0);
+ const anchors=()=>Array.from(root()?.querySelectorAll('[data-scroll-key]')||[]).filter(el=>!el.closest('.top,.ov,.ov2,nav'));
+ function snapshot(){
+  const top=y();let anchor=null;
+  if(top>0)for(const el of anchors()){
+   const rect=el.getBoundingClientRect();
+   if(rect.height>0&&rect.top<=64&&rect.bottom>64&&(!anchor||rect.top>=anchor.offset))anchor={id:el.dataset.scrollKey,offset:rect.top};
+  }
+  return {y:top,anchor};
+ }
+ function remember(){if(current)positions.set(current,snapshot());}
+ function stop(){restoring=null;cancelAnimationFrame(frame);frame=0;}
+ function controls(form){return Array.from(form.querySelectorAll('input,textarea,select')).filter(el=>el.type!=='submit');}
+ function rememberDrafts(){
+  for(const form of root()?.querySelectorAll('[data-composer-key]')||[]){
+   drafts.set(JSON.stringify([currentRoute?.world,form.dataset.composerKey]),controls(form).map(el=>({id:el.id,name:el.name,value:el.value})));
+  }
+ }
+ function restoreDrafts(){
+  for(const form of root().querySelectorAll('[data-composer-key]')){
+   const values=drafts.get(JSON.stringify([S.cur,form.dataset.composerKey]));
+   for(const el of controls(form)){
+    const value=values?.find(v=>el.id?v.id===el.id:v.name===el.name);
+    if(value&&(!(el.tagName==='SELECT')||Array.from(el.options).some(o=>o.value===value.value)))el.value=value.value;
+   }
+  }
+ }
+ function decorate(){
+  // Stable content anchors survive re-rendering and changes in image height.
+  Array.from(root().children).forEach((el,i)=>{if(!el.dataset.scrollKey&&!el.matches('.ov,.ov2,nav,.fab,.mv-dock'))el.dataset.scrollKey='section:'+i;});
+  const counts=new Map();
+  for(const el of root().querySelectorAll('.pw,.cap,.ms-figure, [data-composer-key]')){
+   if(el.dataset.scrollKey||el.closest('.ov,.ov2'))continue;
+   const parent=el.parentElement.closest('[data-scroll-key]');
+   const base=(parent?.dataset.scrollKey||'screen')+':'+(el.dataset.composerKey||hash(el.textContent));
+   const index=counts.get(base)||0;counts.set(base,index+1);el.dataset.scrollKey=base+':'+index;
+  }
+ }
+ function apply(){
+  frame=0;if(!restoring||current!==restoring.key)return;
+  const saved=restoring.saved;
+  const anchor=saved.anchor&&anchors().find(el=>el.dataset.scrollKey===saved.anchor.id);
+  const target=anchor?y()+anchor.getBoundingClientRect().top-saved.anchor.offset:saved.y;
+  if(Math.abs(y()-Math.max(0,target))>.5)window.scrollTo({top:Math.max(0,target),left:0,behavior:'instant'});
+ }
+ function schedule(){if(restoring&&!frame)frame=requestAnimationFrame(apply);}
+ function layoutChanged(){
+  // Continue anchoring delayed images while reading, but never fight a gesture.
+  if(!restoring){
+   if(Date.now()-lastInput<180)return;
+   const saved=positions.get(current);if(!saved)return;
+   restoring={key:current,saved};
+  }
+  schedule();
+ }
+ function restore(saved){
+  stop();observer?.disconnect();restoring={key:current,saved};apply();schedule();
+  observer=new ResizeObserver(layoutChanged);observer.observe(root());
+  // Safari may finish layout or decode images after the first animation frame.
+  for(const img of root().querySelectorAll('img'))if(!img.complete){img.addEventListener('load',layoutChanged,{once:true});img.addEventListener('error',layoutChanged,{once:true});}
+  document.fonts?.ready.then(layoutChanged);
+ }
+ function before(){
+  cancelAnimationFrame(recordFrame);recordFrame=0;remember();rememberDrafts();stop();observer?.disconnect();
+  if(current&&key(route())!==current){ui.rt=null;ui.msReply=null;ui.ce=null;}
+  return Array.from(root()?.querySelectorAll('.ov2')||[],el=>({top:el.scrollTop,id:el.querySelector('input,textarea,form')?.id||''}));
+ }
+ function after(overlays=[]){
+  const next=route(),nextKey=key(next),same=current===nextKey;
+  const saved=same?positions.get(current):(!next.view||fromHistory)?positions.get(nextKey):null;
+  current=nextKey;currentRoute=next;
+  if(!fromHistory){
+   if(!history.state?.mvViewport||history.state.mvViewport.session!==session){depth=0;history.replaceState({...history.state,mvViewport:{session,depth,route:next}},'');}
+   else if(!same){depth++;history.pushState({mvViewport:{session,depth,route:next}},'');}
+  }
+  fromHistory=false;decorate();restoreDrafts();restore(saved||{y:0,anchor:null});
+  for(const el of root().querySelectorAll('.ov2')){
+   const old=overlays.find(item=>item.id===(el.querySelector('input,textarea,form')?.id||''));if(old)el.scrollTop=old.top;
+  }
+ }
+ function back(){
+  if(depth>0&&history.state?.mvViewport?.session===session){history.back();return;}
+  ui.view=null;render();
+ }
+ function pop(event){
+  const saved=event.state?.mvViewport;if(saved?.session!==session)return;
+  const r=saved.route,w=S.worlds.find(w=>w.id===r.world);if(!w)return;
+  const view=r.view&&(!['prof','ch'].includes(r.view.t)&&!w.posts.some(p=>p.id===r.view.id))?null:r.view;
+  fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;
+  ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;
+  render();
+ }
+ function clearComposer(){
+  const form=root()?.querySelector('[data-composer-key]');if(!form)return;
+  drafts.delete(JSON.stringify([S.cur,form.dataset.composerKey]));
+  for(const el of form.querySelectorAll('#cx_t,textarea[name=body]'))el.value='';
+ }
+ function focusReply(id='cx_t'){
+  const input=document.getElementById(id)||document.querySelector('#ms-comment textarea');
+  if(!input)return;
+  // Keep focus from scrolling the whole document to a distant composer.
+  input.focus({preventScroll:true});
+ }
+ for(const name of ['touchstart','touchmove','wheel','pointerdown','keydown'])window.addEventListener(name,()=>{lastInput=Date.now();stop();remember();},{passive:true});
+ window.addEventListener('scroll',()=>{
+  if(!restoring&&!recordFrame)recordFrame=requestAnimationFrame(()=>{recordFrame=0;remember();});
+ },{passive:true});
+ window.addEventListener('resize',layoutChanged,{passive:true});
+ window.addEventListener('popstate',pop);
+ window.addEventListener('pagehide',remember);
+ if('scrollRestoration' in history)history.scrollRestoration='manual';
+ return {before,after,back,clearComposer,focusReply,top(){positions.set(current,{y:0,anchor:null});restore({y:0,anchor:null});}};
+})();
