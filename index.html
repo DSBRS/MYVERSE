@@ -23,6 +23,7 @@ nav div{display:flex;width:100%;max-width:600px}nav button{flex:1;border:0;borde
 .stories{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:10px 16px;border-bottom:1px solid var(--ln)}.stories::-webkit-scrollbar{display:none}
 .st{text-align:center;font-size:11px;width:62px;flex:none}.ring{padding:2px;border-radius:50%;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);display:inline-block}.ring .av{border:2px solid var(--bg)}
 .ac{display:flex;flex-direction:column;align-items:center;flex:none}.vl{flex:1;width:2px;background:var(--ln);margin-top:4px;min-height:12px}.mn{color:#1d9bf0;cursor:pointer}.slot{position:relative;background:var(--sub);overflow:hidden}.slot img{width:100%;display:block;object-fit:cover}.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mut);text-align:center;padding:16px;font-size:13px;min-height:120px}.ctl{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;padding:6px;background:rgba(0,0,0,.5)}.ctl button{font-size:12px;padding:3px 10px}.igm{position:relative}.sl{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.sl::-webkit-scrollbar{display:none}.sq{flex:0 0 100%;aspect-ratio:1/1;scroll-snap-align:start}.sq img,.sq .ph{height:100%}.cnt{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px}.xg{display:grid;gap:2px;border-radius:14px;overflow:hidden;margin-top:8px;border:1px solid var(--ln)}.xg.n2,.xg.n3,.xg.n4{grid-template-columns:1fr 1fr}.cmi{margin:8px 0;border-radius:4px}.c2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ov2{position:fixed;inset:0;background:var(--bg);color:var(--fg);z-index:30;overflow-y:auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}.fab{position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;z-index:7;opacity:.9}.fab.on{background:var(--ac);color:#fff;border:0}.f2{bottom:calc(112px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg)}.cpz{padding:10px 16px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}.thw{position:relative}.th{aspect-ratio:16/9;flex:0 0 100%;scroll-snap-align:start}.th img,.th .ph{height:100%;width:100%}.dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;padding:1px 6px;border-radius:4px;z-index:2}.ban{height:90px;background:var(--sub) center/cover}.opn{background:var(--sub);padding:0 6px;border-radius:10px}.pl{position:relative;border:1px solid var(--ln);border-radius:20px;padding:8px 14px;margin:4px 0;display:flex;justify-content:space-between;overflow:hidden}.plb{position:absolute;left:0;top:0;bottom:0;background:var(--sub)}.pl span,.pl b{position:relative}.cm1{padding:14px 16px;border-bottom:1px solid var(--ln)}.nk{font-weight:700;font-size:14px;margin-bottom:3px}.tx{font-size:14px;line-height:1.55}.mt{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:12px;margin-top:6px}.rp{display:flex;gap:8px;margin-top:12px}.arr{color:var(--mut);padding-top:10px;flex:none}.rb{flex:1;min-width:0;background:var(--sub);border-radius:6px}.ri{padding:10px 12px}.ri+.ri{border-top:1px solid var(--ln)}.qt{border:1px solid var(--ln);border-radius:12px;padding:8px 12px;margin-top:8px}.cap{padding:2px 16px}.cc{padding:10px 16px;border-bottom:1px solid var(--ln);font-size:14px;line-height:1.5}.cc.re{background:var(--sub);padding-left:32px}.cc b{font-weight:700}
+.cm-unread{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;background:#c62828;color:#fff;font-size:10px;line-height:14px;vertical-align:1px}
 .cmrow{padding:12px 16px;border-bottom:1px solid var(--ln)}.cmrow b.t{display:block;font-size:17px;line-height:1.35;margin-bottom:3px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;scrollbar-width:none}.chips button{white-space:nowrap;font-size:13px;border-radius:16px;padding:5px 10px}.chips button.on{background:var(--fg);color:var(--bg)}
 .xp{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ln)}.xp>div:last-child{min-width:0;flex:1}
@@ -173,11 +174,14 @@ function ypSave(){const w=W(),g=id=>document.getElementById(id).value.trim(),k=g
  w.hashes=w.hashes.filter(h=>h!==hash(b));reg(w,[b],vnow(w),'직접 작성');ui.yp=null;ui.view=null;save();render()}
 const splitBlocks=t=>t.replace(/\r/g,'').split(/^[ \t]*-{3,}[ \t]*$/m).map(s=>s.trim()).filter(Boolean);
 function ensure(w,id,type){if(!w.accounts.find(a=>a.id==id))w.accounts.push({id,nick:id,emoji:'🙂',bio:'',type:type||'일반 팬',verified:false,club:'',followers:0,following:0})}
-function reg(w,blocks,base,label){
+function reg(w,blocks,base,label,commentsRead=false){
  const up={id:uid(),time:Date.now(),label,ids:[],skip:0};let i=0;
  for(const b of blocks){const p=parse(b);if(p.bad)continue;const h=hash(b);if(w.hashes.includes(h)){up.skip++;continue}
   w.hashes.push(h);p.id=uid();p.upl=up.id;p.h=h;p.seq=(w.seq=(w.seq||0)+1);p.time=base+(i++)*180000;
-  if(p.platform=='yt'||p.platform=='ytc'){p.ch=getCh(w,p.chn).id;p.comments.forEach(c=>{const ch=findCh(w,c.a);if(ch&&ch.id==p.ch)c.op=1;else ensure(w,c.a)})}else if(p.platform!='cm'){ensure(w,p.author);if(p.quote)ensure(w,p.quote);p.comments.forEach(c=>ensure(w,c.a))}else p.club=(clubOf(p.author,w)||{}).name||'';
+  if(p.platform=='yt'||p.platform=='ytc'){p.ch=getCh(w,p.chn).id;p.comments.forEach(c=>{const ch=findCh(w,c.a);if(ch&&ch.id==p.ch)c.op=1;else ensure(w,c.a)})}else if(p.platform!='cm'){ensure(w,p.author);if(p.quote)ensure(w,p.quote);p.comments.forEach(c=>ensure(w,c.a))}else {
+   p.club=(clubOf(p.author,w)||{}).name||'';
+   if(!commentsRead)p.comments.forEach(c=>{c.unread=true});
+  }
   delete p.raw;(p.lk||[]).forEach(a=>ensure(w,a));w.posts.push(p);up.ids.push(p.id)}
  w.uploads.unshift(up);return up}
 /* ---------- seed ---------- */
@@ -254,7 +258,7 @@ function seed(){
  const a=mkWorld('세계관 A'),b=mkWorld('세계관 B');
  a.accounts.push({id:'chadoyoon31',nick:'차도윤',emoji:'⚾',bio:'아렌 브루인스 #31 CF',type:'선수',verified:true,club:'아렌 브루인스',followers:182000,following:12},{id:'seoa.daily',nick:'윤서아',emoji:'🌷',bio:'일상·뷰티·패션',type:'인플루언서',verified:true,club:'',followers:240000,following:88});
  b.accounts.push({id:'chadohyeon',nick:'차도현',emoji:'⚾',bio:'선발투수',type:'선수',verified:true,club:'',followers:90000,following:20},{id:'seorin_pd',nick:'서아린',emoji:'🎬',bio:'구단 공식 유튜브팀 PD',type:'구단 직원',verified:false,club:'',followers:3000,following:150});
- reg(a,splitBlocks(SAMPLE),vnow(a)-36e5,'예시 데이터');
+ reg(a,splitBlocks(SAMPLE),vnow(a)-36e5,'예시 데이터',true);
  S={cur:a.id,worlds:[a,b]}}
 /* ---------- helpers ---------- */
 const ago=(t,w)=>{const d=(vnow(w)-t)/6e4;return d<1?'방금':d<60?~~d+'분 전':d<1440?~~(d/60)+'시간 전':d<10080?~~(d/1440)+'일 전':new Date(t).toLocaleDateString('ko')};
@@ -321,7 +325,9 @@ function rt(pid,i){ui.rt={pid,i};ui.sc=pid;render();setTimeout(()=>{const t=docu
 function ins(s){const t=document.getElementById('cx_t');t.value+=s;t.focus()}
 function cxClub(sel,nid){const c=W().clubs.find(x=>x.name==sel.value);document.getElementById(nid||'cx_nick').value=c?c.short+'팬':''}
 function sendCm(pid,mode){const w=W(),p=FP(pid),g=id=>document.getElementById(id),t=g('cx_t').value.trim();if(!t)return;let a;if(mode=='cm'){a=g('cx_nick').value.trim()||'익명';LS(w).cm={club:g('cx_club').value,nick:a}}else{a=(g('cx_new').value.trim()||g('cx_acc').value).replace(/^@/,'').replace(/\s/g,'');if(!a)return;LS(w)[mode]=a;ensure(w,a)}
-const r=ui.rt&&ui.rt.pid==pid?ui.rt.i:-1;let re=-1;if(r>=0){const c=p.comments[r];re=c.re>=0?c.re:r}p.comments.push({a,t,re,time:vnow(w)});ui.rt=null;if(mode=='ig')ui.sc=pid;save();render()}
+const r=ui.rt&&ui.rt.pid==pid?ui.rt.i:-1;let re=-1;if(r>=0){const c=p.comments[r];re=c.re>=0?c.re:r}const comment={a,t,re,time:vnow(w)};
+if(mode=='cm')comment.unread=true;
+p.comments.push(comment);ui.rt=null;if(mode=='ig')ui.sc=pid;save();render()}
 function cmpz(p,w,mode){const L=LS(w),rt=ui.rt&&ui.rt.pid==p.id?ui.rt.i:-1,tg=rt>=0?p.comments[rt].a:'',pre=rt>=0&&mode!='cm'?'@'+tg+' ':'',c0=w.clubs[0]||{},l=L.cm||{club:c0.name||'',nick:(c0.short||'익명')+'팬'},cur=L[mode]||(w.accounts[0]||{}).id,sb=`sendCm('${p.id}','${mode}')`,
 who=mode=='cm'?`<select id=cx_club onchange="cxClub(this)">${w.clubs.map(c=>`<option ${c.name==l.club?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="" ${l.club===''?'selected':''}>기타</option></select><input id=cx_nick value="${esc(l.nick)}" placeholder="닉네임" style="flex:1;min-width:0">`:`<select id=cx_acc>${w.accounts.map(a=>`<option ${a.id==cur?'selected':''}>${esc(a.id)}</option>`).join('')}</select><input id=cx_new placeholder="새 아이디(선택)" style="flex:1;min-width:0">`,
 ban=rt>=0?`<div class=mut style="margin-bottom:4px">↳ <b>${esc(tg)}</b> 님에게 답글 · <span class=mn onclick="ui.rt=null;render()">취소</span></div>`:'';
@@ -349,6 +355,16 @@ function xrep(p,w){let out='';const ix=p.comments.map((c,i)=>i);ix.filter(i=>p.c
 out+=`<div class=xp style="${nx?'border-bottom:0;padding-bottom:0':''}"><div class=ac onclick="ui.view={t:'prof',id:'${esc(a.id)}'};render()">${av(a,38)}${nx?'<div class=vl></div>':''}</div><div style="${nx?'padding-bottom:12px':''}"><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>@${esc(a.id)} · ${ago(ct(p,i,w),w)}</span><div class=mut>${mn(par)} 님에게 보내는 답글</div><div class=pw>${fmtx(c.t)}</div><div class=row style="justify-content:space-between;flex-wrap:nowrap;gap:0;color:var(--mut);font-size:12px;margin-top:6px"><span class=ab onclick="rt('${p.id}',${i})">${I('chat',17)} ${rc||''}</span><span class=ab>${I('rt',17)}</span><span class=ab onclick="go(()=>W().liked['${key}']=!W().liked['${key}'])">${hi(w,{id:key},17)} ${w.liked[key]?1:''}</span><span class=ab>${I('bar',17)}</span><span class=ab>${I('share',17)}</span></div></div></div>`})});return out}
 function xp(w,p,l){const a=acc(w,p.author);return `<div class=xp ${l?`onclick="ui.view={t:'post',id:'${p.id}'};render()"`:''}><div onclick="event.stopPropagation();ui.view={t:'prof',id:'${esc(a.id)}'};render()">${av(a,38)}</div><div><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>@${esc(a.id)} · ${ago(p.time,w)}</span><div class=pw>${fmtx(p.body)}</div>${p.quote?qt(w,p):''}${xims(p)}
  <div class=row style="justify-content:space-between;flex-wrap:nowrap;gap:0;color:var(--mut);font-size:12px;margin-top:6px"><span class=ab>${I('chat',17)} ${p.comments.length}</span><span class=ab>${I('rt',17)} ${n(p.rt)}</span><span class=ab><span onclick="event.stopPropagation();tgl('${p.id}')">${hi(w,p,17)}</span><span onclick="event.stopPropagation();ui.lkl='${p.id}';render()">${n(lk(w,p))}</span></span><span class=ab>${I('bar',17)} ${n(p.views||p.likes*9)}</span><span class=ab>${I('share',17)}</span></div>${etb(p)}</div></div>`}
+// Existing comments have no unread flag and are already read.
+function openCmPost(id){
+ const p=FP(id);
+ if(p.comments.some(c=>c.unread)){
+  p.comments.forEach(c=>{delete c.unread});
+  save();
+ }
+ ui.view={id};
+ render();
+}
 function cmView(w){
  if(ui.view){const p=w.posts.find(x=>x.id==ui.view.id),c=clubOf(p.author,w);
   return `<div class=top><button class=l onclick="ui.view=null;render()">${I('back',24)}</button><span class=g>전체 구단 게시판</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${nick(p.author,w)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div>${cmb(p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${p.id}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${cmpz(p,w,'cm')}`}
@@ -356,7 +372,7 @@ function cmView(w){
  if(ui.sort=='hot')ps.sort((a,b)=>lk(w,b)-lk(w,a));
  return `<div class=top><span class=g>KBO 팬 커뮤니티</span></div><div class=chips><button class="${ui.cf=='all'?'on':''}" onclick="ui.cf='all';render()">전체</button>${w.clubs.map(c=>`<button class="${ui.cf==c.name?'on':''}" onclick="ui.cf='${esc(c.name)}';render()">${badge(c,14)} ${esc(c.short)}</button>`).join('')}</div>
  <div class=row style="padding:0 16px 8px;flex-wrap:nowrap"><input id=q placeholder=검색 value="${esc(ui.q)}" style="flex:1" onchange="ui.q=this.value;render()"><button class="${ui.sort=='new'?'p':''}" onclick="ui.sort='new';render()">최신</button><button class="${ui.sort=='hot'?'p':''}" onclick="ui.sort='hot';render()">인기</button></div>`+
- ps.map(p=>`<div class=cmrow onclick="ui.view={id:'${p.id}'};render()"><b class=t>${esc(p.title)} <span style="color:var(--ac);font-size:12px">[${p.comments.length}]</span></b><span class=mut>${nick(p.author,w)} · ${ago(p.time,w)} · 조회 ${n(p.views)} · 추천 ${n(lk(w,p))}</span></div>`).join('')}
+ ps.map(p=>`<div class=cmrow onclick="openCmPost('${p.id}')"><b class=t>${esc(p.title)} <span style="color:var(--ac);font-size:12px">[${p.comments.length}]</span>${p.comments.some(c=>c.unread)?'<span class=cm-unread title="읽지 않은 댓글 또는 대댓글" aria-label="읽지 않은 댓글 또는 대댓글">N</span>':''}</b><span class=mut>${nick(p.author,w)} · ${ago(p.time,w)} · 조회 ${n(p.views)} · 추천 ${n(lk(w,p))}</span></div>`).join('')}
 /* ---------- admin ---------- */
 function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let P=0,C=0,R=0,B=0,IM=0;
  ps.forEach(p=>{if(p.bad){B++;return}P++;IM+=p.imgs.length;p.comments.forEach(c=>c.re>=0?R++:C++)});
