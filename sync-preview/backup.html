@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MYVERSE 이전 전 백업</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;max-width:520px;padding:24px;margin:auto}button{font:inherit;padding:9px 14px}label{display:block}pre{font:inherit;white-space:pre-wrap}
+</style>
+<h1>MYVERSE 이전 전 백업</h1>
+<p>현재 브라우저의 기존 기록과 사진을 JSON 파일로 저장합니다.</p>
+<pre id="info" role="status">기록 확인 중</pre>
+<button id="backup" disabled>전체 JSON 백업 다운로드</button>
+<script>
+(async()=>{
+  const info=document.getElementById('info'), button=document.getElementById('backup');
+  try{
+    const db=await new Promise((resolve,reject)=>{
+      const r=indexedDB.open('vsns');
+      r.onupgradeneeded=()=>r.transaction.abort();
+      r.onsuccess=()=>resolve(r.result);
+      r.onerror=()=>reject(Error('기존 기록이 있는 브라우저에서 열어 주세요.'));
+    });
+    const tx=db.transaction(['kv','img']), images=tx.objectStore('img');
+    const get=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    const [S,keys,values]=await Promise.all([get(tx.objectStore('kv').get('db')),get(images.getAllKeys()),get(images.getAll())]);
+    db.close();
+    if(!S?.worlds?.length)throw Error('기존 기록이 있는 브라우저에서 열어 주세요.');
+    const sum=fn=>S.worlds.reduce((n,w)=>n+fn(w),0);
+    const size=values.reduce((n,v)=>n+Math.max(0,Math.floor((String(v).length-String(v).indexOf(',')-1)*0.75)),0);
+    info.textContent=`세계관 ${S.worlds.length} · 구단 ${sum(w=>w.clubs?.length||0)} · 계정 ${sum(w=>w.accounts?.length||0)}\n게시물 ${sum(w=>w.posts?.length||0)} · 댓글 ${sum(w=>(w.posts||[]).reduce((n,p)=>n+(p.comments?.length||0),0))}\n이미지 ${values.length}장 · 약 ${(size/1000000).toFixed(2)}MB`;
+    button.disabled=false;
+    button.onclick=()=>{
+      const data={v:2,S,imgs:Object.fromEntries(keys.map((id,i)=>[id,values[i]]))};
+      const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+      const a=document.createElement('a');
+      a.href=url;a.download='myverse-before-cloud-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),5000);
+    };
+  }catch(error){info.textContent=error.message;}
+})();
+</script>
