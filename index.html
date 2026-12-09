@@ -217,13 +217,45 @@ function parse(b){
  if(p.platform=='cm'){const k=t.indexOf('\n');p.title=(k<0?t:t.slice(0,k)).replace(/^\*\*|\*\*$/g,'').trim();t=k<0?'':t.slice(k+1).trim();p.author=p.author||'익명'}
  const imgs=[];t.replace(/\[이미지\s*(\d+)\s*:\s*([^\]]*)\]/g,(m,k,d)=>{imgs.push({n:+k,desc:d.trim(),img:null});return m});p.imgs=imgs;if(p.platform!='cm')t=t.replace(/\[이미지\s*\d+\s*:[^\]]*\]/g,'').replace(/\n{3,}/g,'\n\n').trim();p.body=t;let cur=null,top=-1;
  for(const l of cl){let s;
-  if(s=l.match(/^\s*ㄴ\s*\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[1].replace(/^@/,''),t:s[2],re:top};p.comments.push(cur)}
+  if(s=l.match(/^\s*ㄴ+\s*\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[1].replace(/^@/,''),t:s[2],re:top};p.comments.push(cur)}
   else if(s=l.match(/^\s*\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[1].replace(/^@/,''),t:s[2],re:-1};p.comments.push(cur);top=p.comments.length-1}
   else if(cur&&l.trim())cur.t+='\n'+l.trim()}
  if(p.platform==='cm'){try{cmIdentity.parseMetadata(p)}catch(e){return{bad:e.message,raw:b}}}
  if(!p.author||(p.platform=='cm'&&!p.title))p.warn='작성자/제목을 인식하지 못했습니다';
  if(!p.body&&!p.title&&!p.imgs.length)p.warn='본문이 비어 있습니다';
  return p}
+/* Recover reply lines swallowed by the previous single-ㄴ Instagram parser. */
+function repairIgReplyMarkers(w){
+ let changed=false;
+ const marker=/^\s*ㄴ{2,}\s*\*\*([^*\n]+?)\*\*\s*(.*)$/;
+ const isMarker=line=>{const m=line.match(marker);return !!(m&&m[1].trim())};
+ for(const p of w.posts){
+  if(!['ig','igs'].includes(p.platform)||!p.comments.some(c=>c.t.split('\n').some(isMarker)))continue;
+  const original=p.comments,next=[],indices=[];
+  original.forEach((c,i)=>{
+   indices[i]=next.length;
+   const first={...c,t:''};next.push(first);let current=first,root=i;
+   const seen=new Set();
+   while(original[root]?.re>=0&&!seen.has(root)){seen.add(root);const parent=original[root].re;if(!original[parent])break;root=parent;}
+   if(next.length-1!==i&&c.time==null)first.time=ct(p,i,w);
+   const time=c.time??ct(p,i,w);
+   for(const line of c.t.split('\n')){
+    const match=line.match(marker);
+    if(match&&match[1].trim()){
+     current.t=current.t.replace(/\n+$/,'');
+     current={a:match[1].trim().replace(/^@/,''),t:match[2],re:root,time};
+     next.push(current);ensure(w,current.a);
+    }else current.t+=(current.t?'\n':'')+line;
+   }
+  });
+  next.forEach(c=>{if(c.re>=0)c.re=indices[c.re]??-1});
+  const likes=[];
+  original.forEach((_,i)=>{const k='c'+p.id+i;if(Object.hasOwn(w.liked||{},k)){likes.push([indices[i],w.liked[k]]);delete w.liked[k]}});
+  likes.forEach(([i,value])=>w.liked['c'+p.id+i]=value);
+  p.comments=next;changed=true;
+ }
+ return changed;
+}
 /* ---------- M SPORTS ---------- */
 const MS_REACTIONS=[['좋아요','👍'],['응원해요','❤️'],['축하해요','🎉'],['놀랐어요','😮']];
 const MS_KEY=/^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -710,7 +742,7 @@ function parseYT(p,head,rest){const m=head.match(/^youtube(\s+community)?\s*\|\s
  for(const l of cl){let s;
   if(cur&&(s=l.match(/^\s*\*\*좋아요\*\*\s*([\d,]+)/))){cur.likes=+s[1].replace(/,/g,'')}
   else if(cur&&/^\s*\[하트\]\s*$/.test(l)){cur.heart=true}
-  else if(s=l.match(/^\s*ㄴ\s*\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[1].replace(/^@/,''),t:s[2],re:top,likes:0};p.comments.push(cur)}
+  else if(s=l.match(/^\s*ㄴ+\s*\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[1].replace(/^@/,''),t:s[2],re:top,likes:0};p.comments.push(cur)}
   else if(s=l.match(/^\s*(\[고정\]\s*)?\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[2].replace(/^@/,''),t:s[3],re:-1,likes:0,pin:!!s[1]};p.comments.push(cur);top=p.comments.length-1}
   else if(cur&&l.trim())cur.t+='\n'+l.trim()}
  if(vid&&!p.title)p.warn='제목을 인식하지 못했습니다';
@@ -1093,7 +1125,7 @@ function addAcc(){const w=W();document.getElementById('at').value.split('\n').fo
 /* ---------- shell ---------- */
 function storyOv(w){const ss=vis(w,'igs').filter(s=>s.author==ui.story.a).reverse(),s=ss[ui.story.i];if(!s){ui.story=null;return''}const a=acc(w,ui.story.a);
  return `<div class=ov onclick="ui.story.i++;render()"><div class=row style="padding:12px">${av(a,32)}<b>${esc(a.id)}</b><span style="opacity:.6">${ago(s.time,w)}</span><span style="flex:1"></span><button class=l style="color:#fff" onclick="event.stopPropagation();ui.story=null;render()">${I('close',24)}</button></div>${sti(s)}</div>`}
-function render(){if(!window.mv?.canRender())return;const overlays=viewState.before(),w=W();cmIdentity.prepare(w);let v=ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):adminView(w);
+function render(){if(!window.mv?.canRender())return;const overlays=viewState.before(),w=W();repairIgReplyMarkers(w);cmIdentity.prepare(w);let v=ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):adminView(w);
  document.getElementById('app').innerHTML=v+(ui.story?storyOv(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+`<button class="fab f2" onclick="if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:ui.tab=='cm'||ui.tab=='x'?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden><nav><div>${[['ig','cam','인스타'],['x','x','X'],['cm','board','커뮤니티'],['yt','play','유튜브'],['ms','news','M스포츠'],['ad','gear','관리']].map(t=>`<button class="${ui.tab==t[0]?'on':''}" onclick="ui.msBack=null;msGo('${t[0]}',null)">${I(t[1],24)}<span>${t[2]}</span></button>`).join('')}</div></nav><div class=mv-dock>${mv.badge()}</div>`;
  restoreIgSlides();mv.bindPhotos();
  viewState.after(overlays)}
