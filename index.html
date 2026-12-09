@@ -176,7 +176,7 @@ function ensure(w,id,type){if(!w.accounts.find(a=>a.id==id))w.accounts.push({id,
 function reg(w,blocks,base,label){
  const up={id:uid(),time:Date.now(),label,ids:[],skip:0};let i=0;
  for(const b of blocks){const p=parse(b);if(p.bad)continue;const h=hash(b);if(w.hashes.includes(h)){up.skip++;continue}
-  w.hashes.push(h);p.id=uid();p.upl=up.id;p.h=h;p.time=base+(i++)*180000;
+  w.hashes.push(h);p.id=uid();p.upl=up.id;p.h=h;p.seq=(w.seq=(w.seq||0)+1);p.time=base+(i++)*180000;
   if(p.platform=='yt'||p.platform=='ytc'){p.ch=getCh(w,p.chn).id;p.comments.forEach(c=>{const ch=findCh(w,c.a);if(ch&&ch.id==p.ch)c.op=1;else ensure(w,c.a)})}else if(p.platform!='cm'){ensure(w,p.author);if(p.quote)ensure(w,p.quote);p.comments.forEach(c=>ensure(w,c.a))}else p.club=(clubOf(p.author,w)||{}).name||'';
   delete p.raw;(p.lk||[]).forEach(a=>ensure(w,a));w.posts.push(p);up.ids.push(p.id)}
  w.uploads.unshift(up);return up}
@@ -268,7 +268,7 @@ const av=(a,s)=>a.pic&&IMG[a.pic]?`<span class=av style="width:${s}px;height:${s
 const badge=(c,s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20" style="vertical-align:-3px"><path d="M10 1l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V4z" fill="${esc(c.color)}"/><text x="10" y="13.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="sans-serif">${esc((c.short||c.name)[0])}</text></svg>`;
 const vf=a=>a.verified?' <span class=vf>✔</span>':'';
 const nick=(nm,w)=>{const c=clubOf(nm,w);return `<b style="${c?'color:'+esc(c.color):''}">${esc(nm)}</b>`};
-const vis=(w,pl)=>w.posts.filter(p=>p.platform==pl&&p.time<=vnow(w)).sort((a,b)=>b.time-a.time);
+const vis=(w,pl)=>w.posts.filter(p=>p.platform==pl&&p.time<=vnow(w)).sort((a,b)=>(b.seq||0)-(a.seq||0)||b.time-a.time);
 const lk=(w,p)=>Math.max(p.likes||p.up||0,(p.lk||[]).length)+(w.liked[p.id]?1:0);
 const go=(f)=>{f();save();render()};
 function cmts(p,w,mode){return p.comments.map((c,i)=>{const par=c.re>=0?p.comments[c.re]:null;
@@ -286,7 +286,7 @@ function igView(w){
  <div class=cap style="cursor:pointer" onclick="ui.lkl='${p.id}';render()">${igLk(w,p)}</div>${p.body?`<div class=cap><b>${esc(a.id)}</b> <span class="pw${ui.ex==p.id?'':' c2'}">${fmtx(p.body)}</span>${p.body.length>90||p.body.split('\n').length>2?(ui.ex==p.id?'':`<span class=mut onclick="ui.ex='${p.id}';render()"> 더 보기</span>`):''}</div>`:''}
  <div class="cap mut" onclick="ui.sc='${p.id}';render()">댓글 ${p.comments.length}개 모두 보기</div>${ui.sc==p.id?icm(p,w)+cmpz(p,w,'ig'):''}<div class="cap mut" style="font-size:11px">${ago(p.time,w)}</div>${etb(p)}</div>`}).join('')||'<div class=sec mut>게시물이 없습니다. 관리 → 업로드에서 등록하세요.</div>';
  return h}
-function prof(w,id){const a=acc(w,id),ps=w.posts.filter(p=>p.author==id&&p.time<=vnow(w)).sort((x,y)=>y.time-x.time);
+function prof(w,id){const a=acc(w,id),ps=w.posts.filter(p=>p.author==id&&p.time<=vnow(w)).sort((x,y)=>(y.seq||0)-(x.seq||0)||y.time-x.time);
  return `<div class=top><button class=l onclick="ui.view=null;render()">${I('back',24)}</button><span class=g>${esc(a.id)}</span></div><div class=sec><div class=row>${av(a,72)}<div style="flex:1;display:flex;justify-content:space-around;text-align:center"><div><b>${ps.length}</b><div class=mut>게시물</div></div><div><b>${n(a.followers)}</b><div class=mut>팔로워</div></div><div><b>${n(a.following)}</b><div class=mut>팔로잉</div></div></div></div><div style="margin-top:8px"><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>${esc(a.type||'')}</span><div class=pw>${esc(a.bio||'')}</div>${acb(a)}</div></div>${gridT(ps)}`}
 function xView(w){
  if(ui.view&&ui.view.t=='prof')return prof(w,ui.view.id);
@@ -375,7 +375,7 @@ function adminView(w){let h=`<div class=top><span class=g>관리</span><button c
 function mkPv(){const t=document.getElementById('ut').value.trim(),f=document.getElementById('uf').files[0];
  const run=t=>{ui.pv={blocks:splitBlocks(t)};ui.msg='';render()};if(f)rd(document.getElementById('uf'),run);else if(t)run(t)}
 function rd(el,cb){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);r.readAsText(f)}
-async function restore(t){try{const d=JSON.parse(t),s=d.worlds?d:d.S;if(!s||!s.worlds||!s.worlds.length)throw 0;S=s;S.worlds.forEach(w=>{w.channels=w.channels||[];w.subs=w.subs||[];w.pv=w.pv||{};w.posts.forEach(p=>{p.imgs=p.imgs||[];stripLk(p)})});const im=d.imgs||{};for(const k in IMG)delete IMG[k];try{const db=await idb();db.transaction('img','readwrite').objectStore('img').clear()}catch(e){}for(const k in im)await iput(k,im[k]);ui.msg='복원 완료';save();render()}catch(e){ui.msg='복원 실패: 올바른 백업이 아닙니다';render()}}
+async function restore(t){try{const d=JSON.parse(t),s=d.worlds?d:d.S;if(!s||!s.worlds||!s.worlds.length)throw 0;S=s;S.worlds.forEach(w=>{seqFix(w);w.channels=w.channels||[];w.subs=w.subs||[];w.pv=w.pv||{};w.posts.forEach(p=>{p.imgs=p.imgs||[];stripLk(p)})});const im=d.imgs||{};for(const k in IMG)delete IMG[k];try{const db=await idb();db.transaction('img','readwrite').objectStore('img').clear()}catch(e){}for(const k in im)await iput(k,im[k]);ui.msg='복원 완료';save();render()}catch(e){ui.msg='복원 실패: 올바른 백업이 아닙니다';render()}}
 function arm(k,f){if(ui.arm==k){ui.arm='';f();save();render()}else{ui.arm=k;render()}}
 function undo(id){if(ui.arm!='u'+id){ui.arm='u'+id;return render()}const w=W(),u=w.uploads.find(x=>x.id==id);w.posts=w.posts.filter(p=>p.upl!=id);w.hashes=w.hashes.filter(h=>w.posts.some(p=>p.h==h));w.uploads=w.uploads.filter(x=>x.id!=id);ui.arm='';save();render()}
 function addW(){const v=document.getElementById('wn').value.trim();if(!v)return;const x=mkWorld(v);S.worlds.push(x);S.cur=x.id;ui.view=null;save();render()}
@@ -387,6 +387,7 @@ function storyOv(w){const ss=vis(w,'igs').filter(s=>s.author==ui.story.a).revers
 function render(){const w=W(),y=scrollY;let v=ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='yt'?ytView(w):adminView(w);
  document.getElementById('app').innerHTML=v+(ui.story?storyOv(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+`<button class="fab f2" onclick="if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:ui.tab=='cm'||ui.tab=='x'?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden><nav><div>${[['ig','cam','인스타'],['x','x','X'],['cm','board','커뮤니티'],['yt','play','유튜브'],['ad','gear','관리']].map(t=>`<button class="${ui.tab==t[0]?'on':''}" onclick="ui.tab='${t[0]}';ui.view=null;ui.story=null;render();scrollTo(0,0)">${I(t[1],24)}<span>${t[2]}</span></button>`).join('')}</div></nav>`;
  if(ui.tab=='ad'&&ui.pv==null){}scrollTo(0,y)}
+function seqFix(w){w.seq=Math.max(w.seq||0,...w.posts.map(p=>p.seq||0));w.posts.map((p,i)=>[p,i]).filter(x=>x[0].seq==null).sort((a,b)=>a[0].time-b[0].time||a[1]-b[1]).forEach(x=>{x[0].seq=++w.seq})}
 function stripLk(p){if(!p.body||!/좋아요\s*계정/.test(p.body))return;p.lk=p.lk||[];p.body=p.body.replace(/^[ \t]*\*{0,2}좋아요\s*계정\*{0,2}[ \t]*[:：]?[ \t]*(.*)$/gm,(m,v)=>{v.replace(/\*\*/g,'').split(/[,，\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean).forEach(x=>{if(!p.lk.includes(x))p.lk.push(x)});return''}).replace(/\n{3,}/g,'\n\n').trim()}
-(async()=>{S=await load();await loadImgs();if(!S||!S.worlds||!S.worlds.length){seed();await save()}S.worlds.forEach(w=>{w.liked=w.liked||{};w.channels=w.channels||[];w.subs=w.subs||[];w.pv=w.pv||{};w.posts.forEach(p=>{p.imgs=p.imgs||[];stripLk(p);(p.lk||[]).forEach(a=>ensure(w,a))})});save();render()})();
+(async()=>{S=await load();await loadImgs();if(!S||!S.worlds||!S.worlds.length){seed();await save()}S.worlds.forEach(w=>{seqFix(w);w.liked=w.liked||{};w.channels=w.channels||[];w.subs=w.subs||[];w.pv=w.pv||{};w.posts.forEach(p=>{p.imgs=p.imgs||[];stripLk(p);(p.lk||[]).forEach(a=>ensure(w,a))})});save();render()})();
 </script></body></html>
