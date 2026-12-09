@@ -8,7 +8,7 @@ const code=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 function setup(){
  const elements={},alerts=[];
  const context=vm.createContext({Date:class extends Date{static now(){return new Date('2026-04-10T18:30').getTime()}},console,structuredClone,ResizeObserver:class{},window:{},alert:s=>alerts.push(s),document:{getElementById:id=>elements[id]||null}});
- vm.runInContext(code,context);vm.runInContext(fs.readFileSync(path.join(__dirname,'cm-identity.js'),'utf8'),context);
+ vm.runInContext(code,context);vm.runInContext(fs.readFileSync(path.join(__dirname,'cm-identity.js'),'utf8'),context);vm.runInContext(fs.readFileSync(path.join(__dirname,'reply-tools.js'),'utf8'),context);
  const run=src=>vm.runInContext(src,context);
  run(`S={cur:'world',worlds:[{id:'world',name:'테스트',vdate:'2026-04-10T18:30',posts:[],accounts:[],clubs:mkClubs(),hashes:[],uploads:[],channels:[],subs:[],liked:{},pv:{}}]};save=()=>{};render=()=>{};`);
  return {run,context,elements,alerts,field(id,value){elements[id]={value,checked:false,setCustomValidity(){},reportValidity(){this.invalid=true}};return elements[id]}};

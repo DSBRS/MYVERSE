@@ -7,7 +7,7 @@ const app=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<scri
 function fixture(){
  const elements={},alerts=[];
  const ctx=vm.createContext({console,structuredClone,ResizeObserver:class{},window:{},viewState:{clearComposer(){},focusReply(){}},alert:m=>alerts.push(m),document:{getElementById:id=>elements[id]||null}});
- vm.runInContext(app,ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'cm-identity.js'),'utf8'),ctx);
+ vm.runInContext(app,ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'cm-identity.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'reply-tools.js'),'utf8'),ctx);
  const run=code=>vm.runInContext(code,ctx);
  run(`const w=mkWorld('test');w.id='world-a';S={cur:w.id,worlds:[w]};w.accounts=[{id:'alice',nick:'아렌팬'},{id:'bob',nick:'아렌팬'}];save=()=>{};render=()=>{};`);
  const field=(id,value)=>elements[id]={value,setCustomValidity(){},reportValidity(){}};

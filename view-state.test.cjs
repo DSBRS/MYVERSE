@@ -8,7 +8,7 @@ function fixture(){
  let clock=1000;const context={console,Date:class extends Date{static now(){return clock}}};
  const win={scrollY:0,addEventListener:(type,fn)=>(listeners[type]??=[]).push(fn),scrollTo:({top})=>win.scrollY=Math.max(0,top)};
  const node=(id,top,height=100)=>({dataset:{scrollKey:id},position:top,height,closest:()=>null,getBoundingClientRect(){return {top:this.position-win.scrollY,bottom:this.position+this.height-win.scrollY,height:this.height}},matches:()=>false,querySelector:()=>null,querySelectorAll:()=>[]});
- const root={children:[],forms:[],images:[],querySelectorAll(selector){if(selector==='[data-scroll-key]')return this.children;if(selector==='[data-composer-key]')return this.forms;if(selector==='img')return this.images;return []}};
+ const root={querySelector:()=>null,children:[],forms:[],images:[],querySelectorAll(selector){if(selector==='[data-scroll-key]')return this.children;if(selector==='[data-composer-key]')return this.forms;if(selector==='img')return this.images;return []}};
  const history={state:null,scrollRestoration:'auto',entries:[],index:-1,
  replaceState(state){this.state=state;if(this.index<0)this.index=0;this.entries[this.index]=state;},
  pushState(state){this.state=state;this.entries.splice(++this.index);this.entries[this.index]=state;},
@@ -63,8 +63,8 @@ test('스크롤 및 화면 이동이 저장된 세계관·게시물을 수정하
 // Real production renderers, no edit mode, with a small isolated world.
 const app=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 function comments(){
- const elements={};const c=vm.createContext({console,structuredClone,ResizeObserver:class{},window:{},document:{getElementById:id=>elements[id]||null},viewState:{clearComposer(){},focusReply(){}}});
- vm.runInContext(app,c);vm.runInContext(fs.readFileSync(path.join(__dirname,'cm-identity.js'),'utf8'),c);const run=s=>vm.runInContext(s,c);
+ const elements={};const c=vm.createContext({console,structuredClone,ResizeObserver:class{},window:{},document:{getElementById:id=>elements[id]||null},viewState:{clearComposer(){},focusReply(){},reveal(id){this.revealed=id}}});
+ vm.runInContext(app,c);vm.runInContext(fs.readFileSync(path.join(__dirname,'cm-identity.js'),'utf8'),c);vm.runInContext(fs.readFileSync(path.join(__dirname,'reply-tools.js'),'utf8'),c);const run=s=>vm.runInContext(s,c);
  run(`const world=mkWorld('test');S={cur:world.id,worlds:[world]};world.accounts=[{id:'alice',nick:'앨리스'},{id:'bob',nick:'밥'}];const ch=getCh(world,'channel');world.posts=[{id:'p',ch:ch.id,platform:'cm',comments:[{a:'alice',t:'parent',re:-1,time:1},{a:'bob',t:'reply',re:0,time:2}],body:'body',imgs:[],msComments:true}];save=()=>{};render=()=>{};`);
  return {run,elements};
 }
@@ -75,7 +75,7 @@ for(const mode of ['ig','x','cm','yt'])test(`${mode}: 편집 모드 없이 댓�
  assert.equal(run(`(${JSON.stringify(mode)}==='yt'?cmpzY(FP('p'),W()):cmpz(FP('p'),W(),${JSON.stringify(mode)}))`),'');
  for(const [id,value] of Object.entries({cx_t:'new reply',cx_nick:'앨리스',cx_club:'',cx_new:'',cx_acc:'alice',yn:'',ya:'alice'}))elements[id]={value};
  run(mode==='yt'?"sendYt('p')":`sendCm('p',${JSON.stringify(mode)})`);
- assert.equal(run("FP('p').comments.length"),3);assert.equal(run("FP('p').comments[2].re"),0);assert.equal(run("FP('p').comments[2].t"),'new reply');assert.equal(run('ui.edit'),undefined);
+ assert.equal(run("FP('p').comments.length"),3);assert.equal(run("FP('p').comments[2].re"),1);assert.equal(run("FP('p').comments[2].t"),'new reply');assert.equal(run('ui.edit'),undefined);
 });
 test('M SPORTS: 일반 상태에서 계정 선택·대댓글 작성창 표시',()=>{
  const {run}=comments();run('ui.msReply=1');const markup=run("msComments(FP('p'),W())");
@@ -101,13 +101,18 @@ test('유튜브 타임라인 클릭은 장면만 변경하고 최상단 이동�
  const {run}=comments();
  run(`FP('p').platform='yt';FP('p').title='영상';FP('p').len='2:00';FP('p').tl=[{t:'00:00',title:'시작',desc:'첫 장면',lines:[],ix:[]},{t:'01:00',title:'다음 장면',desc:'두 번째 장면',lines:[],ix:[]}];ui.tab='yt';ui.view={t:'vid',id:'p'};ui.tl=0;let renders=0;render=()=>renders++;`);
  const markup=run(`vidView(W(),FP('p'))`);
- const handler=markup.match(/onclick="(ui\.tl=1;[^"]*)"/)[1];
+ const handler=markup.match(/onclick="(selectYtScene\([^"]*,1\))"/)[1];
  run(handler);
- assert.equal(run('ui.tl'),1);assert.equal(run('renders'),1);assert.equal(run('ui.view.id'),'p');
+ assert.equal(run('viewState.revealed'),'scene:p');assert.equal(run('ui.tl'),1);assert.equal(run('renders'),1);assert.equal(run('ui.view.id'),'p');
  assert.match(run(`vidView(W(),FP('p'))`),/두 번째 장면/);
 });
 test('같은 영상의 타임라인을 선택하고 이미지 높이가 바뀌어도 위치 보존',()=>{
  const f=fixture();f.run('ui.tab="yt";ui.view={t:"vid",id:"video"}');f.render();
  f.win.scrollY=420;f.run('ui.tl=1');f.render();assert.equal(f.win.scrollY,420);
  f.root.children[1].position+=180;f.resize();f.flush();assert.equal(f.win.scrollY,600);
+});
+
+test('챕터를 화면 상단 아래로 이동하고 이미지 지연 로딩에도 고정',()=>{
+ const f=fixture();f.win.scrollY=120;f.run('viewState.reveal("post3")');assert.equal(f.win.scrollY,748);
+ f.root.children[2].position+=200;f.resize();f.flush();assert.equal(f.win.scrollY,948);
 });

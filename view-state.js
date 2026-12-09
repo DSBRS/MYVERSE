@@ -117,5 +117,10 @@ const viewState=(()=>{
  window.addEventListener('popstate',pop);
  window.addEventListener('pagehide',remember);
  if('scrollRestoration' in history)history.scrollRestoration='manual';
- return {before,after,back,clearComposer,focusReply,top(){positions.set(current,{y:0,anchor:null});restore({y:0,anchor:null});}};
+ function reveal(id){
+  const element=anchors().find(el=>el.dataset.scrollKey===id);if(!element)return;
+  const offset=(root().querySelector('.top')?.getBoundingClientRect().height||44)+8;
+  restore({y:Math.max(0,y()+element.getBoundingClientRect().top-offset),anchor:{id,offset}});
+ }
+ return {before,after,back,clearComposer,focusReply,reveal,top(){positions.set(current,{y:0,anchor:null});restore({y:0,anchor:null});}};
 })();

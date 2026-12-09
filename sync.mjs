@@ -1,3 +1,4 @@
+import {recoverReplies} from './reply-recovery.mjs';
 import {assetTypes,bytesOf,counts,dataUrl,decode,delta,describeImages,encode,fragments,hash,join,mergeDocs,stable} from './codec.mjs';
 
 const syncStatus={message:'로그인 필요',kind:'idle'};
@@ -6,7 +7,7 @@ const io=new TextEncoder();
 let database, session, metadata={rev:0,base:[],pending:null}, legacy, migrationFile;
 let active=false, busy=false, changed=0, timer, failures=0, conflict, choices={}, backedUp=false;
 let mode='locked', initialized=false, migrationReport;
-let conflictHistory=[];
+let conflictHistory=[],recoveryBackupKey;
 const app=()=>document.getElementById('app');
 const apiBase=String(window.MYVERSE_API||'').replace(/\/+$/,'');
 const fieldNames={world:'세계관',worlds:'세계관 목록',posts:'게시물',accounts:'계정',comments:'댓글',title:'제목',body:'본문',image:'이미지',views:'조회수',authors:'작성자',vdate:'가상 시각',root:'앱 설정'};
@@ -218,7 +219,19 @@ function hasDraft(){
     Boolean(document.querySelector('#ms-comment textarea')?.value.trim());
 }
 
+async function recoverLocal(state,images){
+  return recoverReplies(state,images,{
+    repair:w=>replyTools.repairWorld(w,{commentTime:ct,ensureAccount:ensure,identity:cmIdentity}),
+    key:'reply-recovery-v1:'+crypto.randomUUID(),
+    save:async(key,snapshot)=>{await transact(['kv'],tx=>{const kv=tx.objectStore('kv');kv.put(snapshot,key);kv.put(key,'reply-recovery-latest');});recoveryBackupKey=key;},
+    read:async key=>request((await open()).transaction('kv').objectStore('kv').get(key))
+  });
+}
+
 async function applyRemote(nextState,nextImages,nextMeta,canApply){
+  if(!canApply())return false;
+  const recovered=await recoverLocal(nextState,nextImages);
+  nextState=recovered.state;
   const db=await open();
   if(!canApply())return false;
   const tx=db.transaction(['kv','img'],'readwrite'),finished=done(tx);
@@ -240,6 +253,7 @@ async function applyRemote(nextState,nextImages,nextMeta,canApply){
     Object.assign(IMG,prior.images);metadata=prior.meta;
     throw e;
   }
+  if(recovered.repaired)changed++;
   if(previousWorld!==S.cur||ui.view?.id&&(ui.tab==='cm'||['post','vid','ytc','ms'].includes(ui.view.t))&&!FP(ui.view.id))ui.view=null;
   return true;
 }
@@ -505,7 +519,7 @@ function showPanel(){
     <p id=mv-status role=status data-kind="${esc(syncStatus.kind)}">${esc(syncStatus.message)}</p>
     ${migrationReport?`<p>이전 검증 결과 · ${esc(migrationReport)}</p>`:''}
     <div class=mv-buttons><button class=p onclick="mv.manual()">지금 동기화</button><button onclick="mv.backup()">전체 백업</button>
-    <button onclick="mv.backupLegacy()">이전 IndexedDB 백업</button>${conflictHistory.length?'<button onclick="mv.exportConflicts()">충돌 기록 다운로드</button>':''}<button onclick="mv.lock()">로그아웃</button></div>
+    ${recoveryBackupKey?'<button onclick="mv.backupRecovery()">답글 복구 전 백업</button>':''}<button onclick="mv.backupLegacy()">이전 IndexedDB 백업</button>${conflictHistory.length?'<button onclick="mv.exportConflicts()">충돌 기록 다운로드</button>':''}<button onclick="mv.lock()">로그아웃</button></div>
     ${conflict?`<form onsubmit="mv.resolve(event)"><h3>동시에 수정한 항목</h3>
     <p>두 버전 중 동기화할 내용을 고르세요. 선택하기 전까지 이 기기의 변경은 안전하게 보관됩니다.</p>
     ${conflict.items.map((c,i)=>`<fieldset><legend>${esc(c.path.map(x=>fieldNames[x]||x).join(' / '))}</legend>
@@ -539,13 +553,19 @@ async function setup(){
     const data=await readDb(db);
     S=data.S;Object.assign(IMG,data.imgs);
     const tx=db.transaction('kv'),kv=tx.objectStore('kv');
-    [session,metadata,conflictHistory]=await Promise.all([request(kv.get('session')),request(kv.get('sync')),request(kv.get('conflicts'))]);
+    [session,metadata,conflictHistory,recoveryBackupKey]=await Promise.all([request(kv.get('session')),request(kv.get('sync')),request(kv.get('conflicts')),request(kv.get('reply-recovery-latest'))]);
     conflictHistory ||= [];
     metadata ||= {rev:0,base:[],pending:null};
     initialized=true;
     if(session?.expires*1000>Date.now()){
       if(S&&metadata.rev){
-        active=true;mode='app';render();schedule(100);
+        let recoveryError;
+        try{
+          const recovered=await recoverLocal(S,IMG);
+          if(recovered.repaired){await transact(['kv'],tx=>tx.objectStore('kv').put(recovered.state,'db'));S=recovered.state;changed++;}
+        }catch(e){recoveryError=e;}
+        active=true;mode='app';render();
+        if(recoveryError)report(recoveryError);else schedule(100);
       }else{
         try{await gate();}catch(e){report(e);authScreen();}
       }
@@ -594,6 +614,7 @@ window.mv={
   },
   badge(){return `<button class=mv-sync id=mv-dot title="${esc(syncStatus.message)}" data-kind="${esc(syncStatus.kind)}" onclick="mv.showPanel()" aria-label="데이터 동기화">동기화</button>`;},
   backup(){if(isView())download({S,imgs:IMG});},
+  async backupRecovery(){try{if(!isView())return;const kv=(await open()).transaction('kv').objectStore('kv'),key=await request(kv.get('reply-recovery-latest'));if(!key)throw Error('이 기기에서 복구한 답글이 없습니다.');const snapshot=await request((await open()).transaction('kv').objectStore('kv').get(key));downloadJson(snapshot,'myverse-before-reply-recovery');}catch(e){report(e);}},
   exportConflicts(){if(isView())downloadJson(conflictHistory,'myverse-conflicts');},
   async backupLegacy(){try{const old=await source();if(!old?.S)throw Error('이 브라우저에 이전 IndexedDB 데이터가 없습니다.');download(old);}catch(e){report(e);}},
   async retryGate(){try{await gate();}catch(e){report(e);}},
