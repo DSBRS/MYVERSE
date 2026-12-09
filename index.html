@@ -23,6 +23,20 @@ nav div{display:flex;width:100%;max-width:600px}nav button{flex:1;border:0;borde
 .stories{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:10px 16px;border-bottom:1px solid var(--ln)}.stories::-webkit-scrollbar{display:none}
 .st{text-align:center;font-size:11px;width:62px;flex:none}.ring{padding:2px;border-radius:50%;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);display:inline-block}.ring .av{border:2px solid var(--bg)}
 .ac{display:flex;flex-direction:column;align-items:center;flex:none}.vl{flex:1;width:2px;background:var(--ln);margin-top:4px;min-height:12px}.mn{color:#1d9bf0;cursor:pointer}.slot{position:relative;background:var(--sub);overflow:hidden}.slot img{width:100%;display:block;object-fit:cover}.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mut);text-align:center;padding:16px;font-size:13px;min-height:120px}.ctl{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;padding:6px;background:rgba(0,0,0,.5)}.ctl button{font-size:12px;padding:3px 10px}.igm{position:relative}.sl{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.sl::-webkit-scrollbar{display:none}.sq{flex:0 0 100%;aspect-ratio:1/1;scroll-snap-align:start}.sq img,.sq .ph{height:100%}.cnt{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px}.xg{display:grid;gap:2px;border-radius:14px;overflow:hidden;margin-top:8px;border:1px solid var(--ln)}.xg.n2,.xg.n3,.xg.n4{grid-template-columns:1fr 1fr}.cmi{margin:8px 0;border-radius:4px}.c2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ov2{position:fixed;inset:0;background:var(--bg);color:var(--fg);z-index:30;overflow-y:auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}.fab{position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;z-index:7;opacity:.9}.fab.on{background:var(--ac);color:#fff;border:0}.f2{bottom:calc(112px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg)}.cpz{padding:10px 16px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}.thw{position:relative}.th{aspect-ratio:16/9;flex:0 0 100%;scroll-snap-align:start}.th img,.th .ph{height:100%;width:100%}.dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;padding:1px 6px;border-radius:4px;z-index:2}.ban{height:90px;background:var(--sub) center/cover}.opn{background:var(--sub);padding:0 6px;border-radius:10px}.pl{position:relative;border:1px solid var(--ln);border-radius:20px;padding:8px 14px;margin:4px 0;display:flex;justify-content:space-between;overflow:hidden}.plb{position:absolute;left:0;top:0;bottom:0;background:var(--sub)}.pl span,.pl b{position:relative}.cm1{padding:14px 16px;border-bottom:1px solid var(--ln)}.nk{font-weight:700;font-size:14px;margin-bottom:3px}.tx{font-size:14px;line-height:1.55}.mt{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:12px;margin-top:6px}.rp{display:flex;gap:8px;margin-top:12px}.arr{color:var(--mut);padding-top:10px;flex:none}.rb{flex:1;min-width:0;background:var(--sub);border-radius:6px}.ri{padding:10px 12px}.ri+.ri{border-top:1px solid var(--ln)}.qt{border:1px solid var(--ln);border-radius:12px;padding:8px 12px;margin-top:8px}.cap{padding:2px 16px}.cc{padding:10px 16px;border-bottom:1px solid var(--ln);font-size:14px;line-height:1.5}.cc.re{background:var(--sub);padding-left:32px}.cc b{font-weight:700}
+.ig-frame{position:relative}
+.ig-frame .sl{overscroll-behavior-x:contain}
+.ig-frame .sq{scroll-snap-stop:always}
+.ig-frame .cnt{pointer-events:none}
+.ig-arrow{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff}
+.ig-arrow[data-step="-1"]{left:8px}
+.ig-arrow[data-step="1"]{right:8px}
+.ig-arrow[data-step="1"] svg{transform:rotate(180deg)}
+.ig-arrow:disabled{visibility:hidden}
+.ig-dots{display:flex;flex-wrap:wrap;justify-content:center;padding:2px 8px 0}
+.ig-dots button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;background:none;border-radius:50%;color:var(--mut)}
+.ig-dots button::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ig-dots button[aria-current=true]{color:var(--ac)}
+.ig-dots button[aria-current=true]::before{width:8px;height:8px}
 .cm-unread{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;background:#c62828;color:#fff;font-size:10px;line-height:14px;vertical-align:1px}
 .cmrow{padding:12px 16px;border-bottom:1px solid var(--ln)}.cmrow b.t{display:block;font-size:17px;line-height:1.35;margin-bottom:3px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;scrollbar-width:none}.chips button{white-space:nowrap;font-size:13px;border-radius:16px;padding:5px 10px}.chips button.on{background:var(--fg);color:var(--bg)}
@@ -31,6 +45,61 @@ nav div{display:flex;width:100%;max-width:600px}nav button{flex:1;border:0;borde
 .ov{position:fixed;inset:0;background:#000;color:#fff;z-index:20;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .ov .bd{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:18px;background:linear-gradient(160deg,#3a1c71,#d76d77)}
 .tag{font-size:10px;border:1px solid var(--ln);padding:0 4px;border-radius:3px;margin-right:4px}.bad{background:#fff0f0;color:#900}
+.ms{--ms-ac:#087861;--ms-banner:#075342;--ms-pad:clamp(16px,4vw,28px);color:var(--fg)}
+:root[data-theme=dark] .ms{--ms-ac:#58d4ac}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ms{--ms-ac:#58d4ac}}
+.ms button:focus-visible,.ms a:focus-visible,.ms-ref:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+.ms-brand{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px var(--ms-pad);background:var(--ms-banner);color:#fff}
+.ms-brand button{min-height:38px;background:transparent;color:inherit;border-color:#ffffff66}
+.ms-wordmark{font-size:24px;font-weight:900;letter-spacing:-.04em}
+.ms-wordmark small{display:block;font-size:10px;letter-spacing:.17em;color:#b5ecd8}
+.ms-section{padding:18px var(--ms-pad);border-bottom:1px solid var(--ln)}
+.ms-section h1,.ms-section h2,.ms-section h3,.ms-section p{margin:0}
+.ms-section h2{font-size:19px}
+.ms-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.ms-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ms-actions button,.ms-form button{min-height:38px}
+.ms [aria-pressed=true]{color:var(--ms-ac);border-color:var(--ms-ac);font-weight:700}
+.ms-meta{font-size:13px;color:var(--fg);opacity:.74}
+.ms-list{margin:0;padding:0 var(--ms-pad);list-style:none}
+.ms-list li+li{border-top:1px solid var(--ln)}
+.ms-story{display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,22vw,130px);gap:14px;width:100%;padding:15px 0;text-align:left;border:0;align-items:center;border-radius:0}
+.ms-story strong{display:block;margin-bottom:4px;font-size:17px;line-height:1.4}
+.ms-story:hover strong{text-decoration:underline}
+.ms-thumb,.ms-placeholder{display:grid;place-items:center;min-width:0;background:var(--sub);color:var(--ms-ac);border-radius:6px;overflow:hidden}
+.ms-thumb{aspect-ratio:4/3}
+.ms-thumb img{width:100%;height:100%;object-fit:cover}
+.ms-title{font-size:clamp(24px,5vw,34px);line-height:1.3;letter-spacing:-.035em}
+.ms-byline{margin-top:10px}
+.ms-bd{font-size:16px;line-height:1.8}
+.ms-bd .pw+.pw{margin-top:14px}
+.ms-figure{margin:16px 0}
+.ms-figure img{display:block;width:100%;max-height:560px;object-fit:contain;background:var(--sub);border-radius:6px}
+.ms-placeholder{min-height:76px;padding:16px}
+.ms-figure figcaption{margin-top:4px}
+.ms-reactions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ms-reactions button{flex:1 1 105px;min-height:44px}
+.ms-ref{display:block;text-align:left;width:100%;margin:10px 0;padding:10px 12px;border-inline-start:3px solid #087861;background:var(--sub);overflow-wrap:anywhere}
+.ms-ref span{display:block}
+.ms-thread ol{list-style:none;padding:0;margin:0}
+.ms-comment{padding:10px 0;border-bottom:1px solid var(--ln)}
+.ms-comment .pw{margin:4px 0}
+.ms-form,.ms-fields{display:grid;gap:10px}
+.ms-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.ms-form label{display:grid;gap:4px;min-width:0}
+.ms-form input,.ms-form textarea{width:100%;min-width:0}
+.ms-form .ms-check{display:flex;align-items:center;gap:6px}
+.ms-form .ms-check input{width:auto}
+.ms-form textarea{resize:vertical}
+.ov2.ms>.top,.ov2.ms>.ms-form{max-width:600px;margin-inline:auto}
+.ms-form fieldset{margin:0;padding:10px;min-width:0;border:1px solid var(--ln);border-radius:6px}
+.ms-form fieldset img{max-width:110px;max-height:85px;object-fit:contain}
+.ms-form [role=alert]:empty{display:none}
+.ms-form [role=alert]{color:var(--fg);border:1px solid #bd5261;padding:8px}
+.ms-import pre{overflow:auto;background:var(--sub);padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ms-bottom{padding-bottom:72px}
+.ms-share-note{margin-bottom:8px}
+main.ms~button.fab{display:none}
 </style></head><body><div id="app"></div>
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -58,12 +127,13 @@ function parse(b){
  if(hi<0)return{bad:'@: 헤더 없음',raw:b};
  const head=L[hi].replace(/^\s*@:\s*/,'').replace(/\*\*/g,'').trim(),rest=L.slice(hi+1);
  const p={raw:b,comments:[],likes:0,views:0,rt:0,up:0,lk:[]},m=head.match(/^(instagram story|instagram|twitter|x)\s*\|\s*(\S+)/i);
+ if(/^(?:m\s*sports|m스포츠)(?:\s|\||$)/i.test(head))return msParse(p,head,rest);
  if(/^youtube/i.test(head))return parseYT(p,head,rest);if(m){p.platform=/story/i.test(m[1])?'igs':/insta/i.test(m[1])?'ig':'x';p.author=m[2].replace(/^@/,'')}
  else if(/커뮤니티|게시판/.test(head))p.platform='cm';else return{bad:'플랫폼 인식 실패: '+head,raw:b};
  const ci=rest.findIndex(l=>/^\s*\*\*(댓글|답글)\*\*\s*$/.test(l)),main=ci<0?rest:rest.slice(0,ci),cl=ci<0?[]:rest.slice(ci+1),body=[];
  for(const l of main){let s;
   if(s=l.match(/^\s*\*\*(좋아요|리트윗|조회수|추천수?)\*\*\s*([\d,]+)/)){const v=+s[2].replace(/,/g,'');if(s[1]=='좋아요')p.likes=v;else if(s[1]=='리트윗')p.rt=v;else if(s[1]=='조회수')p.views=v;else p.up=v}
-  else if(s=l.match(/^\s*작성자\s*\|\s*(.+)$/))p.author=s[1].replace(/\*\*/g,'').trim();else if(p.platform=='x'&&(s=l.match(/^\s*인용\s*\|\s*@?([\w.]+)/)))p.quote=s[1];else if(s=l.match(/^\s*\*\*좋아요\s*계정\*\*\s*(.+)$/))p.lk=s[1].split(/[,，\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean);else body.push(l)}
+  else if(s=l.match(/^\s*작성자\s*\|\s*(.+)$/))p.author=s[1].replace(/\*\*/g,'').trim();else if(p.platform=='x'&&(s=l.match(/^\s*인용\s*\|\s*@?([\w.]+)/)))p.quote=s[1];else if(s=l.match(/^\s*\*\*좋아요\s*계정\*\*\s*(.+)$/))p.lk=s[1].split(/[,，\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean);else if((p.platform=='x'||p.platform=='cm')&&(s=l.match(/^\s*기사\s*\|\s*([a-z0-9][a-z0-9_-]{0,63})\s*$/))){p.msRefs=p.msRefs||[];if(!p.msRefs.includes(s[1]))p.msRefs.push(s[1])}else body.push(l)}
  let t=body.join('\n').trim();
  if(p.platform=='cm'){const k=t.indexOf('\n');p.title=(k<0?t:t.slice(0,k)).replace(/^\*\*|\*\*$/g,'').trim();t=k<0?'':t.slice(k+1).trim();p.author=p.author||'익명'}
  const imgs=[];t.replace(/\[이미지\s*(\d+)\s*:\s*([^\]]*)\]/g,(m,k,d)=>{imgs.push({n:+k,desc:d.trim(),img:null});return m});p.imgs=imgs;if(p.platform!='cm')t=t.replace(/\[이미지\s*\d+\s*:[^\]]*\]/g,'').replace(/\n{3,}/g,'\n\n').trim();p.body=t;let cur=null,top=-1;
@@ -74,6 +144,468 @@ function parse(b){
  if(!p.author||(p.platform=='cm'&&!p.title))p.warn='작성자/제목을 인식하지 못했습니다';
  if(!p.body&&!p.title&&!p.imgs.length)p.warn='본문이 비어 있습니다';
  return p}
+/* ---------- M SPORTS ---------- */
+const MS_REACTIONS=[['좋아요','👍'],['응원해요','❤️'],['축하해요','🎉'],['놀랐어요','😮']];
+const MS_KEY=/^[a-z0-9][a-z0-9_-]{0,63}$/;
+const MS_INLINE_IMAGE=/\[이미지\s*(\d+)\s*:\s*([^\]]*)\]/g;
+const MS_SAMPLE=`@: **M SPORTS | 브루인스 스포츠 | 정하늘**
+**기사 ID** bruins-opening
+**제목** 아렌 브루인스, 홈 개막전 승리
+**입력** 2026-04-10 18:30
+**수정** 2026-04-10 19:00
+**조회수** 1,235
+**응원해요** 18
+**댓글 허용** ON
+**썸네일** 개막전 전경
+**본문**
+아렌 브루인스가 홈 개막전에서 4대 2로 이겼다.
+
+[이미지 1: 경기 직후 선수단]
+감독은 경기 뒤 수비 집중력을 높이 평가했다.
+
+**댓글**
+**아렌팬** 개막전부터 기분 좋네요! | +12 -1
+ㄴ **오션팬** 다음 경기도 기대됩니다.
+ㄴㄴ **아렌팬** 저도요!
+---
+@: **Twitter | ballpark.fan**
+오늘 경기 기사.
+기사 | bruins-opening
+---
+@: **KBO 공식 팬 커뮤니티**
+**개막전 기사 공유**
+작성자 | **아렌팬**
+경기 못 보신 분들 여기 기사 있어요.
+기사 | bruins-opening`;
+const msCount=value=>Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(Number(String(value).replace(/,/g,''))||0)));
+const msDateField=time=>{
+ const d=new Date(time);
+ return new Date(time-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+};
+function msParseDate(value){
+ const iso=value.replace(' ','T');
+ if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(iso))return NaN;
+ const time=new Date(iso).getTime();
+ return Number.isFinite(time)&&msDateField(time)===iso?time:NaN;
+}
+function msParseComments(lines){
+ const comments=[], parents=[];
+ for(const line of lines){
+  if(!line.trim())continue;
+  const m=line.trim().match(/^(ㄴ*)\s*\*\*(.+?)\*\*\s+(.+)$/);
+  if(!m||m[1].length>parents.length)return null;
+  const depth=m[1].length, score=m[3].match(/^(.*?)\s+\|\s*\+([\d,]+)\s+-([\d,]+)\s*$/);
+  const t=(score?score[1]:m[3]).trim();
+  if(!m[2].trim()||!t)return null;
+  const re=depth?parents[depth-1]:-1;
+  parents.length=depth;
+  parents.push(comments.length);
+  comments.push({a:m[2].trim(),t,re,up:msCount(score?.[2]||0),down:msCount(score?.[3]||0)});
+ }
+ return comments;
+}
+function msParse(p,head,rest){
+ const bad=bad=>({bad,raw:p.raw});
+ const h=head.match(/^(?:m\s*sports|m스포츠)\s*\|\s*([^|]+)\|\s*([^|]+)$/i);
+ if(!h||!h[1].trim()||!h[2].trim())return bad('M스포츠 헤더에 언론사와 기자를 입력하세요.');
+ const bi=rest.findIndex(line=>line.trim()==='**본문**');
+ if(bi<0)return bad('M스포츠 **본문** 줄이 필요합니다.');
+ const fields=new Map(), allowed=['기사 ID','제목','입력','수정','조회수','댓글 허용','썸네일',...MS_REACTIONS.map(([label])=>label)];
+ for(const line of rest.slice(0,bi)){
+  if(!line.trim())continue;
+  const field=line.trim().match(/^\*\*(.+?)\*\*\s+(.+)$/);
+  if(!field||!allowed.includes(field[1])||fields.has(field[1]))return bad('M스포츠 헤더 항목을 확인하세요.');
+  fields.set(field[1],field[2].trim());
+ }
+ const title=fields.get('제목'), key=fields.get('기사 ID')||'';
+ if(!title||key&&!MS_KEY.test(key))return bad('M스포츠 제목 또는 기사 ID를 확인하세요.');
+ const dates=['입력','수정'].map(label=>fields.has(label)?msParseDate(fields.get(label)):undefined);
+ if(dates.some(Number.isNaN)||dates[1]<dates[0])return bad('M스포츠 입력·수정 시각을 확인하세요.');
+ const counts=['조회수',...MS_REACTIONS.map(([label])=>label)];
+ if(counts.some(label=>fields.has(label)&&!/^\d+(?:,\d{3})*$/.test(fields.get(label))))return bad('M스포츠 조회수와 반응 수는 0 이상의 정수입니다.');
+ const toggle=(fields.get('댓글 허용')||'ON').toUpperCase();
+ if(!['ON','OFF'].includes(toggle))return bad('댓글 허용은 ON 또는 OFF입니다.');
+ const content=rest.slice(bi+1), ci=content.findIndex(line=>line.trim()==='**댓글**');
+ const body=(ci<0?content:content.slice(0,ci)).join('\n').trim();
+ if(!body)return bad('M스포츠 기사 본문을 입력하세요.');
+ const comments=ci<0?[]:msParseComments(content.slice(ci+1));
+ if(!comments)return bad('M스포츠 댓글 형식을 확인하세요. 답글 깊이는 한 단계씩 늘려 주세요.');
+ const imgs=[...body.matchAll(MS_INLINE_IMAGE)].map(m=>({n:Number(m[1]),desc:m[2].trim(),img:null}));
+ if(imgs.some(x=>!Number.isSafeInteger(x.n)||x.n<1)||new Set(imgs.map(x=>x.n)).size!==imgs.length)return bad('이미지 번호는 중복 없는 양의 정수여야 합니다.');
+ if(fields.has('썸네일'))imgs.unshift({n:0,desc:fields.get('썸네일'),img:null});
+ return Object.assign(p,{platform:'ms',outlet:h[1].trim(),author:h[2].trim(),title,msKey:key,
+  msTime:dates[0],msUpdated:dates[1],views:msCount(fields.get('조회수')||0),comments,body,imgs,
+  msComments:toggle==='ON',msReactions:MS_REACTIONS.map(([label])=>msCount(fields.get(label)||0))});
+}
+function msByKey(w,key){return w.posts.find(p=>p.platform==='ms'&&p.msKey===key)}
+function msPress(w,outlet,reporter){
+ const press=w.msPress||(w.msPress=[]);
+ let row=press.find(row=>row.outlet===outlet);
+ if(!row){row={outlet,reporters:[]};press.push(row)}
+ if(reporter&&!row.reporters.includes(reporter))row.reporters.push(reporter);
+}
+function msRegister(w,p){
+ p.msKey=p.msKey||'article-'+p.id;
+ p.time=p.msTime??p.time;
+ p.msUpdated=Math.max(p.time,p.msUpdated??p.time);
+ delete p.msTime;
+ msPress(w,p.outlet,p.author);
+}
+function msRefs(w,p){
+ return (p.msRefs||[]).map(key=>{
+  const a=msByKey(w,key);
+  if(!a||a.time>vnow(w))return `<div class=ms-ref><span class=mut>M스포츠 · 기사 열람 불가</span><span>${esc(key)}</span></div>`;
+  return `<button class=ms-ref onclick="event.stopPropagation();msOpen('${a.id}',true)"><span class=mut>M스포츠 · ${esc(a.outlet)}</span><strong>${esc(a.title)}</strong></button>`;
+ }).join('');
+}
+function msGo(tab,view){
+ ui.tab=tab;ui.view=view;ui.story=null;ui.arm='';ui.msReply=null;render();scrollTo(0,0);
+}
+function msOpen(id,fromPost=false){
+ const p=FP(id);
+ if(!p||p.platform!=='ms'||p.time>vnow(W()))return;
+ ui.msBack=fromPost?{tab:ui.tab,view:ui.view}:null;
+ p.views=msCount(p.views+1);save();msGo('ms',{t:'ms',id});
+}
+function msBack(){
+ const back=ui.msBack;
+ ui.msBack=null;msGo(back?.tab||'ms',back?.view||null);
+}
+const msTime=t=>new Date(t).toLocaleString('ko',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+const msImage=s=>s&&IMG[s.img];
+const msImageMarkup=(src,desc)=>`<img src="${esc(src)}" alt="${esc(desc||'')}" decoding=async>`;
+function msFigure(s){
+ const src=msImage(s);
+ return `<figure class=ms-figure>${src?msImageMarkup(src,s.desc):'<div class=ms-placeholder>사진 슬롯</div>'}${s.desc?`<figcaption class=ms-meta>${esc(s.desc)}</figcaption>`:''}</figure>`;
+}
+function msBody(p){
+ const used=new Set();
+ const body=p.body.split(/(\[이미지\s*\d+\s*:[^\]]*\])/g).map(part=>{
+  const marker=part.match(/^\[이미지\s*(\d+)\s*:/);
+  if(marker){
+   const slot=p.imgs.find(s=>s.n===Number(marker[1]));
+   if(!slot||used.has(slot.n))return '';
+   used.add(slot.n);return msFigure(slot);
+  }
+  return part.trim()?`<div class=pw>${fmt(part.trim())}</div>`:'';
+ }).join('');
+ return p.imgs.filter(s=>s.n===0&&msImage(s)).map(msFigure).join('')+body+
+  p.imgs.filter(s=>s.n!==0&&!used.has(s.n)).map(msFigure).join('');
+}
+function msHead(actions){
+ return `<header class=ms-brand><div class=ms-wordmark><small>MYVERSE</small>M SPORTS</div><div class=ms-actions>${actions}</div></header>`;
+}
+function msList(w){
+ const hot=ui.msSort==='hot',now=vnow(w),articles=w.posts.filter(p=>p.platform==='ms');
+ const stories=articles.filter(p=>ui.msScheduled||p.time<=now).sort((a,b)=>
+  (hot?b.views-a.views:0)||b.time-a.time||b.seq-a.seq);
+ return msHead('<button onclick="msStart()">기사 작성</button>')+
+  `<section class="ms-section ms-tools"><h2>스포츠 뉴스</h2><div class=ms-actions>
+  <button aria-pressed="${!hot}" onclick="ui.msSort='new';render()">최신순</button>
+  <button aria-pressed="${hot}" onclick="ui.msSort='hot';render()">많이 본 뉴스</button>
+  ${articles.some(p=>p.time>now)?`<button aria-pressed="${!!ui.msScheduled}" onclick="ui.msScheduled=!ui.msScheduled;render()">예약 기사 표시</button>`:''}</div></section>
+  ${stories.length?`<ul class=ms-list>${stories.map(p=>{
+   const slot=p.imgs.find(s=>s.n===0&&msImage(s))||p.imgs.find(msImage),thumb=msImage(slot);
+   const scheduled=p.time>now;
+   return `<li><button class=ms-story onclick="${scheduled?`msStart('${p.id}')`:`msOpen('${p.id}')`}"><span><strong>${esc(p.title)}</strong><span class=ms-meta>${esc(p.outlet)} · ${esc(p.author)} 기자<br>${scheduled?'예약 · ':''}${msTime(p.time)} · 조회 ${n(p.views)}</span></span><span class=ms-thumb>${thumb?msImageMarkup(thumb,''):I('news',26)}</span></button></li>`;
+  }).join('')}</ul>`:'<div class="ms-section ms-meta">등록된 기사가 없습니다.</div>'}
+  <section class=ms-section><div class=ms-tools><h2>언론사와 기자</h2><button onclick="ui.msDirectory=true;render()">언론사·기자 등록</button></div>
+  ${(w.msPress||[]).map(row=>`<div class=ms-meta><b>${esc(row.outlet)}</b>${row.reporters.length?' · '+row.reporters.map(esc).join(', '):''}</div>`).join('')}</section>
+  <div class=ms-section>${msImportHelp()}</div>`;
+}
+function msVoteHtml(c,i,value,label){
+ const base=value===1?c.up:c.down, pressed=c.vote===value;
+ return `<button aria-pressed="${pressed}" onclick="msVote(${i},${value})">${label} ${n((base||0)+Number(pressed))}</button>`;
+}
+function msComments(p,w){
+ if(!p.msComments)return '<section class="ms-section ms-meta">댓글이 닫혀 있습니다.</section>';
+ const target=p.comments[ui.msReply], depth=[];
+ return `<section class="ms-section ms-thread"><h2>댓글 ${n(p.comments.length)}</h2>
+ <ol>${p.comments.map((c,i)=>{
+  const parent=p.comments[c.re], level=depth[i]=parent?(depth[c.re]||0)+1:0;
+  return `<li class=ms-comment style="margin-inline-start:${Math.min(level,4)*12}px">
+  <b>${esc(c.a)}</b> <span class=ms-meta>${msTime(c.time??p.time)}${parent?' · ↳ '+esc(parent.a):''}</span>
+  <div class=pw>${fmt(c.t)}</div><div class=ms-actions>${msVoteHtml(c,i,1,'공감')}${msVoteHtml(c,i,-1,'비공감')}
+  <button onclick="msReply(${i})">답글</button></div></li>`;
+ }).join('')}</ol>
+ <form id=ms-comment class=ms-form style="margin-top:12px" onsubmit="msSend(event)">
+  <div class=ms-tools><b>${target?'↳ '+esc(target.a)+'님에게 답글':'댓글 쓰기'}</b>${target?'<button type=button onclick="msReply(null)">답글 취소</button>':''}</div>
+  <label>닉네임<input name=author required maxlength=60 value="${esc(w.last?.msNick||'')}"></label>
+  <label>내용<textarea name=body required style="min-height:80px"></textarea></label>
+  <div><button class=p>댓글 등록</button></div>
+ </form></section>`;
+}
+function msThreadInsert(comments,comment,parent){
+ if(parent===-1){comments.push(comment);return}
+ const descendants=new Set([parent]);
+ let end=parent+1;
+ while(end<comments.length&&descendants.has(comments[end].re)){descendants.add(end);end++}
+ for(const node of comments){if(node.re>=end)node.re++}
+ comments.splice(end,0,comment);
+}
+function msDraftComment(){
+ const f=document.getElementById('ms-comment');
+ return f?{author:f.elements.author.value,body:f.elements.body.value}:null;
+}
+function msRestoreComment(draft){
+ const f=document.getElementById('ms-comment');
+ if(f&&draft){f.elements.author.value=draft.author;f.elements.body.value=draft.body}
+}
+function msReply(i){
+ const draft=msDraftComment();ui.msReply=i;render();msRestoreComment(draft);
+ document.getElementById('ms-comment')?.elements.body.focus();
+}
+function msVote(i,value){
+ const c=FP(ui.view?.id)?.comments[i];
+ if(!c||!FP(ui.view.id).msComments)return;
+ const draft=msDraftComment();c.vote=c.vote===value?0:value;save();render();msRestoreComment(draft);
+}
+function msSend(e){
+ e.preventDefault();
+ const w=W(),p=FP(ui.view?.id),data=new FormData(e.currentTarget),a=data.get('author').trim(),t=data.get('body').trim();
+ if(!p?.msComments||!a||!t)return;
+ const re=p.comments[ui.msReply]?ui.msReply:-1;
+ msThreadInsert(p.comments,{a,t,re,time:vnow(w),up:0,down:0},re);
+ LS(w).msNick=a;ui.msReply=null;save();render();
+}
+function msReact(i){
+ const p=FP(ui.view?.id);
+ if(!p)return;
+ const draft=msDraftComment();p.msReaction=p.msReaction===i?null:i;save();render();msRestoreComment(draft);
+}
+function msDetail(w,p){
+ return msHead('<button onclick="msBack()">이전 화면</button>')+
+ `<article><section class=ms-section><div class=ms-meta>${esc(p.outlet)}</div>
+ <h1 class=ms-title>${esc(p.title)}</h1>
+ <div class="ms-meta ms-byline">${esc(p.author)} 기자 · 조회 ${n(p.views)}<br>입력 ${msTime(p.time)}${p.msUpdated!==p.time?' · 수정 '+msTime(p.msUpdated):''}</div>
+ </section><section class="ms-section ms-bd">${msBody(p)}</section>
+ <section class=ms-section><div class=ms-tools><div class=ms-actions>
+ <button onclick="msShare('x')">X에 인용</button><button onclick="msShare('cm')">커뮤니티에 인용</button></div>
+ <div class=ms-actions><button onclick="msStart('${p.id}')">기사 수정</button>
+ <button onclick="msDelete('${p.id}')">${ui.arm==='ms'+p.id?'기사 삭제 확인':'기사 삭제'}</button></div></div>
+ <div class=ms-reactions>${MS_REACTIONS.map(([label,emoji],i)=>`<button aria-pressed="${p.msReaction===i}" onclick="msReact(${i})">${emoji} ${label} ${n(p.msReactions[i]+Number(p.msReaction===i))}</button>`).join('')}</div>
+ </section></article>${msComments(p,w)}`;
+}
+function msView(w){
+ const p=ui.view?.t==='ms'?FP(ui.view.id):null;
+ return `<main class="ms ms-bottom">${p&&p.time<=vnow(w)?msDetail(w,p):msList(w)}</main>`;
+}
+function msShare(pl){
+ const p=FP(ui.view?.id);
+ if(!p)return;
+ ui.np={pl,msShare:p.msKey,title:p.title};render();
+}
+function msImportHelp(){
+ return `<details class=ms-import><summary>M스포츠 일괄 등록 형식</summary>
+ <p>관리 → 텍스트 일괄 업로드에서 붙여넣거나 TXT 파일을 선택한 뒤 분석 → 전체 등록을 누르세요. 블록은 한 줄짜리 <code>---</code>로 구분합니다.</p>
+ <p><code>@: **M SPORTS | 언론사 | 기자**</code>, <code>**제목** 제목</code>, <code>**본문**</code> 줄과 본문은 필수입니다. 다른 항목은 본문 앞에 줄 단위로 적습니다. 기사 ID는 소문자 영숫자로 시작하고, 이후에는 소문자 영숫자·하이픈·밑줄을 포함해 총 64자까지 쓸 수 있습니다. 생략하면 자동으로 생성됩니다.</p>
+ <p>시각은 <code>**입력** YYYY-MM-DD HH:mm</code>, <code>**수정** YYYY-MM-DD HH:mm</code> 형식입니다. 입력 시각을 생략하면 기존 일괄 등록의 가상 게시 시각을 사용합니다. 수정 시각의 기본값은 입력 시각입니다.</p>
+ <p>수치를 넣으려면 <code>**조회수**</code>, <code>**좋아요**</code>, <code>**응원해요**</code>, <code>**축하해요**</code>, <code>**놀랐어요**</code> 뒤에 공백과 0 이상의 정수를 적습니다. 기본값은 0입니다. <code>**댓글 허용** ON</code>이 기본값이며, 댓글을 숨기려면 <code>OFF</code>를 사용합니다.</p>
+ <p><code>**썸네일** 설명</code>과 본문 속 <code>[이미지 1: 설명]</code>은 사진 슬롯을 만듭니다. 슬롯 번호는 중복 없이 정하고, 실제 사진 파일은 기사 수정에서 올립니다.</p>
+ <p>선택 항목인 <code>**댓글**</code> 아래에 <code>**닉네임** 내용</code>을 한 줄씩 적습니다. <code>ㄴ</code>을 깊이만큼 붙여 바로 위 갈래에 답글을 달고, 끝에 <code>| +12 -1</code>을 붙이면 초기 공감·비공감 수가 설정됩니다. X와 커뮤니티는 댓글 구역 앞에 <code>기사 | 기사ID</code>를 적어 인용할 수 있습니다.</p>
+ <pre>${esc(MS_SAMPLE)}</pre></details>`;
+}
+function msStart(id){
+ const w=W(),p=id?FP(id):null;
+ if(id&&p?.platform!=='ms')return;
+ ui.arm='';
+ ui.msDraft={
+  world:w.id,id,time:p?.time??vnow(w),updated:p?.msUpdated??vnow(w),title:p?.title||'',
+  outlet:p?.outlet||'',author:p?.author||'',key:p?.msKey||'',body:p?.body||'',views:p?.views??0,
+  reactions:p?.msReactions.slice()||[0,0,0,0],comments:p?.msComments??true,
+  slots:p?.imgs.map(s=>({...s}))||[],pending:0,busy:false
+ };
+ render();
+}
+function msField(label,name,value,attrs=''){
+ return `<label>${label}<input name=${name} value="${esc(value)}" ${attrs}></label>`;
+}
+function msReporterOptions(w,outlet){
+ return (w.msPress?.find(row=>row.outlet===outlet)?.reporters||[]).map(a=>`<option value="${esc(a)}"></option>`).join('');
+}
+function msPressFields(w,outlet='',author='',required=false){
+ return `<div class=ms-fields>${msField('언론사','outlet',outlet,'required maxlength=80 list=ms-outlets onchange="msSyncReporters(this.value)"')}
+ ${msField('기자','author',author,`${required?'required':''} maxlength=80 list=ms-reporters`)}</div>
+ <datalist id=ms-outlets>${(w.msPress||[]).map(row=>`<option value="${esc(row.outlet)}"></option>`).join('')}</datalist>
+ <datalist id=ms-reporters>${msReporterOptions(w,outlet)}</datalist>`;
+}
+function msSyncReporters(outlet){
+ document.getElementById('ms-reporters').innerHTML=msReporterOptions(W(),outlet.trim());
+}
+function msSlots(d){
+ return d.slots.map((s,i)=>{
+  const src=s.data||msImage(s);
+  return `<fieldset><legend>${s.n===0?'썸네일':'사진 '+s.n}</legend>
+   ${src?msImageMarkup(src,s.desc):''}
+   <div class=ms-fields><label>사진 설명<input value="${esc(s.desc)}" oninput="ui.msDraft.slots[${i}].desc=this.value"></label>
+   <label>사진 파일<input type=file accept="image/*" onchange="msSlotFile(this,${i})"></label></div>
+   <div class=ms-actions>${src?`<button type=button onclick="msSlotChange('clear',${i})">사진 지우기</button>`:''}
+   <button type=button onclick="msSlotChange('remove',${i})">슬롯 삭제</button></div></fieldset>`;
+ }).join('');
+}
+function msRefreshSlots(){
+ const d=ui.msDraft,host=document.getElementById('ms-slots');
+ host.innerHTML=msSlots(d);
+ document.getElementById('ms-add-thumb').disabled=d.slots.some(s=>s.n===0);
+}
+function msSlotChange(action,index){
+ const d=ui.msDraft;
+ if(d.busy||d.pending)return;
+ if(action==='clear'){d.slots[index].data=null;d.slots[index].img=null}
+ if(action==='remove'){
+  const [slot]=d.slots.splice(index,1);
+  const body=document.getElementById('ms-editor').elements.body;
+  body.value=body.value.replace(MS_INLINE_IMAGE,(marker,num)=>Number(num)===slot.n?'':marker);
+ }
+ if(action==='thumb')d.slots.unshift({n:0,desc:'',img:null});
+ if(action==='add'){
+  let next=1;
+  const numbers=new Set(d.slots.map(s=>s.n));
+  while(numbers.has(next))next++;
+  d.slots.push({n:next,desc:'',img:null});
+ }
+ msRefreshSlots();
+}
+async function msSlotFile(el,index){
+ const d=ui.msDraft,slot=d.slots[index],file=el.files[0];
+ if(!file||d.busy)return;
+ d.pending++;
+ const job=Symbol();
+ slot.job=job;
+ const error=document.getElementById('ms-error');
+ try{
+  const image=await toImg(file);
+  if(ui.msDraft!==d||slot.job!==job)return;
+  if(!image)throw new Error('이미지를 읽을 수 없습니다.');
+  slot.data=image;slot.img=null;
+  error.textContent='';
+ }catch(e){
+  if(ui.msDraft===d&&slot.job===job)error.textContent='이미지를 읽을 수 없습니다.';
+ }finally{
+  d.pending--;
+  if(ui.msDraft===d&&!d.pending)msRefreshSlots();
+ }
+}
+function msEditor(w){
+ const d=ui.msDraft;
+ return `<section class="ov2 ms"><div class=top><button class=l aria-label="기사 작성 닫기" onclick="msCloseEditor()">${I('back',24)}</button><span class=g>${d.id?'기사 수정':'기사 작성'}</span><button id=ms-save class=p form=ms-editor>기사 저장</button></div>
+ <form id=ms-editor class="ms-section ms-form" onsubmit="msSaveArticle(event)">
+ <div id=ms-error role=alert></div>
+ ${msField('제목','title',d.title,'required maxlength=240')}
+ ${msPressFields(w,d.outlet,d.author,true)}
+ ${msField('기사 ID','key',d.key,d.id?'readonly':'maxlength=64 pattern="[a-z0-9][a-z0-9_\\-]{0,63}" placeholder="비워 두면 자동 생성"')}
+ <div class=ms-fields>${msField('입력 시각','time',msDateField(d.time),'required type=datetime-local')}
+ ${msField('수정 시각','updated','','type=datetime-local')}${msField('조회수','views',d.views,'type=number min=0 step=1')}</div>
+ <div class=ms-meta>${d.id?'최근 수정 '+msTime(d.updated)+' · ':''}수정 시각을 비우면 ${d.id?'세계관 현재 시각을 기준으로 기록합니다.':'입력 시각과 같습니다.'}</div>
+ <div class=ms-fields>${MS_REACTIONS.map(([label],i)=>msField(label,'reaction'+i,d.reactions[i],'type=number min=0 step=1')).join('')}</div>
+ <label class=ms-check><input name=comments type=checkbox ${d.comments?'checked':''}> 댓글 허용</label>
+ <label>본문<textarea name=body required>${esc(d.body)}</textarea></label>
+ <h3 style="margin:0">이미지 슬롯</h3><div class=ms-meta>본문에 [이미지 1: 사진 설명]을 넣으면 해당 번호의 사진이 그 위치에 표시됩니다.</div>
+ <div id=ms-slots class=ms-form>${msSlots(d)}</div>
+ <div class=ms-actions><button type=button id=ms-add-thumb ${d.slots.some(s=>s.n===0)?'disabled':''} onclick="msSlotChange('thumb')">썸네일 슬롯 추가</button>
+ <button type=button onclick="msSlotChange('add')">본문 슬롯 추가</button></div>
+ ${d.id&&d.time>vnow(w)?`<div><button type=button id=ms-scheduled-delete onclick="msDelete('${d.id}')">기사 삭제</button></div>`:''}
+ </form></section>`;
+}
+function msCloseEditor(){
+ if(ui.msDraft?.busy)return;
+ ui.msDraft=null;render();
+}
+function msDirectory(w){
+ return `<section class="ov2 ms"><div class=top><button class=l aria-label="언론사 등록 닫기" onclick="ui.msDirectory=false;render()">${I('back',24)}</button><span class=g>언론사·기자 등록</span></div>
+ <form class="ms-section ms-form" onsubmit="msAddPress(event)">${msPressFields(w)}
+ <div><button class=p>등록</button></div></form></section>`;
+}
+function msAddPress(e){
+ e.preventDefault();
+ const f=new FormData(e.currentTarget),outlet=f.get('outlet').trim();
+ if(!outlet)return;
+ msPress(W(),outlet,f.get('author').trim());ui.msDirectory=false;save();render();
+}
+async function msSaveArticle(e){
+ e.preventDefault();
+ const d=ui.msDraft,w=W(),form=e.currentTarget,g=k=>form.elements[k].value.trim(),err=document.getElementById('ms-error');
+ if(d.busy)return;
+ if(d.pending){err.textContent='사진 처리가 끝나면 저장해 주세요.';return}
+ const title=g('title'),outlet=g('outlet'),author=g('author'),body=g('body'),old=d.id?FP(d.id):null,id=old?.id||uid();
+ const key=g('key')||'article-'+id,time=msParseDate(g('time'));
+ const updated=g('updated')?msParseDate(g('updated')):(old?Math.max(time,vnow(w),old.msUpdated):time);
+ const matched=msByKey(w,key);
+ if(!title||!outlet||!author||!body){err.textContent='제목, 언론사, 기자와 본문을 입력하세요.';return}
+ if(!MS_KEY.test(key)||(matched&&matched.id!==id)){
+  err.textContent='기사 ID 형식 또는 중복 여부를 확인하세요.';return
+ }
+ if(!Number.isFinite(time)||!Number.isFinite(updated)||updated<time){err.textContent='수정 시각은 입력 시각과 같거나 늦어야 합니다.';return}
+ const slots=d.slots.slice(),markerNumbers=new Set();
+ for(const [,number,desc] of body.matchAll(MS_INLINE_IMAGE)){
+  const n=Number(number);
+  if(!Number.isSafeInteger(n)||n<1||markerNumbers.has(n)){err.textContent='본문 이미지 번호는 중복 없는 양의 정수여야 합니다.';return}
+  markerNumbers.add(n);
+  if(!slots.some(s=>s.n===n))slots.push({n,desc:desc.trim(),img:null});
+ }
+ const writes=new Map(),imgs=slots.map(s=>{
+  const img=s.data?uid():s.img;
+  if(s.data)writes.set(img,s.data);
+  return {n:s.n,desc:s.desc.trim(),img};
+ });
+ const p={...old,id,platform:'ms',title,outlet,author,body,msKey:key,time,msUpdated:updated,imgs,comments:old?.comments||[],
+  views:msCount(g('views')),msComments:form.elements.comments.checked,msReactions:MS_REACTIONS.map((_,i)=>msCount(g('reaction'+i)))};
+ const deleted=(old?.imgs||[]).map(s=>s.img).filter(img=>img&&!imgs.some(s=>s.img===img));
+ d.busy=true;err.textContent='';document.getElementById('ms-save').disabled=true;
+ try{
+  await msWrite(w,p,old,old?w.seq:(w.seq||0)+1,writes,deleted);
+  ui.msDraft=null;ui.arm='';
+  if(p.time<=vnow(w))msGo('ms',{t:'ms',id});else msGo('ms',null);
+ }catch(error){
+  err.textContent='기사나 사진을 저장하지 못했습니다. 다시 시도해 주세요.';
+  d.busy=false;document.getElementById('ms-save').disabled=false;
+ }
+}
+async function msWrite(w,p,old,seq,writes,deleted){
+ const db=await idb();
+ try{
+  const next={...w,seq,posts:w.posts.slice(),msPress:structuredClone(w.msPress||[])};
+  if(p){
+   msPress(next,p.outlet,p.author);
+   if(old)next.posts[next.posts.indexOf(old)]=p;
+   else{p.seq=seq;next.posts.push(p)}
+  }else{
+   next.posts=next.posts.filter(item=>item!==old);
+   next.hashes=w.hashes.filter(h=>h!==old.h);
+   next.uploads=w.uploads.map(u=>({...u,ids:u.ids.filter(id=>id!==old.id)}));
+  }
+  const replacement={...S,worlds:S.worlds.map(item=>item===w?next:item)};
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(['kv','img'],'readwrite'),images=tx.objectStore('img');
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Article storage was aborted'));
+   tx.objectStore('kv').put(replacement,'db');
+   for(const [key,data] of writes)images.put(data,key);
+   for(const key of deleted)images.delete(key);
+  });
+  Object.assign(w,next);
+  for(const [key,data] of writes)IMG[key]=data;
+  for(const key of deleted)delete IMG[key];
+ }finally{db.close()}
+}
+async function msDelete(id){
+ if(ui.msDeleting||ui.msDraft?.busy)return;
+ if(ui.arm!=='ms'+id){
+  ui.arm='ms'+id;
+  const scheduled=document.getElementById('ms-scheduled-delete');
+  if(scheduled){scheduled.textContent='기사 삭제 확인';return}
+  render();return
+ }
+ const w=W(),p=FP(id);
+ if(!p||p.platform!=='ms')return;
+ ui.msDeleting=true;
+ try{
+  await msWrite(w,null,p,w.seq,new Map(),p.imgs.map(s=>s.img).filter(Boolean));
+  ui.msDraft=null;msBack();
+ }catch(e){
+  alert('기사를 삭제하지 못했습니다. 다시 시도해 주세요.');
+ }finally{ui.msDeleting=false}
+}
+
 /* ===== YouTube ===== */
 function parseYT(p,head,rest){const m=head.match(/^youtube(\s+community)?\s*\|\s*(.+)$/i);if(!m)return{bad:'유튜브 채널명 없음',raw:p.raw};
  p.platform=m[1]?'ytc':'yt';p.chn=p.author=m[2].trim();p.imgs=[];p.tl=[];p.len='';
@@ -176,9 +708,9 @@ const splitBlocks=t=>t.replace(/\r/g,'').split(/^[ \t]*-{3,}[ \t]*$/m).map(s=>s.
 function ensure(w,id,type){if(!w.accounts.find(a=>a.id==id))w.accounts.push({id,nick:id,emoji:'🙂',bio:'',type:type||'일반 팬',verified:false,club:'',followers:0,following:0})}
 function reg(w,blocks,base,label,commentsRead=false){
  const up={id:uid(),time:Date.now(),label,ids:[],skip:0};let i=0;
- for(const b of blocks){const p=parse(b);if(p.bad)continue;const h=hash(b);if(w.hashes.includes(h)){up.skip++;continue}
+ for(const b of blocks){const p=parse(b);if(p.bad)continue;const h=hash(b);if(w.hashes.includes(h)||(p.platform==='ms'&&p.msKey&&msByKey(w,p.msKey))){up.skip++;continue}
   w.hashes.push(h);p.id=uid();p.upl=up.id;p.h=h;p.seq=(w.seq=(w.seq||0)+1);p.time=base+(i++)*180000;
-  if(p.platform=='yt'||p.platform=='ytc'){p.ch=getCh(w,p.chn).id;p.comments.forEach(c=>{const ch=findCh(w,c.a);if(ch&&ch.id==p.ch)c.op=1;else ensure(w,c.a)})}else if(p.platform!='cm'){ensure(w,p.author);if(p.quote)ensure(w,p.quote);p.comments.forEach(c=>ensure(w,c.a))}else {
+  if(p.platform==='ms')msRegister(w,p);else if(p.platform=='yt'||p.platform=='ytc'){p.ch=getCh(w,p.chn).id;p.comments.forEach(c=>{const ch=findCh(w,c.a);if(ch&&ch.id==p.ch)c.op=1;else ensure(w,c.a)})}else if(p.platform!='cm'){ensure(w,p.author);if(p.quote)ensure(w,p.quote);p.comments.forEach(c=>ensure(w,c.a))}else {
    p.club=(clubOf(p.author,w)||{}).name||'';
    if(!commentsRead)p.comments.forEach(c=>{c.unread=true});
   }
@@ -263,7 +795,7 @@ function seed(){
 /* ---------- helpers ---------- */
 const ago=(t,w)=>{const d=(vnow(w)-t)/6e4;return d<1?'방금':d<60?~~d+'분 전':d<1440?~~(d/60)+'시간 전':d<10080?~~(d/1440)+'일 전':new Date(t).toLocaleDateString('ko')};
 const acc=(w,id)=>w.accounts.find(a=>a.id==id)||{id,nick:id,emoji:'🙂',type:'팬'};
-const P={heart:'<path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.5 1.1 5.5 3 2-1.9 3.5-3 5.5-3C21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/>',chat:'<path d="M21 12a8 8 0 0 1-11.7 7L3 21l2-5.5A8 8 0 1 1 21 12z"/>',rt:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',bar:'<path d="M5 21V10M12 21V3M19 21v-8"/>',up:'<path d="M7 11v10H3V11zM7 11l4-8c2 0 3 1.5 2.5 3.5L13 10h6a2 2 0 0 1 2 2.4l-1.3 7A2 2 0 0 1 17.7 21H7"/>',cam:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',x:'<path d="M4 4l16 16M20 4L4 20"/>',board:'<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',close:'<path d="M5 5l14 14M19 5L5 19"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',share:'<path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',reply:'<path d="M5 4v7a3 3 0 0 0 3 3h11M15 9.5l4.500 4.500-4.500 4.500"/>'};
+const P={news:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h4m3 0h3M7 16h4m3 0h3"/>',heart:'<path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.5 1.1 5.5 3 2-1.9 3.5-3 5.5-3C21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/>',chat:'<path d="M21 12a8 8 0 0 1-11.7 7L3 21l2-5.5A8 8 0 1 1 21 12z"/>',rt:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',bar:'<path d="M5 21V10M12 21V3M19 21v-8"/>',up:'<path d="M7 11v10H3V11zM7 11l4-8c2 0 3 1.5 2.5 3.5L13 10h6a2 2 0 0 1 2 2.4l-1.3 7A2 2 0 0 1 17.7 21H7"/>',cam:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',x:'<path d="M4 4l16 16M20 4L4 20"/>',board:'<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',close:'<path d="M5 5l14 14M19 5L5 19"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',share:'<path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',reply:'<path d="M5 4v7a3 3 0 0 0 3 3h11M15 9.5l4.500 4.500-4.500 4.500"/>'};
 P.pen='<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
 P.plus='<path d="M12 5v14M5 12h14"/>';P.play='<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>';P.pin='<path d="M12 17v5M8 3h8l-1 7 3 3H6l3-3z"/>';
 const I=(k,s=22,f)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;flex:none">${P[k]}</svg>`;
@@ -285,12 +817,12 @@ function igView(w){
  const ps=vis(w,'ig'),ss=vis(w,'igs'),by={};ss.forEach(s=>(by[s.author]=by[s.author]||[]).push(s));
  let h=`<div class=top><span class=g>Instagram</span></div><div class=stories>`+Object.keys(by).map(k=>{const a=acc(w,k);return `<div class=st onclick="ui.story={a:'${esc(k)}',i:0};render()"><span class=ring>${av(a,54)}</span><div>${esc(a.id.slice(0,10))}</div></div>`}).join('')+`</div>`;
  h+=ps.map(p=>{const a=acc(w,p.author),open=ui.view&&0;return `<div style="border-bottom:1px solid var(--ln);padding-bottom:8px"><div class=row style="padding:8px 16px" onclick="ui.view={t:'prof',id:'${esc(a.id)}'};render()">${av(a,32)}<b>${esc(a.id)}</b>${vf(a)}</div>
- ${igm(p)}
+ ${igm(w,p)}
  <div class=row style="padding:6px 12px;gap:12px"><button class=l onclick="tgl('${p.id}')">${hi(w,p,24)}</button><button class=l onclick="ui.sc=ui.sc=='${p.id}'?0:'${p.id}';render()">${I('chat',24)}</button></div>
  <div class=cap style="cursor:pointer" onclick="ui.lkl='${p.id}';render()">${igLk(w,p)}</div>${p.body?`<div class=cap><b>${esc(a.id)}</b> <span class="pw${ui.ex==p.id?'':' c2'}">${fmtx(p.body)}</span>${p.body.length>90||p.body.split('\n').length>2?(ui.ex==p.id?'':`<span class=mut onclick="ui.ex='${p.id}';render()"> 더 보기</span>`):''}</div>`:''}
  <div class="cap mut" onclick="ui.sc='${p.id}';render()">댓글 ${p.comments.length}개 모두 보기</div>${ui.sc==p.id?icm(p,w)+cmpz(p,w,'ig'):''}<div class="cap mut" style="font-size:11px">${ago(p.time,w)}</div>${etb(p)}</div>`}).join('')||'<div class=sec mut>게시물이 없습니다. 관리 → 업로드에서 등록하세요.</div>';
  return h}
-function prof(w,id){const a=acc(w,id),ps=w.posts.filter(p=>p.author==id&&p.time<=vnow(w)).sort((x,y)=>(y.seq||0)-(x.seq||0)||y.time-x.time);
+function prof(w,id){const a=acc(w,id),ps=w.posts.filter(p=>p.platform!=='ms'&&p.author==id&&p.time<=vnow(w)).sort((x,y)=>(y.seq||0)-(x.seq||0)||y.time-x.time);
  return `<div class=top><button class=l onclick="ui.view=null;render()">${I('back',24)}</button><span class=g>${esc(a.id)}</span></div><div class=sec><div class=row>${av(a,72)}<div style="flex:1;display:flex;justify-content:space-around;text-align:center"><div><b>${ps.length}</b><div class=mut>게시물</div></div><div><b>${n(a.followers)}</b><div class=mut>팔로워</div></div><div><b>${n(a.following)}</b><div class=mut>팔로잉</div></div></div></div><div style="margin-top:8px"><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>${esc(a.type||'')}</span><div class=pw>${esc(a.bio||'')}</div>${acb(a)}</div></div>${gridT(ps)}`}
 function xView(w){
  if(ui.view&&ui.view.t=='prof')return prof(w,ui.view.id);
@@ -304,7 +836,70 @@ function addSlot(pid){appEd();const p=FP(pid);p.imgs.push({n:p.imgs.length+1,des
 function sPic(id){const a=ga(id);pick(async d=>{const o=a.pic,i=uid();await iput(i,d);a.pic=i;if(o)idel(o);save();render()})}
 function dPic(id){const a=ga(id);if(a.pic)idel(a.pic);a.pic='';save();render()}
 const acb=a=>ui.edit?`<div class=row style="margin-top:8px"><button onclick="sPic('${esc(a.id)}')">사진 ${a.pic?'변경':'추가'}</button>${a.pic?`<button onclick="dPic('${esc(a.id)}')">사진 삭제</button>`:''}<button onclick="ui.eda='${esc(a.id)}';render()">프로필 편집</button></div>`:'';
-const igm=p=>p.imgs.length?`<div class=igm><div class=sl onscroll="this.nextElementSibling&&(this.nextElementSibling.textContent=(Math.round(this.scrollLeft/this.clientWidth)+1)+'/${p.imgs.length}')">${p.imgs.map((s,k)=>slot(p,k,'sq')).join('')}</div>${p.imgs.length>1?`<div class=cnt>1/${p.imgs.length}</div>`:''}</div>`:'';
+const igSlides=new Map(),igWidths=new WeakMap();
+const igResize=new ResizeObserver(entries=>{
+ for(const {target} of entries)fitIgSlide(target);
+});
+function igm(w,p){
+ const count=p.imgs.length;
+ if(!count)return '';
+ const slides=p.imgs.map((s,k)=>slot(p,k,'sq')).join('');
+ if(count===1)return `<div class=igm><div class=sl>${slides}</div></div>`;
+ const key=JSON.stringify([w.id,p.id]);
+ const index=Math.min(igSlides.get(key)??0,count-1);
+ const arrow=(step,label,disabled)=>`<button type=button class=ig-arrow data-step="${step}" aria-label="${label}" ${disabled?'disabled':''} onclick="moveIgSlide(this,${step},true)">${I('back',22)}</button>`;
+ return `<div class=igm data-carousel="${esc(key)}" data-index="${index}">
+  <div class=ig-frame>
+   <div class=sl onscroll="syncIgSlide(this)">${slides}</div>
+   <div class=cnt aria-live=polite aria-atomic=true>${index+1}/${count}</div>
+   ${arrow(-1,'이전 사진',index===0)}
+   ${arrow(1,'다음 사진',index===count-1)}
+  </div>
+  <div class=ig-dots aria-label="사진 선택">${p.imgs.map((s,k)=>`<button type=button aria-label="${k+1}번 사진" ${k===index?'aria-current=true':''} onclick="moveIgSlide(this,${k})"></button>`).join('')}</div>
+ </div>`;
+}
+
+function syncIgSlide(track){
+ const width=fitIgSlide(track);
+ if(!width)return;
+ const carousel=track.closest('.igm'),count=track.children.length;
+ const index=Math.max(0,Math.min(Math.round(track.scrollLeft/width),count-1));
+ const previous=Number(carousel.dataset.index);
+ if(index===previous)return;
+
+ carousel.dataset.index=index;
+ igSlides.set(carousel.dataset.carousel,index);
+ carousel.querySelector('.cnt').textContent=`${index+1}/${count}`;
+ carousel.querySelector('[data-step="-1"]').disabled=index===0;
+ carousel.querySelector('[data-step="1"]').disabled=index===count-1;
+ const dots=carousel.querySelector('.ig-dots').children;
+ dots[previous].removeAttribute('aria-current');
+ dots[index].setAttribute('aria-current','true');
+}
+
+function moveIgSlide(button,index,relative=false){
+ const carousel=button.closest('.igm'),track=carousel.querySelector('.sl');
+ if(relative)index+=Number(carousel.dataset.index);
+ track.scrollLeft=index*fitIgSlide(track);
+ syncIgSlide(track);
+}
+
+function fitIgSlide(track){
+ const width=track.getBoundingClientRect().width;
+ if(width&&igWidths.get(track)!==width){
+  igWidths.set(track,width);
+  track.scrollLeft=Number(track.closest('.igm').dataset.index)*width;
+ }
+ return width;
+}
+
+function restoreIgSlides(){
+ igResize.disconnect();
+ for(const track of document.querySelectorAll('.ig-frame .sl')){
+  fitIgSlide(track);
+  igResize.observe(track);
+ }
+}
 const xims=p=>p.imgs.length?`<div class="xg n${Math.min(p.imgs.length,4)}">${p.imgs.map((s,k)=>slot(p,k)).join('')}</div>`:'';
 const cmb=p=>p.body.split(/(\[이미지\s*\d+\s*:[^\]]*\])/).map(s=>{const m=s.match(/^\[이미지\s*(\d+)\s*:/);if(m){const k=p.imgs.findIndex(x=>x.n==+m[1]);return k<0?'':slot(p,k,'cmi')}s=s.replace(/^\n+|\n+$/g,'');return s?`<div class=pw>${fmt(s)}</div>`:''}).join('');
 const gridT=ps=>`<div class=grid>${ps.map(p=>{const s=p.imgs.find(x=>x.img&&IMG[x.img]);return s?`<div style="padding:0"><img src="${IMG[s.img]}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`:`<div>${esc(p.body.slice(0,60))}</div>`}).join('')}</div>`;
@@ -319,7 +914,19 @@ function edHtml(w){const p=FP(ui.ed);if(!p){ui.ed=null;return''}const f=(id,l,v,
 return `<div class=ov2><div class=top><button class=l onclick="ui.ed=null;render()">${I('back',24)}</button><span class=g>게시물 수정</span><button class=p onclick="saveEd()">저장</button></div><div class=sec>${p.platform=='cm'||p.platform=='yt'?f('e_t','제목',p.title):''}${f('e_a','작성자',p.author)}<label class=mut>본문</label><textarea id=e_b>${esc(p.body)}</textarea>${f('e_l','좋아요/추천수',p.likes||p.up||0,'type=number')}${f('e_v','조회수',p.views||0,'type=number')}${p.platform=='yt'?f('e_len','영상 길이',p.len||''):''}${p.platform=='x'?f('e_r','리트윗',p.rt||0,'type=number'):''}${f('e_tm','게시 시각',tm,'type=datetime-local')}</div><div class=sec><b>이미지 슬롯</b>${p.imgs.map((s,k)=>`<div class=row style="margin:4px 0;flex-wrap:nowrap">${IMG[s.img]?`<img src="${IMG[s.img]}" style="width:44px;height:44px;object-fit:cover">`:''}<span class=mut style="flex:1">${s.n}. ${esc(s.desc||'(설명 없음)')}</span><button onclick="sImg('${p.id}',${k})">${IMG[s.img]?'교체':'추가'}</button>${IMG[s.img]?`<button onclick="dImg('${p.id}',${k})">삭제</button>`:''}</div>`).join('')}<button onclick="addSlot('${p.id}')">+ 슬롯</button></div><div class=sec><b>댓글 ${p.comments.length}</b></div>${p.comments.map((c,i)=>`<div class=sec style="${c.re>=0?'margin-left:20px;background:var(--sub)':''}"><input id=e_ca${i} value="${esc(c.a)}" style="width:100%"><textarea id=e_ct${i} style="min-height:60px;margin-top:4px">${esc(c.t)}</textarea><button onclick="dcm(${i})">${ui.arm=='c'+i?'정말 삭제':'삭제'}${c.re<0&&p.comments.some(x=>x.re==i)?' (답글 포함)':''}</button></div>`).join('')}</div>`}
 function eaHtml(w){const a=ga(ui.eda);if(!a){ui.eda=null;return''}const f=(id,l,v,t)=>`<label class=mut>${l}</label><input id=${id} value="${esc(v)}" ${t||''} style="width:100%;margin-bottom:6px">`;return `<div class=ov2><div class=top><button class=l onclick="ui.eda=null;render()">${I('back',24)}</button><span class=g>@${esc(a.id)} 프로필 편집</span><button class=p onclick="saveEa()">저장</button></div><div class=sec>${f('a_n','닉네임',a.nick)}${f('a_b','소개',a.bio||'')}${f('a_t','계정 유형',a.type||'')}${f('a_c','소속/응원 구단',a.club||'')}${f('a_f','팔로워',a.followers||0,'type=number')}${f('a_g','팔로잉',a.following||0,'type=number')}<label><input type=checkbox id=a_v ${a.verified?'checked':''}> 인증 배지</label></div></div>`}
 function saveEa(){const a=ga(ui.eda),g=id=>document.getElementById(id).value;a.nick=g('a_n');a.bio=g('a_b');a.type=g('a_t');a.club=g('a_c');a.followers=+g('a_f')||0;a.following=+g('a_g')||0;a.verified=document.getElementById('a_v').checked;ui.eda=null;save();render()}
-async function dlBk(){const m=document.getElementById('bkm');try{const d=await claude.use('downloads');if(!d){m.textContent='이 화면에서는 다운로드를 쓸 수 없습니다. claude.ai의 아티팩트 페이지에서 열어 주세요.';return}await d.save({filename:'sns-backup-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify({v:2,S,imgs:IMG})});m.textContent='저장 요청을 보냈습니다'}catch(e){m.textContent='저장하지 못했습니다'+(e&&e.code?' ('+e.code+')':'')}}
+async function dlBk(){
+ const m=document.getElementById('bkm'),filename='sns-backup-'+new Date().toISOString().slice(0,10)+'.json',data=JSON.stringify({v:2,S,imgs:IMG});
+ try{
+  const downloads=globalThis.claude?.use?await claude.use('downloads'):null;
+  if(downloads)await downloads.save({filename,data});
+  else{
+   const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+   const link=document.createElement('a');link.href=url;link.download=filename;link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  m.textContent='저장 요청을 보냈습니다';
+ }catch(e){m.textContent='저장하지 못했습니다'+(e&&e.code?' ('+e.code+')':'')}
+}
 const LS=w=>w.last||(w.last={}),ct=(p,i,w)=>p.comments[i].time||Math.min(p.time+(i+1)*42e4,vnow(w));
 function rt(pid,i){ui.rt={pid,i};ui.sc=pid;render();setTimeout(()=>{const t=document.getElementById('cx_t');if(t){t.scrollIntoView({block:'center'});t.focus()}},0)}
 function ins(s){const t=document.getElementById('cx_t');t.value+=s;t.focus()}
@@ -334,10 +941,11 @@ ban=rt>=0?`<div class=mut style="margin-bottom:4px">↳ <b>${esc(tg)}</b> 님에
 if(mode=='ig')return `<div class=cpz style="border:0;padding:6px 16px">${ban}<div class=row style="flex-wrap:nowrap;font-size:11px;margin-bottom:4px" class=mut>${who}</div><div class=row style="flex-wrap:nowrap"><input id=cx_t value="${esc(pre)}" placeholder="댓글 달기..." style="flex:1;min-width:0;border:0;border-bottom:1px solid var(--ln);border-radius:0" onkeydown="if(event.key=='Enter')${sb}"><button class=l style="color:var(--ac);font-weight:700" onclick="${sb}">게시</button></div></div>`;
 if(mode=='x'){const ch=[...new Set([p.author,...p.comments.map(c=>c.a)])].slice(0,6).map(a=>`<span class=mn onclick="ins('@${esc(a)} ')">@${esc(a)}</span>`).join(' ');return `<div class=cpz>${ban}<div class=mut style="margin-bottom:4px">${rt<0?mn(p.author)+' 님에게 보내는 답글':''}</div><div class=row style="flex-wrap:nowrap;margin-bottom:6px">${who}</div><textarea id=cx_t placeholder="답글 게시하기" style="min-height:60px;border:0;padding:4px 0">${esc(pre)}</textarea><div class=row style="justify-content:space-between"><span class=mut>멘션 ${ch}</span><button class=p style="border-radius:16px;padding:6px 16px" onclick="${sb}">답글</button></div></div>`}
 return `<div class=cpz>${ban||'<div class=mut style="margin-bottom:4px">댓글 쓰기</div>'}<div class=row style="flex-wrap:nowrap;margin-bottom:6px">${who}</div><textarea id=cx_t placeholder="댓글을 입력하세요" style="min-height:70px"></textarea><div style="text-align:right;margin-top:6px"><button class=p onclick="${sb}">등록</button></div></div>`}
-function npPl(v){document.getElementById('n_sa').style.display=v=='cm'?'none':'flex';document.getElementById('n_sc').style.display=v=='cm'?'block':'none'}
+function npPl(v){const note=document.getElementById('ms-share-note');if(note)note.hidden=v!=='x'&&v!=='cm';document.getElementById('n_sa').style.display=v=='cm'?'none':'flex';document.getElementById('n_sc').style.display=v=='cm'?'block':'none'}
 function npHtml(w){const L=LS(w),pl=ui.np.pl,c0=w.clubs[0]||{},l=L.cm||{club:c0.name||'',nick:(c0.short||'익명')+'팬'},ac=pl=='x'?L.x:L.ig,o=(v,t)=>`<option value=${v} ${pl==v?'selected':''}>${t}</option>`;
-return `<div class=ov2><div class=top><button class=l onclick="ui.np=null;render()">${I('close',24)}</button><span class=g>새 게시물</span><button class=p onclick="npSave()">등록</button></div><div class=sec><select id=n_pl onchange="npPl(this.value)" style="margin-bottom:8px">${o('ig','인스타그램 게시물')}${o('igs','인스타그램 스토리')}${o('x','X')}${o('cm','야구 커뮤니티')}</select><div id=n_sa class=row style="display:${pl=='cm'?'none':'flex'};flex-wrap:nowrap;margin-bottom:8px"><select id=n_acc>${w.accounts.map(a=>`<option ${a.id==ac?'selected':''}>${esc(a.id)}</option>`).join('')}</select><input id=n_new placeholder="새 아이디(선택)" style="flex:1;min-width:0"></div><div id=n_sc style="display:${pl=='cm'?'block':'none'}"><div class=row style="flex-wrap:nowrap;margin-bottom:8px"><select id=n_club onchange="cxClub(this,'n_nick')">${w.clubs.map(c=>`<option ${c.name==l.club?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="" ${l.club===''?'selected':''}>기타</option></select><input id=n_nick value="${esc(l.nick)}" placeholder="닉네임" style="flex:1;min-width:0"></div><input id=n_title placeholder="제목" style="width:100%;margin-bottom:8px"></div><textarea id=n_body style="min-height:180px" placeholder="내용 (**볼드**, *이탤릭*, [이미지 1: 설명] 사용 가능)"></textarea></div></div>`}
-function npSave(){const w=W(),g=id=>document.getElementById(id).value.trim(),pl=g('n_pl'),body=g('n_body');let blk;if(pl=='cm'){const nick=g('n_nick')||'익명',t=g('n_title').replace(/\n/g,' ');if(!t)return;LS(w).cm={club:g('n_club'),nick};blk='@: **KBO 공식 팬 커뮤니티**\n\n**'+t+'**\n\n작성자 | **'+nick+'**\n\n'+body}else{if(!body)return;const id=(g('n_new')||g('n_acc')).replace(/^@/,'').replace(/\s/g,'');if(!id)return;LS(w)[pl=='x'?'x':'ig']=id;blk='@: **'+{ig:'Instagram',igs:'Instagram Story',x:'Twitter'}[pl]+' | '+id+'**\n\n'+body}
+return `<div class=ov2><div class=top><button class=l onclick="ui.np=null;render()">${I('close',24)}</button><span class=g>새 게시물</span><button class=p onclick="npSave()">등록</button></div><div class=sec><select id=n_pl onchange="npPl(this.value)" style="margin-bottom:8px">${o('ig','인스타그램 게시물')}${o('igs','인스타그램 스토리')}${o('x','X')}${o('cm','야구 커뮤니티')}</select><div id=n_sa class=row style="display:${pl=='cm'?'none':'flex'};flex-wrap:nowrap;margin-bottom:8px"><select id=n_acc>${w.accounts.map(a=>`<option ${a.id==ac?'selected':''}>${esc(a.id)}</option>`).join('')}</select><input id=n_new placeholder="새 아이디(선택)" style="flex:1;min-width:0"></div><div id=n_sc style="display:${pl=='cm'?'block':'none'}"><div class=row style="flex-wrap:nowrap;margin-bottom:8px"><select id=n_club onchange="cxClub(this,'n_nick')">${w.clubs.map(c=>`<option ${c.name==l.club?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="" ${l.club===''?'selected':''}>기타</option></select><input id=n_nick value="${esc(l.nick)}" placeholder="닉네임" style="flex:1;min-width:0"></div><input id=n_title placeholder="제목" value="${esc(ui.np.title||'')}" style="width:100%;margin-bottom:8px"></div>${ui.np.msShare?`<div id=ms-share-note class="ms-share-note mut">M스포츠 기사 첨부 · ${esc(ui.np.title)}</div>`:''}<textarea id=n_body style="min-height:180px" placeholder="내용 (**볼드**, *이탤릭*, [이미지 1: 설명] 사용 가능)"></textarea></div></div>`}
+function npSave(){const w=W(),g=id=>document.getElementById(id).value.trim(),pl=g('n_pl'),body=g('n_body'),ref=(pl==='x'||pl==='cm')?ui.np.msShare:null;let blk;if(pl=='cm'){const nick=g('n_nick')||'익명',t=g('n_title').replace(/\n/g,' ');if(!t)return;LS(w).cm={club:g('n_club'),nick};blk='@: **KBO 공식 팬 커뮤니티**\n\n**'+t+'**\n\n작성자 | **'+nick+'**\n\n'+body}else{if(!body&&!ref)return;const id=(g('n_new')||g('n_acc')).replace(/^@/,'').replace(/\s/g,'');if(!id)return;LS(w)[pl=='x'?'x':'ig']=id;blk='@: **'+{ig:'Instagram',igs:'Instagram Story',x:'Twitter'}[pl]+' | '+id+'**\n\n'+body}
+if(ref)blk+='\n기사 | '+ref;
 w.hashes=w.hashes.filter(h=>h!==hash(blk));reg(w,[blk],vnow(w),'직접 작성');ui.np=null;ui.tab=pl=='igs'?'ig':pl;ui.view=null;save();render()}
 const me=w=>LS(w).me||LS(w).ig||(w.accounts[0]||{}).id,lkd=(w,p)=>(p.lk||[]).includes(me(w))||!!w.liked[p.id];
 function igLk(w,p){const L=p.lk||[],t=lk(w,p);return L.length?`<b>${esc(L[0])}</b>님${t>1?' 외 <b>'+n(t-1)+'명</b>이':'이'} 좋아합니다.`:`<b>좋아요 ${n(t)}개</b>`}
@@ -353,7 +961,7 @@ function cmc(p,w){const ix=p.comments.map((c,i)=>i),it=(i,rep)=>{const c=p.comme
 return ix.filter(i=>p.comments[i].re<0).map(t=>{const r=ix.filter(i=>p.comments[i].re==t);return it(t,0)+(r.length?`<div class=rp><span class=arr>${I('reply',18)}</span><div class=rb>${r.map(i=>it(i,1)+'</div>').join('')}</div></div>`:'')+'</div>'}).join('')}
 function xrep(p,w){let out='';const ix=p.comments.map((c,i)=>i);ix.filter(i=>p.comments[i].re<0).forEach(t=>{const g=[t,...ix.filter(i=>p.comments[i].re==t)];g.forEach((i,k)=>{const c=p.comments[i],a=acc(w,c.a),par=c.re>=0?p.comments[c.re].a:p.author,nx=k<g.length-1,key='c'+p.id+i,rc=p.comments.filter(x=>x.re==i).length;
 out+=`<div class=xp style="${nx?'border-bottom:0;padding-bottom:0':''}"><div class=ac onclick="ui.view={t:'prof',id:'${esc(a.id)}'};render()">${av(a,38)}${nx?'<div class=vl></div>':''}</div><div style="${nx?'padding-bottom:12px':''}"><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>@${esc(a.id)} · ${ago(ct(p,i,w),w)}</span><div class=mut>${mn(par)} 님에게 보내는 답글</div><div class=pw>${fmtx(c.t)}</div><div class=row style="justify-content:space-between;flex-wrap:nowrap;gap:0;color:var(--mut);font-size:12px;margin-top:6px"><span class=ab onclick="rt('${p.id}',${i})">${I('chat',17)} ${rc||''}</span><span class=ab>${I('rt',17)}</span><span class=ab onclick="go(()=>W().liked['${key}']=!W().liked['${key}'])">${hi(w,{id:key},17)} ${w.liked[key]?1:''}</span><span class=ab>${I('bar',17)}</span><span class=ab>${I('share',17)}</span></div></div></div>`})});return out}
-function xp(w,p,l){const a=acc(w,p.author);return `<div class=xp ${l?`onclick="ui.view={t:'post',id:'${p.id}'};render()"`:''}><div onclick="event.stopPropagation();ui.view={t:'prof',id:'${esc(a.id)}'};render()">${av(a,38)}</div><div><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>@${esc(a.id)} · ${ago(p.time,w)}</span><div class=pw>${fmtx(p.body)}</div>${p.quote?qt(w,p):''}${xims(p)}
+function xp(w,p,l){const a=acc(w,p.author);return `<div class=xp ${l?`onclick="ui.view={t:'post',id:'${p.id}'};render()"`:''}><div onclick="event.stopPropagation();ui.view={t:'prof',id:'${esc(a.id)}'};render()">${av(a,38)}</div><div><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>@${esc(a.id)} · ${ago(p.time,w)}</span><div class=pw>${fmtx(p.body)}</div>${p.quote?qt(w,p):''}${msRefs(w,p)}${xims(p)}
  <div class=row style="justify-content:space-between;flex-wrap:nowrap;gap:0;color:var(--mut);font-size:12px;margin-top:6px"><span class=ab>${I('chat',17)} ${p.comments.length}</span><span class=ab>${I('rt',17)} ${n(p.rt)}</span><span class=ab><span onclick="event.stopPropagation();tgl('${p.id}')">${hi(w,p,17)}</span><span onclick="event.stopPropagation();ui.lkl='${p.id}';render()">${n(lk(w,p))}</span></span><span class=ab>${I('bar',17)} ${n(p.views||p.likes*9)}</span><span class=ab>${I('share',17)}</span></div>${etb(p)}</div></div>`}
 // Existing comments have no unread flag and are already read.
 function openCmPost(id){
@@ -367,7 +975,7 @@ function openCmPost(id){
 }
 function cmView(w){
  if(ui.view){const p=w.posts.find(x=>x.id==ui.view.id),c=clubOf(p.author,w);
-  return `<div class=top><button class=l onclick="ui.view=null;render()">${I('back',24)}</button><span class=g>전체 구단 게시판</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${nick(p.author,w)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div>${cmb(p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${p.id}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${cmpz(p,w,'cm')}`}
+  return `<div class=top><button class=l onclick="ui.view=null;render()">${I('back',24)}</button><span class=g>전체 구단 게시판</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${nick(p.author,w)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div>${cmb(p)}${msRefs(w,p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${p.id}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${cmpz(p,w,'cm')}`}
  let ps=vis(w,'cm').filter(p=>(ui.cf=='all'||p.club==ui.cf)&&(!ui.q||(p.title+p.body).includes(ui.q)));
  if(ui.sort=='hot')ps.sort((a,b)=>lk(w,b)-lk(w,a));
  return `<div class=top><span class=g>KBO 팬 커뮤니티</span></div><div class=chips><button class="${ui.cf=='all'?'on':''}" onclick="ui.cf='all';render()">전체</button>${w.clubs.map(c=>`<button class="${ui.cf==c.name?'on':''}" onclick="ui.cf='${esc(c.name)}';render()">${badge(c,14)} ${esc(c.short)}</button>`).join('')}</div>
@@ -376,12 +984,12 @@ function cmView(w){
 /* ---------- admin ---------- */
 function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let P=0,C=0,R=0,B=0,IM=0;
  ps.forEach(p=>{if(p.bad){B++;return}P++;IM+=p.imgs.length;p.comments.forEach(c=>c.re>=0?R++:C++)});
- return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}<div class=row style="margin:6px 0"><label><input type=checkbox id=sch> 예약 게시</label><input type=datetime-local id=base value="${esc(ui.pv.base||w.vdate)}"></div><div class=mut>체크하지 않으면 세계관 현재 시각 기준으로 바로 열람됩니다.</div>`+ps.map((p,i)=>p.bad?`<div class=bad style="padding:6px;margin:4px 0"><div>⚠ ${esc(p.bad)}</div><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value">${esc(bl[i])}</textarea></div>`:`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${{ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티'}[p.platform]}</span><b>${esc(p.author)}</b> ${esc(p.title||'')} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.warn?' · ⚠ '+p.warn:''}${w.hashes.includes(hash(bl[i]))?' · 이미 등록됨(건너뜀)':''}</span><div class="mut pw">${esc(p.body.slice(0,80))}</div></div>`).join('')+
+ return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}<div class=row style="margin:6px 0"><label><input type=checkbox id=sch> 예약 게시</label><input type=datetime-local id=base value="${esc(ui.pv.base||w.vdate)}"></div><div class=mut>체크하지 않으면 세계관 현재 시각 기준으로 바로 열람됩니다.</div>`+ps.map((p,i)=>p.bad?`<div class=bad style="padding:6px;margin:4px 0"><div>⚠ ${esc(p.bad)}</div><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value">${esc(bl[i])}</textarea></div>`:`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${{ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'}[p.platform]}</span><b>${esc(p.author)}</b> ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.warn?' · ⚠ '+p.warn:''}${w.hashes.includes(hash(bl[i]))||(p.msKey&&(msByKey(w,p.msKey)||ps.slice(0,i).some(prev=>prev.msKey===p.msKey)))?' · 이미 등록됨(건너뜀)':''}</span><div class="mut pw">${esc(p.body.slice(0,80))}</div></div>`).join('')+
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
 function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),sc=document.getElementById('sch').checked,base=sc?new Date(document.getElementById('base').value||w.vdate).getTime():vnow(w)-Math.max(0,good.length-1)*180000;
  const u=reg(w,good,base,'붙여넣기/TXT');ui.msg=`등록 ${u.ids.length}개, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`;ui.pv=null;save();render()}
 function adminView(w){let h=`<div class=top><span class=g>관리</span><button class=l onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme=='dark'?'light':'dark'">${I('moon',20)}</button></div>`;
- h+=`<div class=sec><b>텍스트 일괄 업로드</b><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}</div>`+pvHtml(w);
+ h+=`<div class=sec><b>텍스트 일괄 업로드</b><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}${msImportHelp()}</div>`+pvHtml(w);
  h+=`<div class=sec><b>업로드 기록</b>`+(w.uploads.map(u=>`<div class=row style="padding:3px 0"><span class=mut style="flex:1">${new Date(u.time).toLocaleString('ko')} · ${esc(u.label)} · ${u.ids.length}개</span><button onclick="undo('${u.id}')">${ui.arm=='u'+u.id?'정말 취소':'일괄 취소'}</button></div>`).join('')||'<div class=mut>없음</div>')+`</div>`;
  h+=`<div class=sec><b>세계관</b> (현재: ${esc(w.name)})<div class=row style="margin:6px 0"><select id=ws onchange="S.cur=this.value;ui.view=null;go(()=>0)">${S.worlds.map(x=>`<option value=${x.id} ${x.id==S.cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select><input id=wn placeholder="새 세계관 이름" style="flex:1;min-width:0"><button onclick="addW()">생성</button></div>
  <div class=row>가상 현재 시각 <input type=datetime-local value="${esc(w.vdate)}" onchange="go(()=>W().vdate=this.value)"></div><div class=row style="margin-top:6px"><button onclick="arm('dw',()=>{if(S.worlds.length>1){S.worlds=S.worlds.filter(x=>x.id!=S.cur);S.cur=S.worlds[0].id}})">${ui.arm=='dw'?'정말 삭제':'이 세계관 삭제'}</button><button onclick="arm('rs',()=>{const x=W();x.posts=[];x.uploads=[];x.hashes=[];x.liked={}})">${ui.arm=='rs'?'정말 초기화':'게시물 전체 삭제'}</button></div></div>`;
@@ -400,10 +1008,11 @@ function addAcc(){const w=W();document.getElementById('at').value.split('\n').fo
 /* ---------- shell ---------- */
 function storyOv(w){const ss=vis(w,'igs').filter(s=>s.author==ui.story.a).reverse(),s=ss[ui.story.i];if(!s){ui.story=null;return''}const a=acc(w,ui.story.a);
  return `<div class=ov onclick="ui.story.i++;render()"><div class=row style="padding:12px">${av(a,32)}<b>${esc(a.id)}</b><span style="opacity:.6">${ago(s.time,w)}</span><span style="flex:1"></span><button class=l style="color:#fff" onclick="event.stopPropagation();ui.story=null;render()">${I('close',24)}</button></div>${sti(s)}</div>`}
-function render(){const w=W(),y=scrollY;let v=ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='yt'?ytView(w):adminView(w);
- document.getElementById('app').innerHTML=v+(ui.story?storyOv(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+`<button class="fab f2" onclick="if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:ui.tab=='cm'||ui.tab=='x'?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden><nav><div>${[['ig','cam','인스타'],['x','x','X'],['cm','board','커뮤니티'],['yt','play','유튜브'],['ad','gear','관리']].map(t=>`<button class="${ui.tab==t[0]?'on':''}" onclick="ui.tab='${t[0]}';ui.view=null;ui.story=null;render();scrollTo(0,0)">${I(t[1],24)}<span>${t[2]}</span></button>`).join('')}</div></nav>`;
+function render(){const w=W(),y=scrollY;let v=ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):adminView(w);
+ document.getElementById('app').innerHTML=v+(ui.story?storyOv(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+`<button class="fab f2" onclick="if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:ui.tab=='cm'||ui.tab=='x'?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden><nav><div>${[['ig','cam','인스타'],['x','x','X'],['cm','board','커뮤니티'],['yt','play','유튜브'],['ms','news','M스포츠'],['ad','gear','관리']].map(t=>`<button class="${ui.tab==t[0]?'on':''}" onclick="ui.msBack=null;msGo('${t[0]}',null)">${I(t[1],24)}<span>${t[2]}</span></button>`).join('')}</div></nav>`;
+ restoreIgSlides();
  if(ui.tab=='ad'&&ui.pv==null){}scrollTo(0,y)}
 function seqFix(w){w.seq=Math.max(w.seq||0,...w.posts.map(p=>p.seq||0));w.posts.map((p,i)=>[p,i]).filter(x=>x[0].seq==null).sort((a,b)=>a[0].time-b[0].time||a[1]-b[1]).forEach(x=>{x[0].seq=++w.seq})}
-function stripLk(p){if(!p.body||!/좋아요\s*계정/.test(p.body))return;p.lk=p.lk||[];p.body=p.body.replace(/^[ \t]*\*{0,2}좋아요\s*계정\*{0,2}[ \t]*[:：]?[ \t]*(.*)$/gm,(m,v)=>{v.replace(/\*\*/g,'').split(/[,，\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean).forEach(x=>{if(!p.lk.includes(x))p.lk.push(x)});return''}).replace(/\n{3,}/g,'\n\n').trim()}
+function stripLk(p){if(p.platform==='ms'||!p.body||!/좋아요\s*계정/.test(p.body))return;p.lk=p.lk||[];p.body=p.body.replace(/^[ \t]*\*{0,2}좋아요\s*계정\*{0,2}[ \t]*[:：]?[ \t]*(.*)$/gm,(m,v)=>{v.replace(/\*\*/g,'').split(/[,，\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean).forEach(x=>{if(!p.lk.includes(x))p.lk.push(x)});return''}).replace(/\n{3,}/g,'\n\n').trim()}
 (async()=>{S=await load();await loadImgs();if(!S||!S.worlds||!S.worlds.length){seed();await save()}S.worlds.forEach(w=>{seqFix(w);w.liked=w.liked||{};w.channels=w.channels||[];w.subs=w.subs||[];w.pv=w.pv||{};w.posts.forEach(p=>{p.imgs=p.imgs||[];stripLk(p);(p.lk||[]).forEach(a=>ensure(w,a))})});save();render()})();
 </script></body></html>
