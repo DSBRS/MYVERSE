@@ -130,6 +130,9 @@ function parse(b){
  const head=L[hi].replace(/^\s*@:\s*/,'').replace(/\*\*/g,'').trim(),rest=L.slice(hi+1);
  const p={raw:b,comments:[],likes:0,views:0,rt:0,up:0,lk:[]},m=head.match(/^(instagram story|instagram|twitter|x)\s*\|\s*(\S+)/i);
  if(/^(?:m\s*sports|m스포츠)(?:\s|\||$)/i.test(head))return msParse(p,head,rest);
+ const dateIndex=rest.findIndex(l=>/^\s*\*\*(댓글|답글)\*\*\s*$/.test(l));
+ const dateLines=rest.slice(0,dateIndex<0?rest.length:dateIndex).filter(l=>/^\s*\*\*작성일\*\*/.test(l));
+ if(dateLines.length){const d=dateLines[0].match(/^\s*\*\*작성일\*\*\s*[:：]?\s*(.*?)\s*$/);const t=d?msParseDate(d[1]):NaN;if(dateLines.length!==1||!Number.isFinite(t))return{bad:'작성일 형식 확인: YYYY-MM-DD HH:mm',raw:b};p.explicitTime=t;rest.splice(rest.indexOf(dateLines[0]),1)}
  if(/^youtube/i.test(head))return parseYT(p,head,rest);if(m){p.platform=/story/i.test(m[1])?'igs':/insta/i.test(m[1])?'ig':'x';p.author=m[2].replace(/^@/,'')}
  else if(/커뮤니티|게시판/.test(head))p.platform='cm';else return{bad:'플랫폼 인식 실패: '+head,raw:b};
  const ci=rest.findIndex(l=>/^\s*\*\*(댓글|답글)\*\*\s*$/.test(l)),main=ci<0?rest:rest.slice(0,ci),cl=ci<0?[]:rest.slice(ci+1),body=[];
@@ -711,7 +714,7 @@ function ensure(w,id,type){if(!w.accounts.find(a=>a.id==id))w.accounts.push({id,
 function reg(w,blocks,base,label,commentsRead=false){
  const up={id:uid(),time:Date.now(),label,ids:[],skip:0};let i=0;
  for(const b of blocks){const p=parse(b);if(p.bad)continue;const h=hash(b);if(w.hashes.includes(h)||(p.platform==='ms'&&p.msKey&&msByKey(w,p.msKey))){up.skip++;continue}
-  w.hashes.push(h);p.id=uid();p.upl=up.id;p.h=h;p.seq=(w.seq=(w.seq||0)+1);p.time=base+(i++)*180000;
+  w.hashes.push(h);p.id=uid();p.upl=up.id;p.h=h;p.seq=(w.seq=(w.seq||0)+1);p.time=p.explicitTime??(base+i*180000);i++;delete p.explicitTime;
   if(p.platform==='ms')msRegister(w,p);else if(p.platform=='yt'||p.platform=='ytc'){p.ch=getCh(w,p.chn).id;p.comments.forEach(c=>{const ch=findCh(w,c.a);if(ch&&ch.id==p.ch)c.op=1;else ensure(w,c.a)})}else if(p.platform!='cm'){ensure(w,p.author);if(p.quote)ensure(w,p.quote);p.comments.forEach(c=>ensure(w,c.a))}else {
    p.club=(clubOf(p.author,w)||{}).name||'';
    if(!commentsRead)p.comments.forEach(c=>{c.unread=true});
@@ -987,7 +990,7 @@ function cmView(w){
 /* ---------- admin ---------- */
 function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let P=0,C=0,R=0,B=0,IM=0;
  ps.forEach(p=>{if(p.bad){B++;return}P++;IM+=p.imgs.length;p.comments.forEach(c=>c.re>=0?R++:C++)});
- return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}<div class=row style="margin:6px 0"><label><input type=checkbox id=sch> 예약 게시</label><input type=datetime-local id=base value="${esc(ui.pv.base||w.vdate)}"></div><div class=mut>체크하지 않으면 세계관 현재 시각 기준으로 바로 열람됩니다.</div>`+ps.map((p,i)=>p.bad?`<div class=bad style="padding:6px;margin:4px 0"><div>⚠ ${esc(p.bad)}</div><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value">${esc(bl[i])}</textarea></div>`:`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${{ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'}[p.platform]}</span><b>${esc(p.author)}</b> ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.warn?' · ⚠ '+p.warn:''}${w.hashes.includes(hash(bl[i]))||(p.msKey&&(msByKey(w,p.msKey)||ps.slice(0,i).some(prev=>prev.msKey===p.msKey)))?' · 이미 등록됨(건너뜀)':''}</span><div class="mut pw">${esc(p.body.slice(0,80))}</div></div>`).join('')+
+ return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}<div class=row style="margin:6px 0"><label><input type=checkbox id=sch> 예약 게시</label><input type=datetime-local id=base value="${esc(ui.pv.base||w.vdate)}"></div><div class=mut>작성일이 있으면 해당 시각으로 등록합니다. 작성일이 없는 게시물은 예약 또는 세계관 현재 시각을 사용합니다.</div>`+ps.map((p,i)=>p.bad?`<div class=bad style="padding:6px;margin:4px 0"><div>⚠ ${esc(p.bad)}</div><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value">${esc(bl[i])}</textarea></div>`:`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${{ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'}[p.platform]}</span><b>${esc(p.author)}</b> ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.explicitTime!==undefined?' · 작성일 '+esc(msDateField(p.explicitTime).replace('T',' ')):''}${p.warn?' · ⚠ '+p.warn:''}${w.hashes.includes(hash(bl[i]))||(p.msKey&&(msByKey(w,p.msKey)||ps.slice(0,i).some(prev=>prev.msKey===p.msKey)))?' · 이미 등록됨(건너뜀)':''}</span><div class="mut pw">${esc(p.body.slice(0,80))}</div></div>`).join('')+
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
 function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),sc=document.getElementById('sch').checked,base=sc?new Date(document.getElementById('base').value||w.vdate).getTime():vnow(w)-Math.max(0,good.length-1)*180000;
  const u=reg(w,good,base,'붙여넣기/TXT');ui.msg=`등록 ${u.ids.length}개, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`;ui.pv=null;save();render()}
