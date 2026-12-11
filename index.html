@@ -1113,10 +1113,14 @@ function upRecHtml(w){
 async function copyUp(id,btn){
  const w=W(),u=w.uploads.find(x=>x.id==id),text=u?upCodeOf(u):'';
  if(!text)return;
- try{await navigator.clipboard.writeText(text)}catch(e){
-  const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='-1000px';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){ }t.remove();
+ let ok=false;
+ try{await navigator.clipboard.writeText(text);ok=true}catch(e){
+  const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='-1000px';document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch(_){ok=false}t.remove();
  }
- if(btn){const label=btn.textContent;btn.textContent='복사됨';setTimeout(()=>{if(btn.isConnected)btn.textContent=label},1500)}
+ if(ok){if(btn){const label=btn.textContent;btn.textContent='복사됨';setTimeout(()=>{if(btn.isConnected)btn.textContent=label},1500)}return}
+ // Fall back to selecting the code so it can be copied by hand.
+ try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
+ if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
 function adminView(w){let h=`<div class=top><span class=g>관리</span><button class=l onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme=='dark'?'light':'dark'">${I('moon',20)}</button></div>`;
  h+=`<div class=sec><b>텍스트 일괄 업로드</b><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}<details><summary>커뮤니티 가상 IP · 인물 지정</summary><p class=mut>가상 IP는 실제 접속 IP가 아닙니다. 닉네임만 같은 사람은 서로 연결하지 않습니다. 같은 사람으로 지정하려면 같은 인물 ID를 사용하세요. IP만 같게 입력해도 인물이 자동으로 연결되지는 않습니다.</p><pre class=pw>**인물 ID** aren-fan-1
