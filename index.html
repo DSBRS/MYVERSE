@@ -1016,4 +1016,3 @@ function seqFix(w){w.seq=Math.max(w.seq||0,...w.posts.map(p=>p.seq||0));w.posts.
 function stripLk(p){if(p.platform==='ms'||!p.body||!/좋아요\s*계정/.test(p.body))return;p.lk=p.lk||[];p.body=p.body.replace(/^[ \t]*\*{0,2}좋아요\s*계정\*{0,2}[ \t]*[:：]?[ \t]*(.*)$/gm,(m,v)=>{v.replace(/\*\*/g,'').split(/[,，\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean).forEach(x=>{if(!p.lk.includes(x))p.lk.push(x)});return''}).replace(/\n{3,}/g,'\n\n').trim()}
 (async()=>{S=await load();await loadImgs();if(!S||!S.worlds||!S.worlds.length){seed();await save()}S.worlds.forEach(w=>{seqFix(w);w.liked=w.liked||{};w.channels=w.channels||[];w.subs=w.subs||[];w.pv=w.pv||{};w.posts.forEach(p=>{p.imgs=p.imgs||[];stripLk(p);(p.lk||[]).forEach(a=>ensure(w,a))})});save();render()})();
 </script></body></html>
-0
