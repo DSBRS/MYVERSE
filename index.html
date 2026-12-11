@@ -145,6 +145,20 @@ html.mv-keyboard nav,html.mv-keyboard .mv-dock,html.mv-keyboard .fab{visibility:
 .cm-identity{width:100%;align-items:flex-end;margin:6px 0}
 .cm-identity label{display:grid;gap:3px;flex:1 1 160px;min-width:0;font-size:12px;color:var(--mut)}
 .cm-identity select,.cm-identity input{width:100%;min-width:0;color:var(--fg)}
+.up-head{display:flex;align-items:center;gap:6px;width:100%;padding:2px 0;border:0;background:none;font-weight:700;text-align:left;cursor:pointer}
+.up-caret{display:inline-flex;color:var(--mut);transition:transform .15s ease}
+.up-item{display:block;border-top:1px solid var(--ln)}
+.up-item:first-child{border-top:0}
+.up-row{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;padding:2px 0}
+.up-row>.up-tog{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:none;padding:4px 0;text-align:left;min-height:32px}
+.up-row>.up-tog>.mut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-row>button:last-child{flex:none}
+.up-body{padding:0 0 10px}
+.up-bar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:2px 0 4px}
+.up-code{max-height:340px;overflow:auto;background:var(--sub);border:1px solid var(--ln);border-radius:6px;padding:10px 12px;margin:0;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;tab-size:2;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.up-sum{border:1px solid var(--ln);border-radius:6px;padding:2px 10px;margin-top:4px}
+.up-sum>div{padding:6px 0;border-top:1px solid var(--ln)}
+.up-sum>div:first-child{border-top:0}
 </style></head><body><div id="app"></div>
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -153,7 +167,7 @@ const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
 const CL=[['아렌 브루인스','AREN BRUINS','🐻','#14243E','#C9A34E'],['오션 샤크스','OCEAN SHARKS','🦈','#0077B6','#7ad'],['아틀라스 라이온즈','ATLAS LIONS','🦁','#E0A100','#fc6'],['타이탄 타이거즈','TITAN TIGERS','🐯','#E8590C','#fa8'],['로얄 울브스','ROYAL WOLVES','🐺','#5B3FA0','#a9d'],['메트로 드래곤즈','METRO DRAGONS','🐉','#C92A2A','#f99']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
-let S,ui={tab:'ig',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:''};
+let S,ui={tab:'ig',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:''};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
 let mem=null;
 const IMG=Object.create(null);
@@ -792,7 +806,7 @@ const splitBlocks=t=>t.replace(/\r/g,'').split(/^[ \t]*-{3,}[ \t]*$/m).map(s=>s.
 function ensure(w,id,type){if(!w.accounts.find(a=>a.id==id))w.accounts.push({id,nick:id,emoji:'🙂',bio:'',type:type||'일반 팬',verified:false,club:'',followers:0,following:0})}
 function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
  cmIdentity.prepare(w);
- const up={id:uid(),time:Date.now(),label,ids:[],skip:0};let i=0;
+ const up={id:uid(),time:Date.now(),label,ids:[],skip:0,code:(blocks||[]).join('\n\n---\n\n')};let i=0;
  for(const b of blocks){const p=parse(b);if(p.bad)continue;const h=hash(b);if(w.hashes.includes(h)||(p.platform==='ms'&&p.msKey&&msByKey(w,p.msKey))){up.skip++;continue}
   let identityPlan;if(p.platform==='cm'){try{identityPlan=cmIdentity.importPlan(w,p,cmAuthor)}catch(e){(up.errors ||= []).push(e.message);continue}}
   w.hashes.push(h);p.id=uid();p.upl=up.id;p.h=h;p.seq=(w.seq=(w.seq||0)+1);p.time=p.postTime??(base+i*180000);i++;delete p.postTime;
@@ -885,7 +899,7 @@ const ago=(t,w)=>{const d=(postNow(w)-t)/6e4;return d<0?new Date(t).toLocaleDate
 const acc=(w,id)=>w.accounts.find(a=>a.id==id)||{id,nick:id,emoji:'🙂',type:'팬'};
 const P={news:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h4m3 0h3M7 16h4m3 0h3"/>',heart:'<path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.5 1.1 5.5 3 2-1.9 3.5-3 5.5-3C21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/>',chat:'<path d="M21 12a8 8 0 0 1-11.7 7L3 21l2-5.5A8 8 0 1 1 21 12z"/>',rt:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',bar:'<path d="M5 21V10M12 21V3M19 21v-8"/>',up:'<path d="M7 11v10H3V11zM7 11l4-8c2 0 3 1.5 2.5 3.5L13 10h6a2 2 0 0 1 2 2.4l-1.3 7A2 2 0 0 1 17.7 21H7"/>',cam:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',x:'<path d="M4 4l16 16M20 4L4 20"/>',board:'<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',close:'<path d="M5 5l14 14M19 5L5 19"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',share:'<path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',reply:'<path d="M5 4v7a3 3 0 0 0 3 3h11M15 9.5l4.500 4.500-4.500 4.500"/>'};
 P.pen='<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
-P.plus='<path d="M12 5v14M5 12h14"/>';P.play='<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>';P.pin='<path d="M12 17v5M8 3h8l-1 7 3 3H6l3-3z"/>';
+P.plus='<path d="M12 5v14M5 12h14"/>';P.chev='<path d="M9 6l6 6-6 6"/>';P.play='<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>';P.pin='<path d="M12 17v5M8 3h8l-1 7 3 3H6l3-3z"/>';
 const I=(k,s=22,f)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;flex:none">${P[k]}</svg>`;
 const hi=(w,p,s)=>lkd(w,p)?`<span style="color:#ed4956">${I('heart',s,1)}</span>`:I('heart',s);
 const av=(a,s)=>a.pic&&IMG[a.pic]?`<span class=av style="width:${s}px;height:${s}px"><img src="${esc(IMG[a.pic])}" style="width:100%;height:100%;object-fit:cover"></span>`:`<span class=av style="width:${s}px;height:${s}px"><svg width="100%" height="100%" viewBox="0 0 40 40"><rect width="40" height="40" fill="#c7ccd1"/><circle cx="20" cy="16" r="7" fill="#fff"/><path d="M5 40c1-9 7.500-13 15-13s14 4 15 13z" fill="#fff"/></svg></span>`;
@@ -1076,6 +1090,38 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
 function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),base=postNow(w)-Math.max(0,good.length-1)*180000;
  const u=reg(w,good,base,'붙여넣기/TXT');ui.msg=`등록 ${u.ids.length}개, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`+(u.errors?.length?' · 등록 오류: '+u.errors.join(' / '):'');ui.pv=null;save();render()}
+/* ---------- upload records ---------- */
+const UP_PLAT={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'};
+const upCodeOf=u=>u&&typeof u.code==='string'?u.code:'';
+const upPosts=(u,w)=>(u&&Array.isArray(u.ids)?u.ids:[]).map(id=>w.posts.find(p=>p.id==id)).filter(Boolean);
+function upSummaryHtml(u,w){
+ const ps=upPosts(u,w);
+ if(!ps.length)return `<div class="mut" style="padding:8px 0">이 업로드에는 원문이 남아 있지 않고, 남은 게시물도 없습니다.</div>`;
+ return `<div class="mut" style="padding:2px 0 4px">이 업로드는 원문 코드가 저장되기 전에 기록되어 원문은 남아 있지 않습니다. 이 업로드로 만들어진 게시물을 요약해 보여 줍니다.</div><div class=up-sum>${ps.map(p=>`<div><span class=tag>${esc(UP_PLAT[p.platform]||p.platform||'')}</span><b>${esc(p.author)}</b> <span class=mut>${esc(String(p.title||p.body||'').replace(/\s+/g,' ').trim().slice(0,70))}</span></div>`).join('')}</div>`;
+}
+function upRecHtml(w){
+ const us=w.uploads,open=!!ui.ur;
+ let h=`<div class=sec><button type=button class=up-head onclick="ui.ur=${open?0:1};if(!ui.ur)ui.uo='';render()" aria-expanded="${open?'true':'false'}"><span class=up-caret style="${open?'transform:rotate(90deg)':''}">${I('chev',16)}</span><b>업로드 기록</b><span class=mut style="font-weight:400">${us.length}건</span><span style="flex:1"></span><span class=mut style="font-weight:400">${open?'접기':'펼치기'}</span></button>`;
+ if(!open)return h+`</div>`;
+ if(!us.length)return h+`<div class=mut style="padding:8px 0">아직 업로드 기록이 없습니다.</div></div>`;
+ h+=us.map(u=>{
+  const o=ui.uo==u.id,code=upCodeOf(u),meta=`${new Date(u.time).toLocaleString('ko')} · ${esc(u.label)} · ${u.ids.length}개`,tog=`ui.uo=${o?"''":"'"+eventString(u.id)+"'"};render()`;
+  return `<div class=up-item data-scroll-key="upload:${esc(u.id)}"><div class=up-row><button type=button class=up-tog onclick="${tog}" aria-expanded="${o?'true':'false'}"><span class=up-caret style="${o?'transform:rotate(90deg)':''}">${I('chev',15)}</span><span class=mut>${meta}</span></button><button onclick="undo('${eventString(u.id)}')">${ui.arm=='u'+u.id?'정말 취소':'일괄 취소'}</button></div>${o?`<div class=up-body>${code?`<div class=up-bar><span class=mut>올린 원문 코드 · ${n(code.length)}자</span><span style="flex:1"></span><button style="font-size:12px;padding:2px 10px" onclick="copyUp('${eventString(u.id)}',this)">복사</button></div><pre class=up-code tabindex=0>${esc(code)}</pre>`:upSummaryHtml(u,w)}</div>`:''}</div>`;
+ }).join('');
+ return h+`</div>`;
+}
+async function copyUp(id,btn){
+ const w=W(),u=w.uploads.find(x=>x.id==id),text=u?upCodeOf(u):'';
+ if(!text)return;
+ let ok=false;
+ try{await navigator.clipboard.writeText(text);ok=true}catch(e){
+  const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='-1000px';document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch(_){ok=false}t.remove();
+ }
+ if(ok){if(btn){const label=btn.textContent;btn.textContent='복사됨';setTimeout(()=>{if(btn.isConnected)btn.textContent=label},1500)}return}
+ // Fall back to selecting the code so it can be copied by hand.
+ try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
+ if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
+}
 function adminView(w){let h=`<div class=top><span class=g>관리</span><button class=l onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme=='dark'?'light':'dark'">${I('moon',20)}</button></div>`;
  h+=`<div class=sec><b>텍스트 일괄 업로드</b><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}<details><summary>커뮤니티 가상 IP · 인물 지정</summary><p class=mut>가상 IP는 실제 접속 IP가 아닙니다. 닉네임만 같은 사람은 서로 연결하지 않습니다. 같은 사람으로 지정하려면 같은 인물 ID를 사용하세요. IP만 같게 입력해도 인물이 자동으로 연결되지는 않습니다.</p><pre class=pw>**인물 ID** aren-fan-1
 **가상 IP** 223.38
@@ -1083,7 +1129,7 @@ function adminView(w){let h=`<div class=top><span class=g>관리</span><button c
 **댓글**
 **아렌팬** [인물: aren-fan-1] 작성자입니다.
 **아렌팬** [인물: aren-fan-2] [IP: 118.235] 다른 사람입니다.</pre><p class=mut>제목과 본문은 기존 형식대로 적습니다. 인물과 IP를 생략하면 별개 인물과 가상 IP가 자동 생성됩니다. 직접 작성·수정 화면에서도 인물을 고를 수 있습니다.</p></details>${msImportHelp()}</div>`+pvHtml(w);
- h+=`<div class=sec><b>업로드 기록</b>`+(w.uploads.map(u=>`<div class=row style="padding:3px 0"><span class=mut style="flex:1">${new Date(u.time).toLocaleString('ko')} · ${esc(u.label)} · ${u.ids.length}개</span><button onclick="undo('${eventString(u.id)}')">${ui.arm=='u'+u.id?'정말 취소':'일괄 취소'}</button></div>`).join('')||'<div class=mut>없음</div>')+`</div>`;
+ h+=upRecHtml(w);
  h+=`<div class=sec><b>세계관</b> (현재: ${esc(w.name)})<div class=row style="margin:6px 0"><select id=ws onchange="S.cur=this.value;ui.view=null;go(()=>0)">${S.worlds.map(x=>`<option value="${esc(x.id)}" ${x.id==S.cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select><input id=wn placeholder="새 세계관 이름" style="flex:1;min-width:0"><button onclick="addW()">생성</button></div>
  <div class=row style="margin-top:6px"><button onclick="arm('dw',()=>{if(S.worlds.length>1){S.worlds=S.worlds.filter(x=>x.id!=S.cur);S.cur=S.worlds[0].id}})">${ui.arm=='dw'?'정말 삭제':'이 세계관 삭제'}</button><button onclick="arm('rs',()=>{const x=W();x.posts=[];x.uploads=[];x.hashes=[];x.liked={}})">${ui.arm=='rs'?'정말 초기화':'게시물 전체 삭제'}</button></div></div>`;
  h+=`<div class=sec><b>구단</b> <span class=mut>(한 줄: 이름 | 영문 | 이모지 | 대표색 — 같은 이름은 수정)</span><textarea id=ct style="min-height:60px"></textarea><button onclick="addClubs()">추가/수정</button>`+w.clubs.map(c=>`<div class=row style="padding:2px 0"><span style="color:${esc(c.color)}">${badge(c,16)} <b>${esc(c.name)}</b></span><span class=mut style="flex:1">${esc(c.en)} ${esc(c.color)}</span><button class=l onclick="go(()=>W().clubs=W().clubs.filter(x=>x.name!='${eventString(c.name)}'))">✕</button></div>`).join('')+`</div>`;
