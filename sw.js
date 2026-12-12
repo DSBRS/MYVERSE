@@ -1,9 +1,13 @@
-const cacheName='myverse-cloud-shell-v10';
+const cacheName='myverse-cloud-shell-v11';
 const shell=['./','./index.html','./view-state.js','./cm-identity.js','./reply-tools.js','./reply-recovery.mjs','./sync-config.js','./sync.mjs','./codec.mjs','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const base=new URL(self.registration.scope);
 const paths=new Set(shell.map(file=>new URL(file,base).pathname));
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(c=>c.addAll(shell.map(url=>new Request(url,{cache:'reload'})))));
+  event.waitUntil((async()=>{
+    const c=await caches.open(cacheName);
+    await c.addAll(shell.map(url=>new Request(url,{cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
@@ -18,7 +22,7 @@ self.addEventListener('fetch',event=>{
     const cache=await caches.open(cacheName);
     const match=new URL(url.pathname,base);
     try{
-      const response=await fetch(request);
+      const response=await fetch(request,{cache:'no-cache'});
       if(response.ok)await cache.put(match,response.clone());
       return response;
     }catch(error){
