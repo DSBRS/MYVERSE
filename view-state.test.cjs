@@ -132,3 +132,21 @@ test('삭제된 에피소드의 화면으로는 뒤로 가기 복원하지 않�
  f.run('S.worlds[0].episodes=[]');f.run('viewState.back()');
  assert.equal(f.run('ui.tab'),'story');assert.equal(f.run('ui.view'),null);
 });
+test('이야기에서 유튜브 영상으로 갔다가 뒤로 가면 에피소드와 스크롤 위치 복원',()=>{
+ const f=fixture();
+ f.run('S.worlds[0].episodes=[{id:"ep1",no:"01",title:"첫 이야기"}];ui.tab="story";ui.view={t:"ep",id:"ep1"}');f.render();
+ f.win.scrollY=900;
+ f.run('ui.tab="yt";ui.view={t:"vid",id:"video"}');f.render();assert.equal(f.win.scrollY,0);
+ f.win.scrollY=200;
+ f.run('viewState.back()');
+ assert.equal(f.run('ui.tab'),'story');assert.equal(f.run('ui.view.id'),'ep1');assert.equal(f.win.scrollY,900);
+});
+test('이야기에서 유튜브 커뮤니티 글로 갔다가 뒤로 가면 에피소드와 스크롤 위치 복원',()=>{
+ const f=fixture();
+ f.run('S.worlds[0].episodes=[{id:"ep2",no:"02",title:"둘째 이야기"}];ui.tab="story";ui.view={t:"ep",id:"ep2"}');f.render();
+ f.win.scrollY=760;
+ f.run('ui.tab="yt";ui.view={t:"ytc",id:"article"}');f.render();assert.equal(f.win.scrollY,0);
+ f.win.scrollY=120;
+ f.run('viewState.back()');
+ assert.equal(f.run('ui.tab'),'story');assert.equal(f.run('ui.view.id'),'ep2');assert.equal(f.win.scrollY,760);
+});
