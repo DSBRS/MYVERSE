@@ -93,9 +93,10 @@ const viewState=(()=>{
  function pop(event){
   const saved=event.state?.mvViewport;if(saved?.session!==session)return;
   const r=saved.route,w=S.worlds.find(w=>w.id===r.world);if(!w)return;
-  const view=r.view&&(!['prof','ch'].includes(r.view.t)&&!w.posts.some(p=>p.id===r.view.id))?null:r.view;
+  const episode=r.view?.t==='ep'&&(w.episodes||[]).some(e=>e.id===r.view.id);
+  const view=r.view&&(!['prof','ch'].includes(r.view.t)&&!episode&&!w.posts.some(p=>p.id===r.view.id))?null:r.view;
   fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;
-  ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;
+  ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;
   render();
  }
  function clearComposer(){

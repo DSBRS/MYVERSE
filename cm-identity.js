@@ -45,9 +45,10 @@ const cmIdentity=(()=>{
    if(id.length>180||/[\r\n]/.test(id))throw Error('인물 식별값을 확인하세요.');
    const ip=String(spec.ip||'').trim();
    if(ip&&!validIp(ip))throw Error('가상 IP는 223.38처럼 0~255의 숫자 두 개로 입력하세요.');
-   const group=groups.get(id)||{id,nick:spec.nick,ips:new Set(),specs:[],known:false,post:false};
+   const group=groups.get(id)||{id,nick:spec.nick,ips:new Set(),specs:[],known:false,post:false,club:undefined};
    group.known ||= !!spec.known||id.startsWith('text:')||id.startsWith('account:')||!!spec.person&&spec.person!==spec.record?.cmPerson;
    group.post ||= spec.record?.platform==='cm';
+   if(spec.club!==undefined&&group.club===undefined)group.club=String(spec.club||'');
    if(ip)group.ips.add(ip);group.specs.push(spec);groups.set(id,group);
    assignments.push({record:spec.record,id});
   }
@@ -60,16 +61,53 @@ const cmIdentity=(()=>{
   }
   // Reserve manually specified IPs first so automatic choices never steal them.
   for(const group of [...groups.values()].sort((a,b)=>Number(!!b.ip)-Number(!!a.ip))){
-   const ip=allocate(people,w.id,group.id,group.ip);
-   people[personKey(group.id)]={...people[personKey(group.id)],id:group.id,nick:group.nick,ip,known:!!people[personKey(group.id)]?.known||group.known,post:!!people[personKey(group.id)]?.post||group.post};
+   const ip=allocate(people,w.id,group.id,group.ip),old=people[personKey(group.id)];
+   const club=group.club===undefined?old?.club:(clubOf(w,group.club)?group.club:'');
+   people[personKey(group.id)]={...old,id:group.id,nick:group.nick,ip,known:!!old?.known||group.known,post:!!old?.post||group.post};
+   if(club!==undefined)people[personKey(group.id)].club=club;
   }
   return {people,assignments};
  }
  function commit(w,planned){w.cmPeople=planned.people;for(const {record,id} of planned.assignments)record.cmPerson=id;}
  const ip=(w,record)=>get(w,record.cmPerson)?.ip||'';
+ // Club colours: light-mode and dark-mode tones that stay readable on either background.
+ function tone(color){
+  const match=String(color||'').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if(!match)return null;
+  let hex=match[1];if(hex.length===3)hex=hex.split('').map(c=>c+c).join('');
+  const rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16));
+  const lum=(0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2])/255;
+  const shift=(v,amount,toward)=>Math.max(0,Math.min(255,Math.round(toward==='white'?v+(255-v)*amount:v*(1-amount)))).toString(16).padStart(2,'0');
+  const build=(amount,toward)=>'#'+rgb.map(v=>shift(v,amount,toward)).join('');
+  return {light:build(lum>0.52?0.4:0,'black'),dark:build(lum<0.5?0.55:0,'white')};
+ }
+ const clubOf=(w,name)=>name?(w.clubs||[]).find(c=>c.name===name)||null:null;
+ const clubName=(w,record)=>get(w,record?.cmPerson)?.club||'';
+ function toneStyle(w,club){
+  const color=tone(clubOf(w,club)?.color);
+  return color?`--cm-light:${color.light};--cm-dark:${color.dark}`:'';
+ }
+ function tag(w,nickname,record){
+  const person=get(w,record?.cmPerson);
+  // Records saved before clubs were separate keep their nickname-based colour.
+  if(!person||person.club===undefined)return nick(nickname,w);
+  const vars=toneStyle(w,person.club);
+  return vars?`<b class=cm-name style="${vars}">${esc(nickname)}</b>`:`<b>${esc(nickname)}</b>`;
+ }
  function name(w,nickname,record,post=null){
   const address=ip(w,record),op=post&&record.cmPerson&&record.cmPerson===post.cmPerson;
-  return nick(nickname,w)+(address?` <span class=cm-ip>(${esc(address)})</span>`:'')+(op?' <span class=cm-op>작성자</span>':'');
+  return tag(w,nickname,record)+(address?` <span class=cm-ip>(${esc(address)})</span>`:'')+(op?' <span class=cm-op>작성자</span>':'');
+ }
+ function paintNick(element,club){
+  if(!element||!element.style||!element.classList)return;
+  const vars=toneStyle((typeof W==='function'?W():null)||{},club);
+  element.classList.add('cm-name');
+  if(vars){const [light,dark]=vars.split(';');element.style.setProperty('--cm-light',light.split(':')[1]);element.style.setProperty('--cm-dark',dark.split(':')[1])}
+  else{element.style.removeProperty('--cm-light');element.style.removeProperty('--cm-dark')}
+ }
+ function clubField(w,prefix,current,nickId){
+  const options=['<option value="">구단 없음</option>',...(w.clubs||[]).map(c=>`<option value="${esc(c.name)}" ${c.name===current?'selected':''}>${esc(c.name)}</option>`)].join('');
+  return `<label>응원 구단<select id="${prefix}_club" aria-label="응원 구단" onchange="cmIdentity.paintNick(document.getElementById('${esc(nickId)}'),this.value)">${options}</select></label>`;
  }
  function options(w,current='',post=null){
   const list=rows(w).filter(p=>p.known||p.post||p.id.startsWith('legacy_p_')||p.id===current||p.id===post?.cmPerson);
@@ -87,6 +125,10 @@ const cmIdentity=(()=>{
   if(prefix==='cx'||prefix==='n')address.readOnly=!!person;
   const nickname=document.getElementById(({cx:'cx_nick',n:'n_nick',e:'e_a'})[prefix]||prefix.replace(/^ec_/,'e_ca'));
   if(nickname&&(person||account))nickname.value=person?.nick||account.nick||account.id;
+  const club=document.getElementById(prefix+'_club');
+  if(club&&person)club.value=person.club!==undefined&&clubOf(w,person.club)?person.club:'';
+  if(club&&!person)club.value='';
+  if(nickname)paintNick(nickname,club?club.value:undefined);
  }
  function refreshComposers(){
   for(const prefix of ['cx','n']){
@@ -95,8 +137,16 @@ const cmIdentity=(()=>{
    const person=get(W(),selected.value);field.readOnly=!!person;
    if(person)field.value=person.ip;
   }
+  // A restored draft can change the club select after the composer was drawn; repaint its nickname.
+  if(document.querySelectorAll)for(const input of document.querySelectorAll('input[id$="_nick"]')){
+   const club=input.closest('.row')?.querySelector('select[id$="_club"]');
+   paintNick(input,club?club.value:undefined);
+  }
  }
- function spec(prefix,record,nickname){return {record,nick:nickname,person:document.getElementById(prefix+'_person')?.value||'',ip:document.getElementById(prefix+'_ip')?.value||''};}
+ function spec(prefix,record,nickname,lookup=id=>document.getElementById(id)){
+  const club=lookup(prefix+'_club'),person=lookup(prefix+'_person'),ipField=lookup(prefix+'_ip');
+  return {record,nick:nickname,person:person?.value||'',ip:ipField?.value||'',...(club?{club:club.value}:{})};
+ }
  function read(prefix,record,nickname,w,editing=false){
   try{return plan(w,[{...spec(prefix,record,nickname),known:true}],editing)}catch(e){alert(e.message);return null}
  }
@@ -125,10 +175,10 @@ const cmIdentity=(()=>{
   }
   return p;
  }
- function importPlan(w,p,author=null){return plan(w,[{record:p,nick:p.author,person:author?.person||p.cmPersonHint,ip:author?.ip||p.cmIpHint},...p.comments.map(c=>({record:c,nick:c.a,person:c.cmPersonHint,ip:c.cmIpHint}))]);}
+ function importPlan(w,p,author=null){return plan(w,[{record:p,nick:p.author,person:author?.person||p.cmPersonHint,ip:author?.ip||p.cmIpHint,club:author?.club},...p.comments.map(c=>({record:c,nick:c.a,person:c.cmPersonHint,ip:c.cmIpHint}))]);}
  function importCommit(w,p,planned){commit(w,planned);for(const record of [p,...p.comments]){delete record.cmPersonHint;delete record.cmIpHint}}
  function editPlan(w,p,g){
-  try{return plan(w,[spec('e',p,g('e_a').value.trim()||p.author),...p.comments.map((c,i)=>spec('ec_'+i,c,g('e_ca'+i)?.value.trim()||c.a))],true)}catch(e){alert(e.message);return null}
+  try{return plan(w,[spec('e',p,g('e_a').value.trim()||p.author,g),...p.comments.map((c,i)=>spec('ec_'+i,c,g('e_ca'+i)?.value.trim()||c.a,g))],true)}catch(e){alert(e.message);return null}
  }
- return {validIp,prepare,plan,commit,get,ip,name,fields,select,refreshComposers,spec,read,parseMetadata,importPlan,importCommit,editPlan};
+ return {validIp,tone,toneStyle,clubOf,clubName,tag,paintNick,clubField,prepare,plan,commit,get,ip,name,fields,select,refreshComposers,spec,read,parseMetadata,importPlan,importCommit,editPlan};
 })();

@@ -101,3 +101,105 @@ test('미래 글에 지금 댓글을 달아도 댓글 날짜는 게시일보다 
  for(const [id,value] of Object.entries({cx_t:'미래 글 댓글',cx_nick:'새 인물',cx_club:'',cx_person:'',cx_ip:''}))f.field(id,value);
  f.run('sendCm("old","cm")');assert.equal(f.run('W().posts[0].comments[2].time'),new Date('2099-01-01T00:00').getTime());
 });
+
+/* ---------- 응원 구단과 닉네임 분리 ---------- */
+const contrast=(a,b)=>{
+ const parse=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4);
+ const lum=hex=>{const [r,g,b]=parse(hex);return 0.2126*r+0.7152*g+0.0722*b};
+ const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+0.05)/(y+0.05);
+};
+const toneOf=(run,club,nick='닉')=>{
+ const w=run('W()');
+ run(`const r_${club.replace(/\W/g,'')}={id:'p_${club}',platform:'cm'};cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:r_${club.replace(/\W/g,'')},nick:${JSON.stringify(nick)},club:${JSON.stringify(club)}}]))`);
+ return run(`cmIdentity.name(W(),${JSON.stringify(nick)},r_${club.replace(/\W/g,'')},r_${club.replace(/\W/g,'')})`);
+};
+test('닉네임과 응원 구단을 따로 저장하고 닉네임은 그대로 둔다',()=>{
+ const f=fixture();f.run(`const r={id:'r1',platform:'cm'};cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:r,nick:'바다소년',club:'오션 샤크스'}]))`);
+ const person=JSON.parse(f.run('JSON.stringify(cmIdentity.get(W(),r.cmPerson))'));
+ assert.equal(person.nick,'바다소년');assert.equal(person.club,'오션 샤크스');
+ assert.equal(f.run('W().posts.length'),0);
+});
+test('닉네임 색은 닉네임이 아니라 선택한 구단을 따른다',()=>{
+ const f=fixture();
+ const ocean=JSON.parse(f.run('JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),"오션 샤크스").color))'));
+ f.run(`const r={id:'r2',platform:'cm'};cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:r,nick:'아렌팬',club:'오션 샤크스'}]))`);
+ const html=f.run('cmIdentity.name(W(),"아렌팬",r,r)');
+ assert.match(html,/class=cm-name/);assert.match(html,new RegExp(ocean.light));assert.match(html,new RegExp(ocean.dark));
+ assert.doesNotMatch(html,/color:#14243E|color:#14243e/);
+});
+test('구단을 고르지 않으면 기본 글자색을 쓴다',()=>{
+ const f=fixture();f.run(`const r={id:'r3',platform:'cm'};cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:r,nick:'아렌팬',club:''}]))`);
+ const html=f.run('cmIdentity.name(W(),"아렌팬",r,r)');
+ assert.equal(html.startsWith('<b>아렌팬</b>'),true);assert.doesNotMatch(html,/cm-name|color:/);
+});
+test('구단을 바꾸면 같은 인물의 글자색이 즉시 바뀐다',()=>{
+ const f=fixture();f.run(`const r={id:'r4',platform:'cm'};cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:r,nick:'바다소년',club:'아렌 브루인스'}]))`);
+ const before=f.run('cmIdentity.name(W(),"바다소년",r,r)'),aren=f.run('JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),"아렌 브루인스").color))');
+ assert.match(before,new RegExp(JSON.parse(aren).light));
+ f.run(`cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:r,nick:'바다소년',club:'타이탄 타이거즈'}],true))`);
+ const after=f.run('cmIdentity.name(W(),"바다소년",r,r)'),titan=JSON.parse(f.run('JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),"타이탄 타이거즈").color))'));
+ assert.match(after,new RegExp(titan.light));assert.doesNotMatch(after,new RegExp(JSON.parse(aren).light));
+});
+test('한 게시글에서 타 구단 팬들이 서로 다른 색으로 섞여 대화한다',()=>{
+ const f=fixture();f.run(`W().posts=[{id:'mix',platform:'cm',author:'바다소년',title:'글',body:'본문',time:1,comments:[{a:'바다소년',t:'댓글',re:-1},{a:'숲지기',t:'답글',re:0}],imgs:[]}];`);
+ f.run(`cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:W().posts[0],nick:'바다소년',club:'오션 샤크스'},{record:W().posts[0].comments[0],nick:'바다소년',club:'오션 샤크스'},{record:W().posts[0].comments[1],nick:'숲지기',club:'메트로 드래곤즈'}]))`);
+ const html=f.run('cmc(W().posts[0],W())');
+ const ocean=JSON.parse(f.run('JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),"오션 샤크스").color))'));
+ const metro=JSON.parse(f.run('JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),"메트로 드래곤즈").color))'));
+ assert.match(html,new RegExp(ocean.light));assert.match(html,new RegExp(metro.light));
+ assert.doesNotMatch(html,/cm-op>[^]*cm-op/);
+});
+test('구단 색은 라이트·다크 화면 모두에서 대비 3:1 이상',()=>{
+ const f=fixture();
+ for(const club of JSON.parse(f.run('JSON.stringify(W().clubs.map(c=>({name:c.name,color:c.color})))'))){
+  const t=JSON.parse(f.run(`JSON.stringify(cmIdentity.tone(${JSON.stringify(club.color)}))`));
+  assert.ok(t,club.name);
+  assert.ok(contrast(t.light,'#ffffff')>=3,`${club.name} light ${t.light} ${contrast(t.light,'#ffffff')}`);
+  assert.ok(contrast(t.dark,'#000000')>=3,`${club.name} dark ${t.dark} ${contrast(t.dark,'#000000')}`);
+ }
+});
+test('기존 인물(구단 필드 없음)은 닉네임 기반 색을 그대로 유지',()=>{
+ const f=fixture();legacy(f);f.run('cmIdentity.prepare(W())');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),undefined);
+ const legacyHtml=f.run('cmIdentity.name(W(),"아렌팬",W().posts[0],W().posts[0])');
+ assert.match(legacyHtml,/<b class=cm-name style="--cm-light:#14243e;--cm-dark:#/);
+});
+test('댓글 작성창에서 구단을 골라도 닉네임을 바꾸지 않는다',()=>{
+ const f=fixture();
+ const el={value:'내가쓴닉네임',style:{props:{},setProperty(k,v){this.props[k]=v},removeProperty(k){delete this.props[k]}},classList:{list:[],add(c){if(!this.list.includes(c))this.list.push(c)}}};
+ f.elements.cx_nick=el;
+ f.run(`cxClub({value:'아렌 브루인스'})`);
+ assert.equal(el.value,'내가쓴닉네임');
+ assert.equal(el.classList.list.includes('cm-name'),true);
+ assert.equal(el.style.props['--cm-light'],JSON.parse(f.run('JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),"아렌 브루인스").color))')).light);
+ f.run(`cxClub({value:''})`);assert.equal(el.value,'내가쓴닉네임');assert.equal(el.style.props['--cm-light'],undefined);
+});
+test('새 게시물 작성 시 고른 구단이 게시판 구단과 작성자 색으로 저장',()=>{
+ const f=fixture();
+ for(const [id,value] of Object.entries({n_pl:'cm',n_nick:'바다소년',n_title:'직접 작성',n_body:'본문',n_club:'오션 샤크스',n_tm:'2023-05-15T14:30',n_person:'',n_ip:''}))f.field(id,value);
+ f.run('ui.np={};npSave()');
+ assert.equal(f.run('W().posts[0].author'),'바다소년');
+ assert.equal(f.run('W().posts[0].club'),'오션 샤크스');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),'오션 샤크스');
+ assert.match(f.run('cmIdentity.name(W(),W().posts[0].author,W().posts[0],W().posts[0])'),/class=cm-name/);
+});
+test('수정 화면에서 작성자·댓글 작성자의 구단을 각각 바꾼다',()=>{
+ const f=fixture();legacy(f);f.run('cmIdentity.prepare(W())');
+ f.run('ui.ed="old"');
+ assert.match(f.run('edHtml(W())'),/id="?e_club"?/);
+ assert.match(f.run('edHtml(W())'),/id="?ec_0_club"?/);
+ for(const [id,value] of Object.entries({e_tm:f.run('msDateField(W().posts[0].time)'),e_a:'바다소년',e_b:'본문',e_t:'기존글',e_l:'8',e_v:'9',e_person:f.run('W().posts[0].cmPerson'),e_ip:'223.38',e_club:'오션 샤크스',e_ca0:'바다소년',e_ct0:'댓글',ec_0_person:f.run('W().posts[0].comments[0].cmPerson'),ec_0_ip:f.run('cmIdentity.ip(W(),W().posts[0].comments[0])'),ec_0_club:'타이탄 타이거즈',e_ca1:'아렌팬',e_ct1:'답글',ec_1_person:f.run('W().posts[0].comments[1].cmPerson'),ec_1_ip:f.run('cmIdentity.ip(W(),W().posts[0].comments[1])'),ec_1_club:''}))f.field(id,value);
+ f.run('ui.ed="old";saveEd()');
+ assert.equal(f.run('W().posts[0].comments[0].cmPerson'),'legacy_c_old_0');
+ assert.equal(f.run('W().posts[0].comments[1].cmPerson'),'legacy_c_old_1');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),'오션 샤크스');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].comments[0].cmPerson).club'),'타이탄 타이거즈');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].comments[1].cmPerson).club'),'');
+ const html=f.run('cmc(W().posts[0],W())');
+ assert.match(html,new RegExp(JSON.parse(f.run('JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),"타이탄 타이거즈").color))')).light));
+});
+test('구단 정보가 없는 기존 동기화 데이터도 그대로 읽고 쓴다',async()=>{
+ const {encode,decode,fragments,join}=await import('./codec.mjs');const f=fixture();legacy(f);f.run('cmIdentity.prepare(W())');
+ const state=JSON.parse(f.run('JSON.stringify(S)'));
+ assert.deepEqual(decode(join(fragments(encode(state,new Map())))).state,state);
+});

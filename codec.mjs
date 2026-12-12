@@ -1,7 +1,7 @@
 const encoder=new TextEncoder();
 export const hash=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
 export const assetTypes=/^image\/(jpeg|png|gif|webp|avif|bmp|x-icon|vnd.microsoft.icon|heic|heif|tiff)$/;
-export const collections=['clubs','accounts','posts','uploads','channels'];
+export const collections=['clubs','accounts','posts','uploads','channels','episodes'];
 const orderedFields=new Set(['hashes','subs']);
 const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const own=(object,key)=>Object.hasOwn(object,key)?object[key]:undefined;

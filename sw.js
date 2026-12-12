@@ -1,4 +1,4 @@
-const cacheName='myverse-cloud-shell-v4';
+const cacheName='myverse-cloud-shell-v5';
 const shell=['./','./index.html','./view-state.js','./cm-identity.js','./reply-tools.js','./reply-recovery.mjs','./sync-config.js','./sync.mjs','./codec.mjs','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const base=new URL(self.registration.scope);
 const paths=new Set(shell.map(file=>new URL(file,base).pathname));
