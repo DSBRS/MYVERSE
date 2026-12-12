@@ -156,3 +156,106 @@ test('일괄 취소(undo): 이번 업로드로 만든 이야기와 해시를 함
  assert.equal(run('W().uploads[0].id'),second);
  assert.equal(run(`W().episodes.filter(e=>e.upl==${JSON.stringify(first)}).length`),0);
 });
+// --- 이야기 본문의 [인스타: ...] / [인스스: ...] 자동 연결 ---
+const SNS=`@: **Instagram | seoa.daily**
+
+오늘은 꽃을 사다 줬어요. 🌷
+
+[이미지 1: 꽃 사진]
+
+**좋아요** 12,846
+
+**댓글**
+
+**petal_cloud** 예뻐요
+
+---
+
+@: **Instagram | seoa.daily**
+
+바다 보러 왔어요.
+
+**좋아요** 30
+
+---
+
+@: **Instagram Story | seoa.daily**
+
+꽃을 제일 잘 보이는 곳에 두었어요.
+
+---
+
+@: **Instagram Story | wings_daily**
+
+오늘 경기 끝!
+
+---
+
+EP.07 | 카드 연결
+2027년 12월 10일 · 서울
+
+@: 인스타 게시물과 스토리를 붙여 본다.
+[인스타: @seoa.daily | 꽃]
+[인스타: 바다]
+[인스스: @seoa.daily]
+[스토리: 경기]
+[인스타: 없는 검색어]
+[인스스: 없는 스토리]`;
+test('인스타·인스스 자동 연결: 작성자|검색어·본문 검색·스토리 별칭·미매칭 원문 보존',()=>{
+ const {run,context}=fixture();context.text=SNS;
+ run('reg(W(),splitBlocks(text),postNow(W()),"sns")');
+ const ep=run(`W().episodes.find(e=>e.no==='07').body`);
+ assert.doesNotMatch(ep,/\[인스타: @seoa\.daily \| 꽃\]/);
+ assert.match(ep,/\{\{ig:[a-z0-9]+\}\}/);
+ assert.match(ep,/\{\{igs:[a-z0-9]+\}\}/);
+ // 매칭된 원본 글: 첫 게시물(꽃·이미지·댓글), 둘째 게시물(바다), 스토리 둘
+ const igIds=[...ep.matchAll(/\{\{ig:([^}]+)\}\}/g)].map(m=>m[1]);
+ const igsIds=[...ep.matchAll(/\{\{igs:([^}]+)\}\}/g)].map(m=>m[1]);
+ assert.equal(igIds.length,2,ep);
+ assert.equal(igsIds.length,2,ep);
+ const byId=id=>JSON.parse(run(`JSON.stringify(W().posts.find(x=>x.id===${JSON.stringify(id)}))`));
+ assert.match(byId(igIds[0]).body,/꽃을 사다 줬어요/);
+ assert.equal(byId(igIds[0]).imgs.length,1);
+ assert.equal(byId(igIds[0]).likes,12846);
+ assert.match(byId(igIds[1]).body,/바다 보러 왔어요/);
+ assert.equal(byId(igsIds[0]).author,'seoa.daily');
+ assert.match(byId(igsIds[0]).body,/가장 잘 보이는 곳|제일 잘 보이는 곳에 두었어요/);
+ assert.equal(byId(igsIds[1]).author,'wings_daily');
+ assert.match(byId(igsIds[1]).body,/오늘 경기 끝/);
+ // 맞는 글이 없으면 적은 그대로 둔다.
+ assert.match(ep,/\[인스타: 없는 검색어\]/);
+ assert.match(ep,/\[인스스: 없는 스토리\]/);
+ // 카드로 렌더된다.
+ const html=run(`epRender(W().episodes.find(e=>e.no==='07').body,(id,pl)=>epCard(W(),id,false,pl))`);
+ assert.match(html,/인스타 · @seoa\.daily/);
+ assert.match(html,/인스타 보러 가기/);
+ assert.match(html,/인스타 스토리 · @wings_daily/);
+ assert.match(html,/스토리 보러 가기/);
+ assert.match(html,/사진 1장/);
+ assert.match(html,/좋아요 12,846/);
+ // 게시물 자체는 변하지 않는다.
+ assert.equal(run(`W().posts.filter(p=>p.platform==='ig').length`),2);
+ assert.equal(run(`W().posts.filter(p=>p.platform==='igs').length`),2);
+});
+test('인스타 매칭: 같은 배치를 먼저 고르고, 없으면 최신순',()=>{
+ const {run,context}=fixture();
+ run(`W().posts.push({id:'olda',platform:'ig',author:'seoa.daily',body:'벚꽃 사진',imgs:[],likes:1,comments:[],time:postNow(W())+600000,seq:900});
+ W().posts.push({id:'oldb',platform:'ig',author:'other.user',body:'벚꽃과 바다',imgs:[],likes:1,comments:[],time:postNow(W())+700000,seq:901});`);
+ context.text='@: **Instagram | seoa.daily**\n\n벚꽃이 폈다.\n\n---\n\n@: **Instagram | other.user**\n\n바다 사진.\n\n---\n\nEP.09 | 배치 우선\n\n@: 본문\n[인스타: 꽃]';
+ run('reg(W(),splitBlocks(text),postNow(W()),"batch")');
+ const ep=run(`W().episodes.find(e=>e.no==='09').body`);
+ const tok=ep.match(/\{\{ig:([^}]+)\}\}/)[1];
+ const p=JSON.parse(run(`JSON.stringify(W().posts.find(x=>x.id===${JSON.stringify(tok)}))`));
+ assert.equal(p.id==='olda'||p.id==='oldb',false,'같은 배치의 글이 먼저다');
+ assert.equal(p.author,'seoa.daily');
+ assert.match(p.body,/벚꽃/);
+ // 새 배치가 없으면 전체에서 최신 글을 고른다.
+ context.next='EP.10 | 최신순\n\n@: 본문\n[인스타: 꽃]';
+ run('reg(W(),[next],postNow(W()),"solo")');
+ const solo=run(`W().episodes.find(e=>e.no==='10').body`);
+ assert.match(solo,/\{\{ig:oldb\}\}/);
+ // 스토리도 같은 규칙(여러 개면 최신)이고, 없으면 원문을 남긴다.
+ context.st='EP.11 | 스토리\n\n@: 본문\n[인스스: 스토리 검색어 없음]';
+ run('reg(W(),[st],postNow(W()),"st")');
+ assert.match(run(`W().episodes.find(e=>e.no==='11').body`),/\[인스스: 스토리 검색어 없음\]/);
+});
