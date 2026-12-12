@@ -357,7 +357,7 @@ test('DM 스타일: 파란 내 말풍선·연회색 상대 말풍선·입력창 
  assert.match(file,/\.dm-avs \.av:last-child\{margin-left:-13px/);
  assert.doesNotMatch(file,/\.top \.dm-me/);
  // 방: 헤더 두 참가자와 ⇄, 입력창의 @계정1 ↔ @계정2 토글
- assert.match(file,/\.dm-pair\{display:inline-flex/);
+ assert.match(file,/\.dm-pair\{display:flex/);
  assert.match(file,/\.dm-as span\.on\{color:#0095F6;font-weight:700\}/);
 });
 

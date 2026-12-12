@@ -281,8 +281,8 @@ main.ep-reading~button.fab{display:none}
 .dm-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border:1px solid var(--ln);border-radius:16px;background:var(--sub);color:var(--fg);font-size:12px;min-width:0;max-width:100%}
 .dm-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dm-chip.on{border-color:#0095F6;color:#0095F6;font-weight:700}
-.dm-pair{display:inline-flex;align-items:center;gap:2px;min-width:0;max-width:100%}
-.dm-p{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:46%;border:0;background:none;padding:2px;color:var(--fg);font-weight:700;line-height:1.2}
+.dm-pair{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;overflow:hidden}
+.dm-p{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;border:0;background:none;padding:2px;color:var(--fg);font-weight:700;line-height:1.2}
 .dm-p b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .dm-pair-x{flex:none;color:var(--mut);font-size:11px}
 .dm-chat{display:flex;flex-direction:column;padding:8px 16px 12px;min-height:calc(100dvh - 160px)}
@@ -312,7 +312,7 @@ body:has(#app.dm-thread){padding-bottom:0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dm-b{background:#262626;color:#f1f1f1}:root:not([data-theme=light]) .dm-row.mine .dm-b{background:#0095F6;color:#fff}}
 :root[data-theme=dark] .dm-b{background:#262626;color:#f1f1f1}
 :root[data-theme=dark] .dm-row.mine .dm-b{background:#0095F6;color:#fff}
-@media(max-width:420px){.dm-b{max-width:78%}.dm-chat{padding:6px 12px 10px}.dm-as{max-width:42%}.dm-p b{font-size:12px}}
+@media(max-width:420px){.dm-b{max-width:78%}.dm-chat{padding:6px 12px 10px}.dm-as{max-width:42%}}
 </style></head><body><div id="app"></div>
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
