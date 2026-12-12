@@ -1835,7 +1835,8 @@ function epView(w,ep){
  const chat=ui.epStyle!=='prose';
  const speakers=epSpeakers(ep.body);
  // 저장된 적 없는 화는 첫 번째 화자가 오른쪽. 붙여넣기로 정한 인물이 대사 없이 있어도 칩에 보인다.
- const right=ep.rightSpeaker===undefined?(speakers[0]||''):String(ep.rightSpeaker||'');
+ const declared=epSplit(ep.body).head.right;
+ const right=ep.rightSpeaker===undefined?(declared!==undefined?String(declared):(speakers[0]||'')):String(ep.rightSpeaker||'');
  const names=right&&!speakers.includes(right)?speakers.concat([right]):speakers;
  const chips=chat&&names.length?`<div class=ep-speakers role=group aria-label="오른쪽 말풍선 인물"><span class=ep-speakers-k>오른쪽</span>${names.map(s=>`<button type=button class="ep-chip${s===right?' on':''}" aria-pressed="${s===right}" onclick="epSetRight('${eventString(s)}')">${esc(s)}</button>`).join('')}<button type=button class="ep-chip ep-chip-off${right?'':' on'}" aria-pressed="${!right}" onclick="epSetRight('')">모두 왼쪽</button></div>`:'';
  const toggle=`<div class=ep-style role=group aria-label="보기 방식"><button type=button class="${chat?'on':''}" aria-pressed="${chat}" onclick="epSetStyle('chat')">말풍선</button><button type=button class="${!chat?'on':''}" aria-pressed="${!chat}" onclick="epSetStyle('prose')">줄글</button></div>`;
