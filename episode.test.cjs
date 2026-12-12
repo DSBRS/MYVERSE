@@ -598,6 +598,63 @@ test('저장: 본문의 오른쪽 지시가 에피소드에 저장되고 편집 
  run(`ui.epDraft.body='EP.02 | 새 화\\n@: 비가 내렸다.';epCommit()`);
  assert.equal(run('epById(W(),"'+ep.id+'").rightSpeaker'),'윤하연');
 });
+test('장면마다 오른쪽 지시로 시점이 바뀐다: 구간별 좌우 전환·지시 줄은 어느 보기에서도 숨김',()=>{
+ const {run}=fixture();
+ const raw=[
+  'EP.03 | 우리의 집',
+  '2028년 1월 20일 · 서울',
+  '오른쪽: 정채원',
+  '---',
+  '@: 정채원의 방. 창밖으로 눈이 내렸다.',
+  '@정채원: 나 먼저 갈게.',
+  '@백시윤: 응, 조심해.',
+  '---',
+  '2028년 1월 24일 · 김도하의 집',
+  '오른쪽: 백시윤',
+  '---',
+  '@: 거실은 조용했다.',
+  '@정채원: 왔어?',
+  '@백시윤: 왔어.',
+  '---',
+  '오른쪽: 없음',
+  '@: 그리고 아무도 말하지 않았다.',
+  '@백시윤: 잘 가.'
+ ].join('\n');
+ const html=run(`epRender(${JSON.stringify(raw)},null,{style:'chat',right:'정채원'})`);
+ // 지시 줄은 화면에 남지 않는다.
+ assert.doesNotMatch(html,/오른쪽:|시점:|주인공:/);
+ const sideOf=label=>{
+  const i=html.indexOf('>'+label+'<');
+  const start=html.lastIndexOf('<div class="ep-chat-row',i);
+  return /ep-chat-right/.test(html.slice(start,html.indexOf('>',start)))?'right':'left';
+ };
+ // 1장면: 머리의 오른쪽 지시(정채원)를 따른다.
+ assert.equal(sideOf('나 먼저 갈게.'),'right');
+ assert.equal(sideOf('응, 조심해.'),'left');
+ // 2장면: 중간의 `오른쪽: 백시윤`이 나온 지점부터 시점이 바뀐다.
+ assert.equal(sideOf('왔어?'),'left');
+ assert.equal(sideOf('왔어.'),'right');
+ // 3장면: `오른쪽: 없음` 아래는 모두 왼쪽.
+ assert.equal(sideOf('잘 가.'),'left');
+ assert.equal((html.match(/ep-chat-right/g)||[]).length,2);
+ // 줄글 보기에서도 지시 줄은 본문에 보이지 않는다.
+ const prose=run(`epRender(${JSON.stringify(raw)},null,{style:'prose'})`);
+ assert.doesNotMatch(prose,/오른쪽:|시점:|주인공:/);
+ assert.match(prose,/나 먼저 갈게\./);
+ // 목록·미리보기 발췌에도 지시 줄을 넣지 않는다.
+ const ex=run(`epExcerpt(${JSON.stringify(raw)})`);
+ assert.doesNotMatch(ex,/오른쪽:|시점:|주인공:/);
+ assert.match(ex,/나 먼저 갈게\./);
+});
+test('장면별 지시 인물도 수정 화면 선택지에 들어간다',()=>{
+ const {run}=fixture();
+ const body=['EP.07 | 셋','오른쪽: 정채원','@: 시작','---','오른쪽: 백시윤','@정채원: 왔어?','@백시윤: 왔어.'].join('\n');
+ run(`ui.epDraft={world:'w',id:null,no:'07',title:'셋',date:'',place:'',body:${JSON.stringify(body)},right:'정채원'};`);
+ const ed=run('epEditor(W())');
+ assert.match(ed,/<option value="정채원" selected>정채원<\/option>/);
+ assert.match(ed,/<option value="백시윤">백시윤<\/option>/);
+ assert.deepEqual(JSON.parse(run(`JSON.stringify(epRightNames(${JSON.stringify(body)}))`)),['정채원','백시윤']);
+});
 test('저장값이 없어도 본문의 오른쪽 지시를 따라 말풍선과 수정 화면 셀렉트가 정해진다',()=>{
  const {run}=fixture();
  run(`W().episodes=[{id:'e2',no:'05',title:'없음',body:'EP.05 | 제목\\n오른쪽: 없음\\n@윤하연: 안녕\\n@강현우: 네.'},{id:'e3',no:'06',title:'지시',body:'EP.06 | 제목\\n오른쪽: 강현우\\n@윤하연: 안녕\\n@강현우: 네.'}];ui.view={t:'ep',id:'e2'}`);
