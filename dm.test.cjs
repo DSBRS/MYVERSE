@@ -89,8 +89,8 @@ test('DM 목록: 세계관 안 모든 방을 최신 메시지 순으로, 참가�
  assert.match(html,/<b>@alice<\/b><span class=dm-at>↔<\/span><b>@bob<\/b>/);
  assert.match(html,/<b>@alice<\/b><span class=dm-at>↔<\/span><b>@carol<\/b>/);
  // 마지막 메시지는 보낸 사람과 함께
- assert.match(html,/<b class=dm-from>@carol<\/b> 최신 방/);
- assert.match(html,/<b class=dm-from>@dave<\/b> 나 없는 방/);
+ assert.match(html,/<b class=dm-from>@carol<\/b>: 최신 방/);
+ assert.match(html,/<b class=dm-from>@dave<\/b>: 나 없는 방/);
 });
 
 test('⇄ 시점은 방(thread.right)에 저장돼 나갔다 다시 들어와도 유지',()=>{

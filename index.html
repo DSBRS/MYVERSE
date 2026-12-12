@@ -1331,7 +1331,7 @@ function dmListView(w){
  const head=`<div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>DM</span><button class=l aria-label="새 대화" onclick="ui.dmNew=1;ui.dmMsg='';render()">${I('plus',22)}</button></div>`;
  const rows=threads.map(t=>{
   const [a,b]=dmPair(t),m=dmLast(t);
-  return `<button class=dm-item data-scroll-key="dm:${esc(t.id)}" onclick="dmOpen('${eventString(t.id)}')"><span class=dm-avs>${av(acc(w,a),44)}${av(acc(w,b),44)}</span><span class=dm-item-body><span class=dm-item-top><b>@${esc(a)}</b><span class=dm-at>↔</span><b>@${esc(b)}</b></span><span class=dm-item-sub>${m?`<b class=dm-from>@${esc(m.from)}</b> ${esc(dmPreview(m.text))}`:'대화를 시작해 보세요'}</span></span><span class=dm-item-time>${m?esc(dmWhen(m.time)):''}</span></button>`;
+  return `<button class=dm-item data-scroll-key="dm:${esc(t.id)}" onclick="dmOpen('${eventString(t.id)}')"><span class=dm-avs>${av(acc(w,a),44)}${av(acc(w,b),44)}</span><span class=dm-item-body><span class=dm-item-top><b>@${esc(a)}</b><span class=dm-at>↔</span><b>@${esc(b)}</b></span><span class=dm-item-sub>${m?`<b class=dm-from>@${esc(m.from)}</b>: ${esc(dmPreview(m.text))}`:'대화를 시작해 보세요'}</span></span><span class=dm-item-time>${m?esc(dmWhen(m.time)):''}</span></button>`;
  }).join('');
  return head+(rows?`<div class=dm-list>${rows}</div>`:`<div class=dm-empty>아직 대화가 없습니다.<br>+ 를 눌러 새 대화를 시작하세요.</div>`);
 }
