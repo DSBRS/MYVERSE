@@ -407,11 +407,16 @@ test('복붙 오른쪽 지시: 등록된 이야기에 저장되고 읽기 화면
  const ep=JSON.parse(run('JSON.stringify(W().episodes[0])'));
  assert.equal(ep.rightSpeaker,'윤하연');
  const html=run('epView(W(),W().episodes[0])');
- assert.match(html,/aria-pressed="true" onclick="epSetRight\('윤하연'\)"/);
+ // 읽기 화면은 저장된 오른쪽 인물로 말풍선을 그리고, 화자 선택 바는 띄우지 않는다.
  assert.match(html,/class="ep-chat-row ep-chat-right ep-chat-lead"/);
  assert.match(html,/class="ep-chat-row ep-chat-left ep-chat-lead"/);
+ assert.doesNotMatch(html,/ep-speakers|ep-chip|epSetRight/);
+ run(`epEdit(W().episodes[0].id)`);
+ assert.match(run('epEditor(W())'),/<option value="윤하연" selected>/);
+ run('epClose()');
  // 한 화만 바꿔도 다음 화는 기본(첫 화자) 그대로다.
  run(`reg(W(),[${JSON.stringify('EP.02 | 둘째\n@강현우: 안녕\n@윤하연: 네.')}],postNow(W()),'테스트')`);
  assert.equal(run('W().episodes[1].rightSpeaker'),undefined);
- assert.match(run('epView(W(),W().episodes[1])'),/aria-pressed="true" onclick="epSetRight\('강현우'\)"/);
+ assert.match(run('epView(W(),W().episodes[1])'),/ep-chat-right/);
+ assert.doesNotMatch(run('epView(W(),W().episodes[1])'),/ep-speakers|ep-chip/);
 });

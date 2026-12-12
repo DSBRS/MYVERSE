@@ -501,25 +501,37 @@ test('오른쪽 지시 줄: 읽어서 저장하고 본문에서는 숨긴다',()
  const deep=pick('EP.01 | 제목\n@: 시작\n@윤하연: 안녕\n오른쪽: 서아');
  assert.equal(deep.head.right,undefined);assert.match(deep.body,/오른쪽: 서아/);
 });
-test('에피소드별 오른쪽 인물: 기본은 첫 화자, 칩으로 바꾸고 모두 왼쪽은 빈 값',()=>{
+test('에피소드별 오른쪽 인물: 읽기 화면엔 칩을 두지 않고 수정 화면 셀렉트로 바꾼다',()=>{
  const {run}=fixture();
  run(`W().episodes=[{id:'e1',no:'01',title:'처음 뵙겠습니다',body:'@: 비가 내렸다.\\n@윤하연: 안녕하세요.\\n@강현우: 네.'}];ui.view={t:'ep',id:'e1'};ui.epStyle='chat';`);
  const right=()=>run('epById(W(),"e1").rightSpeaker');
  assert.equal(right(),undefined);
+ // 읽기 화면: 기본은 첫 화자가 오른쪽이고, 화자 선택 바·버튼은 두지 않는다.
  let html=run('epView(W(),epById(W(),"e1"))');
- assert.match(html,/class=ep-speakers/);
- assert.match(html,/aria-pressed="true" onclick="epSetRight\('윤하연'\)"/);
- assert.match(html,/ep-chip ep-chip-off" aria-pressed="false" onclick="epSetRight\(''\)"/);
  assert.match(html,/ep-chat-right/);
+ assert.doesNotMatch(html,/ep-speakers|ep-chip|epSetRight/);
+ // 수정 화면: 오른쪽 말풍선 셀렉트에서 인물을 고른다.
+ run(`epEdit('e1')`);
+ let ed=run('epEditor(W())');
+ assert.match(ed,/id=ep_right onchange="epSetRight\(this\.value\)"/);
+ assert.match(ed,/<option value="윤하연" selected>윤하연<\/option>/);
+ assert.match(ed,/<option value="강현우">강현우<\/option>/);
+ assert.match(ed,/<option value="">모두 왼쪽<\/option>/);
  run(`epSetRight('강현우')`);
+ assert.equal(run('ui.epDraft.right'),'강현우');
+ assert.match(run('epEditor(W())'),/<option value="강현우" selected>/);
+ run('epCommit()');
  assert.equal(right(),'강현우');
  html=run('epView(W(),epById(W(),"e1"))');
- assert.match(html,/aria-pressed="true" onclick="epSetRight\('강현우'\)"/);
+ assert.match(html,/ep-chat-right/);
+ assert.doesNotMatch(html,/ep-speakers|ep-chip|epSetRight/);
+ // 모두 왼쪽은 빈 값으로 저장한다.
+ run(`epEdit('e1')`);
  run(`epSetRight('')`);
+ assert.match(run('epEditor(W())'),/<option value="" selected>모두 왼쪽<\/option>/);
+ run('epCommit()');
  assert.equal(right(),'');
- html=run('epView(W(),epById(W(),"e1"))');
- assert.doesNotMatch(html,/ep-chat-right/);
- assert.match(html,/ep-chip ep-chip-off on"/);
+ assert.doesNotMatch(run('epView(W(),epById(W(),"e1"))'),/ep-chat-right/);
 });
 test('말풍선 보기: 오른쪽 파란 말풍선·왼쪽 회색·연속 대사는 아바타 이름 반복 없음',()=>{
  const {run}=fixture();
@@ -533,6 +545,9 @@ test('말풍선 보기: 오른쪽 파란 말풍선·왼쪽 회색·연속 대사
  assert.equal((html.match(/ep-chat-name/g)||[]).length,2);
  assert.equal((html.match(/ep-chat-av-off/g)||[]).length,1);
  assert.equal((html.match(/ep-chat-narr/g)||[]).length,2);
+ // 나레이션은 회색 기울임체 글만 남기고 ≡ 아이콘은 붙이지 않는다.
+ assert.doesNotMatch(html,/<div class=ep-chat-narr><svg|ep-chat-narr>\s*<svg/);
+ assert.match(html,/<div class=ep-chat-narr>그날 밤은 길었다\.<\/div>/);
  assert.doesNotMatch(html,/ep-dial|ep-who/);
  // 오른쪽을 비우면 모두 왼쪽으로 나온다.
  assert.doesNotMatch(run(`epRender(${JSON.stringify(raw)},null,{style:'chat',right:''})`),/ep-chat-right/);
@@ -583,15 +598,24 @@ test('저장: 본문의 오른쪽 지시가 에피소드에 저장되고 편집 
  run(`ui.epDraft.body='EP.02 | 새 화\\n@: 비가 내렸다.';epCommit()`);
  assert.equal(run('epById(W(),"'+ep.id+'").rightSpeaker'),'윤하연');
 });
-test('저장값이 없어도 본문의 오른쪽 지시를 따라 보여 준다',()=>{
+test('저장값이 없어도 본문의 오른쪽 지시를 따라 말풍선과 수정 화면 셀렉트가 정해진다',()=>{
  const {run}=fixture();
- run(`W().episodes=[{id:'e2',no:'05',title:'없음',body:'EP.05 | 제목\\n오른쪽: 없음\\n@윤하연: 안녕\\n@강현우: 네.'}];ui.view={t:'ep',id:'e2'}`);
+ run(`W().episodes=[{id:'e2',no:'05',title:'없음',body:'EP.05 | 제목\\n오른쪽: 없음\\n@윤하연: 안녕\\n@강현우: 네.'},{id:'e3',no:'06',title:'지시',body:'EP.06 | 제목\\n오른쪽: 강현우\\n@윤하연: 안녕\\n@강현우: 네.'}];ui.view={t:'ep',id:'e2'}`);
  const none=run('epView(W(),epById(W(),"e2"))');
  assert.doesNotMatch(none,/ep-chat-right/);
- assert.match(none,/ep-chip ep-chip-off on"/);
- run(`W().episodes=[{id:'e3',no:'06',title:'지시',body:'EP.06 | 제목\\n오른쪽: 강현우\\n@윤하연: 안녕\\n@강현우: 네.'}];ui.view={t:'ep',id:'e3'}`);
- assert.match(run('epView(W(),epById(W(),"e3"))'),/aria-pressed="true" onclick="epSetRight\('강현우'\)"/);
- // 화면에서 고른 값이 있으면 그 값이 우선한다.
+ assert.doesNotMatch(none,/ep-speakers|ep-chip/);
+ run(`epEdit('e2')`);
+ assert.match(run('epEditor(W())'),/<option value="" selected>모두 왼쪽<\/option>/);
+ run('epClose()');
+ run(`ui.view={t:'ep',id:'e3'}`);
+ assert.match(run('epView(W(),epById(W(),"e3"))'),/ep-chat-right/);
+ assert.doesNotMatch(run('epView(W(),epById(W(),"e3"))'),/ep-speakers|ep-chip/);
+ run(`epEdit('e3')`);
+ assert.match(run('epEditor(W())'),/<option value="강현우" selected>/);
+ // 수정 화면에서 고른 값이 있으면 본문 지시보다 그 값이 우선한다.
  run(`epSetRight('')`);
+ assert.match(run('epEditor(W())'),/<option value="" selected>모두 왼쪽<\/option>/);
+ run('epCommit()');
+ assert.equal(run('epById(W(),"e3").rightSpeaker'),'');
  assert.doesNotMatch(run('epView(W(),epById(W(),"e3"))'),/ep-chat-right/);
 });
