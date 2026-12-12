@@ -440,7 +440,7 @@ function parse(b){
   else if(s=l.match(/^\s*작성자\s*\|\s*(.+)$/))p.author=s[1].replace(/\*\*/g,'').trim();else if(p.platform=='x'&&(s=l.match(/^\s*인용\s*\|\s*@?([\w.]+)/)))p.quote=s[1];else if(s=l.match(/^\s*\*\*좋아요\s*계정\*\*\s*(.+)$/))p.lk=s[1].split(/[,，\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean);else if((p.platform=='x'||p.platform=='cm')&&(s=l.match(/^\s*기사\s*\|\s*([a-z0-9][a-z0-9_-]{0,63})\s*$/))){p.msRefs=p.msRefs||[];if(!p.msRefs.includes(s[1]))p.msRefs.push(s[1])}else body.push(l)}
  let t=body.join('\n').trim();
  if(p.platform=='cm'){const k=t.indexOf('\n');p.title=(k<0?t:t.slice(0,k)).replace(/^\*\*|\*\*$/g,'').trim();t=k<0?'':t.slice(k+1).trim();p.author=p.author||'익명'}
- const imgs=[];t.replace(/\[이미지\s*(\d+)\s*:\s*([^\]]*)\]/g,(m,k,d)=>{imgs.push({n:+k,desc:d.trim(),img:null});return m});p.imgs=imgs;if(p.platform!='cm')t=t.replace(/\[이미지\s*\d+\s*:[^\]]*\]/g,'').replace(/\n{3,}/g,'\n\n').trim();p.body=t;let cur=null,top=-1,replyStack=[];
+ const imgs=[];t.replace(/\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:\s*([^\]]*)\]/g,(m,k,d)=>{imgs.push({n:+k,desc:d.trim(),img:null});return m});p.imgs=imgs;if(p.platform!='cm')t=t.replace(/\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\]/g,'').replace(/\n{3,}/g,'\n\n').trim();p.body=t;let cur=null,top=-1,replyStack=[];
  for(const l of cl){let s;
   if(s=replyTools.header(l)){const parent=replyStack[s.depth-1];if(parent==null)return{bad:'대댓글의 상위 댓글이 없습니다. ㄴ 개수를 확인하세요.',raw:b};cur={a:s.a,t:s.t,re:parent};p.comments.push(cur);replyStack.length=s.depth+1;replyStack[s.depth]=p.comments.length-1}
   else if(s=l.match(/^\s*\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[1].replace(/^@/,''),t:s[2],re:-1};p.comments.push(cur);top=p.comments.length-1;replyStack.length=1;replyStack[0]=top}
@@ -452,7 +452,7 @@ function parse(b){
 /* ---------- M SPORTS ---------- */
 const MS_REACTIONS=[['좋아요','👍'],['응원해요','❤️'],['축하해요','🎉'],['놀랐어요','😮']];
 const MS_KEY=/^[a-z0-9][a-z0-9_-]{0,63}$/;
-const MS_INLINE_IMAGE=/\[이미지\s*(\d+)\s*:\s*([^\]]*)\]/g;
+const MS_INLINE_IMAGE=/\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:\s*([^\]]*)\]/g;
 const MS_SAMPLE=`@: **M SPORTS | 브루인스 스포츠 | 정하늘**
 **기사 ID** bruins-opening
 **제목** 아렌 브루인스, 홈 개막전 승리
@@ -582,8 +582,8 @@ function msFigure(s){
 }
 function msBody(p){
  const used=new Set();
- const body=p.body.split(/(\[이미지\s*\d+\s*:[^\]]*\])/g).map(part=>{
-  const marker=part.match(/^\[이미지\s*(\d+)\s*:/);
+ const body=p.body.split(/(\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\])/g).map(part=>{
+  const marker=part.match(/^\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:/);
   if(marker){
    const slot=p.imgs.find(s=>s.n===Number(marker[1]));
    if(!slot||used.has(slot.n))return '';
@@ -706,7 +706,7 @@ function msImportHelp(){
  <p><code>@: **M SPORTS | 언론사 | 기자**</code>, <code>**제목** 제목</code>, <code>**본문**</code> 줄과 본문은 필수입니다. 다른 항목은 본문 앞에 줄 단위로 적습니다. 기사 ID는 소문자 영숫자로 시작하고, 이후에는 소문자 영숫자·하이픈·밑줄을 포함해 총 64자까지 쓸 수 있습니다. 생략하면 자동으로 생성됩니다.</p>
  <p>시각은 <code>**입력** YYYY-MM-DD HH:mm</code>, <code>**수정** YYYY-MM-DD HH:mm</code> 형식입니다. 입력 시각을 생략하면 일괄 등록의 기본 작성 시각을 사용합니다. 수정 시각의 기본값은 입력 시각입니다.</p>
  <p>수치를 넣으려면 <code>**조회수**</code>, <code>**좋아요**</code>, <code>**응원해요**</code>, <code>**축하해요**</code>, <code>**놀랐어요**</code> 뒤에 공백과 0 이상의 정수를 적습니다. 기본값은 0입니다. <code>**댓글 허용** ON</code>이 기본값이며, 댓글을 숨기려면 <code>OFF</code>를 사용합니다.</p>
- <p><code>**썸네일** 설명</code>과 본문 속 <code>[이미지 1: 설명]</code>은 사진 슬롯을 만듭니다. 슬롯 번호는 중복 없이 정하고, 실제 사진 파일은 기사 수정에서 올립니다.</p>
+ <p><code>**썸네일** 설명</code>과 본문 속 <code>[이미지 1: 설명]</code>은 사진 슬롯을 만듭니다(영상·동영상·비디오·사진으로 적어도 같은 슬롯). 슬롯 번호는 중복 없이 정하고, 실제 사진 파일은 기사 수정에서 올립니다.</p>
  <p>선택 항목인 <code>**댓글**</code> 아래에 <code>**닉네임** 내용</code>을 한 줄씩 적습니다. <code>ㄴ</code>을 깊이만큼 붙여 바로 위 갈래에 답글을 달고, 끝에 <code>| +12 -1</code>을 붙이면 초기 공감·비공감 수가 설정됩니다. X와 커뮤니티는 댓글 구역 앞에 <code>기사 | 기사ID</code>를 적어 인용할 수 있습니다.</p>
  <pre>${esc(MS_SAMPLE)}</pre></details>`;
 }
@@ -805,7 +805,7 @@ function msEditor(w){
  <div class=ms-fields>${MS_REACTIONS.map(([label],i)=>msField(label,'reaction'+i,d.reactions[i],'type=number min=0 step=1')).join('')}</div>
  <label class=ms-check><input name=comments type=checkbox ${d.comments?'checked':''}> 댓글 허용</label>
  <label>본문<textarea name=body required>${esc(d.body)}</textarea></label>
- <h3 style="margin:0">이미지 슬롯</h3><div class=ms-meta>본문에 [이미지 1: 사진 설명]을 넣으면 해당 번호의 사진이 그 위치에 표시됩니다.</div>
+ <h3 style="margin:0">이미지 슬롯</h3><div class=ms-meta>본문에 [이미지 1: 사진 설명]을 넣으면 해당 번호의 사진이 그 위치에 표시됩니다(영상·동영상·비디오·사진 모두 같은 슬롯).</div>
  <div id=ms-slots class=ms-form>${msSlots(d)}</div>
  <div class=ms-actions><button type=button id=ms-add-thumb ${d.slots.some(s=>s.n===0)?'disabled':''} onclick="msSlotChange('thumb')">썸네일 슬롯 추가</button>
  <button type=button onclick="msSlotChange('add')">본문 슬롯 추가</button></div>
@@ -927,7 +927,7 @@ function parseYT(p,head,rest){const m=head.match(/^youtube(\s+community)?\s*\|\s
   if(vid&&/^\s*\*\*설명\*\*\s*$/.test(l)){mode='desc';continue}
   if(vid&&/^\s*\*\*타임라인\*\*\s*$/.test(l)){mode='tl';continue}
   if(vid&&(s=l.match(/^\s*\*\*(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+?)\*\*\s*$/))){sc={t:s[1],title:s[2].trim(),desc:'',lines:[],ix:[]};p.tl.push(sc);mode='tl';continue}
-  if(s=l.match(/^\s*\[이미지\s*\d+\s*:\s*([^\]]*)\]/)){p.imgs.push({n:p.imgs.length+1,desc:s[1].trim(),img:null});if(sc&&mode=='tl')sc.ix.push(p.imgs.length-1);continue}
+  if(s=l.match(/^\s*\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:\s*([^\]]*)\]/)){p.imgs.push({n:p.imgs.length+1,desc:s[1].trim(),img:null});if(sc&&mode=='tl')sc.ix.push(p.imgs.length-1);continue}
   if(mode=='tl'&&sc){if(s=l.match(/^\s*\*\*(.+?)\*\*\s*(.+)$/))sc.lines.push({who:s[1],text:s[2]});else if(l.trim())sc.desc+=(sc.desc?'\n':'')+l.trim();continue}
   desc.push(l)}
  p.body=desc.join('\n').replace(/\n{3,}/g,'\n\n').trim();
@@ -1442,7 +1442,7 @@ function restoreIgSlides(){
  }
 }
 const xims=p=>p.imgs.length?`<div class="xg n${Math.min(p.imgs.length,4)}">${p.imgs.map((s,k)=>slot(p,k)).join('')}</div>`:'';
-const cmb=p=>p.body.split(/(\[이미지\s*\d+\s*:[^\]]*\])/).map(s=>{const m=s.match(/^\[이미지\s*(\d+)\s*:/);if(m){const k=p.imgs.findIndex(x=>x.n==+m[1]);return k<0?'':slot(p,k,'cmi')}s=s.replace(/^\n+|\n+$/g,'');return s?`<div class=pw>${fmt(s)}</div>`:''}).join('');
+const cmb=p=>p.body.split(/(\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\])/).map(s=>{const m=s.match(/^\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:/);if(m){const k=p.imgs.findIndex(x=>x.n==+m[1]);return k<0?'':slot(p,k,'cmi')}s=s.replace(/^\n+|\n+$/g,'');return s?`<div class=pw>${fmt(s)}</div>`:''}).join('');
 const gridT=ps=>`<div class=grid>${ps.map(p=>{const s=p.imgs.find(x=>x.img&&IMG[x.img]);return s?`<div style="padding:0"><img src="${esc(IMG[s.img])}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`:`<div>${esc(p.body.slice(0,60))}</div>`}).join('')}</div>`;
 function icm(p,w){return replyTools.order(p.comments).map(({i,depth})=>{const c=p.comments[i],a=acc(w,c.a),left=depth?56+Math.min(depth-1,3)*16:16;return `<div class=row data-scroll-key="comment:${esc(p.id)}:${i}" style="flex-wrap:nowrap;align-items:flex-start;padding:6px 16px 6px ${left}px"><span onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,depth?24:32)}</span><div style="flex:1;min-width:0;font-size:14px"><b>${esc(a.id)}</b> <span class=pw>${fmtx(c.t)}</span><div class=mut style="cursor:pointer" onclick="rt('${eventString(p.id)}',${i})">답글 달기</div></div></div>${replyBox(p,w,i,'ig')}`}).join('')}
 const sti=s=>{const o=s.imgs[0],im=o&&o.img&&IMG[o.img];return `<div class=bd style="${im?'background:#000;padding:0':''}">${im?`<img src="${esc(IMG[o.img])}" style="max-width:100%;max-height:100%;object-fit:contain">`:o?`<div style="opacity:.85">${esc(o.desc||'')}</div>`:''}</div><div style="padding:10px 16px 18px;text-align:center" onclick="event.stopPropagation()"><span class=pw>${fmt(s.body)}</span><div class=row style="justify-content:center;gap:8px;margin-top:8px"><span onclick="tgl('${eventString(s.id)}')">${hi(W(),s,24)}</span><span onclick="ui.lkl='${eventString(s.id)}';render()">${n(lk(W(),s))}</span></div>${ui.edit?`<div class=row style="justify-content:center;margin-top:8px"><button onclick="sImg('${eventString(s.id)}',0)">${im?'사진 교체':'사진 추가'}</button>${im?`<button onclick="dImg('${eventString(s.id)}',0)">사진 삭제</button>`:''}<button onclick="ui.ed='${eventString(s.id)}';ui.story=null;render()">수정/삭제</button></div>`:''}</div>`};
