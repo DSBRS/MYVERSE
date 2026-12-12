@@ -66,41 +66,62 @@ test('DM 방 생성: 없던 계정은 자동 생성하고 기존 계정 정보�
  assert.equal(w.posts.length,1);
 });
 
-test('DM 목록: 내 계정이 낀 방만 최신 메시지 순으로, 계정 전환도 반영',()=>{
+test('DM 목록: 세계관 안 모든 방을 최신 메시지 순으로, 참가자 두 명을 함께 표시',()=>{
  const {run}=fixture();
  run(`W().dms=[
   {id:'t1',members:['alice','bob'],msgs:[{id:'m1',from:'alice',text:'오래된 방',time:1000}]},
   {id:'t2',members:['alice','carol'],msgs:[{id:'m2',from:'carol',text:'최신 방',time:5000}]},
-  {id:'t3',members:['bob','carol'],msgs:[{id:'m3',from:'bob',text:'남의 방',time:9000}]}
- ];ui.dmMe='alice';`);
- const html=run(`dmListView(W(),dmMeId(W()))`);
- assert.match(html,/aria-label="내 계정"/);
+  {id:'t3',members:['bob','carol'],msgs:[{id:'m3',from:'dave',text:'나 없는 방',time:9000}]}
+ ];ui.view={t:'dm'};`);
+ const html=run(`dmListView(W())`);
+ // 내 계정 전환 셀렉트 없이 뒤로 · DM · 새 대화만
+ assert.doesNotMatch(html,/<select/);
+ assert.doesNotMatch(html,/내 계정/);
+ assert.match(html,/aria-label=뒤로/);
+ assert.match(html,/<span class=g>DM<\/span>/);
  assert.match(html,/aria-label="새 대화"/);
- assert.ok(html.indexOf('최신 방')<html.indexOf('오래된 방'),'최신 메시지가 위로');
- assert.ok(!html.includes('남의 방'));
- assert.match(html,/<option value="alice" selected>/);
- // 상대 정보: 프사 46px, 아이디
- assert.match(html,/width:46px;height:46px/);
- assert.match(html,/<b>bob<\/b>/);
- // 계정을 바꾸면 bob이 낀 방이 보인다
- run(`ui.dmMe='bob'`);
- const bob=run(`dmListView(W(),dmMeId(W()))`);
- assert.ok(bob.includes('오래된 방')&&bob.includes('남의 방')&&!bob.includes('최신 방'));
- assert.match(bob,/<option value="bob" selected>/);
+ // 세계관 안 모든 방이 최신 메시지 순으로 전부
+ assert.equal((html.match(/class=dm-item data-scroll-key/g)||[]).length,3);
+ assert.ok(html.indexOf('나 없는 방')<html.indexOf('최신 방'));
+ assert.ok(html.indexOf('최신 방')<html.indexOf('오래된 방'));
+ // 두 참가자 프사(겹쳐서)와 @계정1 ↔ @계정2
+ assert.equal((html.match(/class=dm-avs/g)||[]).length,3);
+ assert.match(html,/<b>@alice<\/b><span class=dm-at>↔<\/span><b>@bob<\/b>/);
+ assert.match(html,/<b>@alice<\/b><span class=dm-at>↔<\/span><b>@carol<\/b>/);
+ // 마지막 메시지는 보낸 사람과 함께
+ assert.match(html,/<b class=dm-from>@carol<\/b> 최신 방/);
+ assert.match(html,/<b class=dm-from>@dave<\/b> 나 없는 방/);
 });
 
-test('내 계정 기본값: ui.dmMe → 마지막 인스타 계정 → 첫 계정',()=>{
- const {run}=fixture();
- assert.equal(run('dmMeId(W())'),'alice');
- run(`W().last={ig:'carol'}`);
- assert.equal(run('dmMeId(W())'),'carol');
- run(`ui.dmMe='bob'`);
- assert.equal(run('dmMeId(W())'),'bob');
- run(`ui.dmMe='없는사람';W().last={}`);
- assert.equal(run('dmMeId(W())'),'alice');
+test('⇄ 시점은 방(thread.right)에 저장돼 나갔다 다시 들어와도 유지',()=>{
+ const {run,json}=fixture();
+ run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[{id:'m',from:'bob',text:'안녕',time:${T}}]}];ui.view={t:'dm',id:'t1'};`);
+ assert.equal(run(`dmRightId(W().dms[0])`),'alice','기본은 members[0]이 오른쪽');
+ run(`dmFlip('t1')`);
+ assert.equal(run(`dmRightId(W().dms[0])`),'bob');
+ assert.equal(run('W().dms[0].right'),'bob');
+ assert.match(run(`dmThreadView(W())`),/<span class="">@alice<\/span><span class=dm-as-x>↔<\/span><span class="on">@bob<\/span>/);
+ // 목록의 두 참가자 순서는 방의 members 그대로
+ assert.match(run(`dmListView(W())`),/<b>@alice<\/b><span class=dm-at>↔<\/span><b>@bob<\/b>/);
+ // 나갔다 다시 들어와도, 저장값을 다시 읽어도 그대로
+ run(`dmOpen('t1')`);
+ assert.match(run(`dmThreadView(W())`),/<span class="on">@bob<\/span>/);
+ assert.match(JSON.stringify(json('W()')),/"right":"bob"/);
+ // 한 번 더 누르면 원래대로
+ run(`dmFlip('t1')`);
+ assert.equal(run(`dmRightId(W().dms[0])`),'alice');
 });
 
-test('DM 채팅방: 내 말풍선은 오른쪽, 상대는 프사 달린 왼쪽, 날짜와 시간 표시',()=>{
+test('시점을 바꿔도 입력창에 쓰던 메시지는 남는다',()=>{
+ const {run,elements}=fixture();
+ run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[]}];ui.view={t:'dm',id:'t1'};`);
+ elements.dm_t={value:'쓰던 글'};
+ run(`dmFlip('t1')`);
+ assert.match(run(`dmThreadView(W())`),/value="쓰던 글"/);
+ assert.equal(run('ui.dmDraft'),'쓰던 글');
+});
+
+test('DM 채팅방: 기본은 members[0]이 오른쪽 파랑, members[1]이 왼쪽 프사, ⇄로 좌우를 뒤집음',()=>{
  const {run}=fixture();
  run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[
   {id:'a1',from:'alice',text:'첫 번째',time:${T}},
@@ -108,43 +129,50 @@ test('DM 채팅방: 내 말풍선은 오른쪽, 상대는 프사 달린 왼쪽, 
   {id:'b1',from:'bob',text:'답장이야',time:${T+120000}},
   {id:'b2',from:'bob',text:'한참 뒤',time:${T+120000+360000+1}},
   {id:'a3',from:'alice',text:'다음 날',time:${T+86400000}}
- ]}];ui.dmMe='alice';ui.view={t:'dm',id:'t1'};`);
- const html=run(`dmThreadView(W(),'alice')`);
- // 상단: 뒤로가기, 상대 프사·아이디(프로필 이동), 대화방 삭제
+ ]}];ui.view={t:'dm',id:'t1'};`);
+ const html=run(`dmThreadView(W())`);
+ // 상단: 왼쪽·오른쪽 두 참가자(프로필 이동)와 ⇄ 시점 버튼
  assert.match(html,/aria-label=뒤로/);
- assert.match(html,/class=dm-who onclick="ui\.view=\{t:'prof',id:'bob'\};render\(\)"/);
+ assert.match(html,/class=dm-p onclick="ui\.view=\{t:'prof',id:'bob'\};render\(\)"/);
+ assert.match(html,/class=dm-p onclick="ui\.view=\{t:'prof',id:'alice'\};render\(\)"/);
+ assert.ok(html.indexOf("id:'bob'")<html.indexOf("id:'alice'"),'헤더는 왼쪽 사람부터 보여 준다');
+ assert.match(html,/aria-label="시점 바꾸기"[^>]*onclick="dmFlip\('t1'\)">⇄/);
  assert.match(html,/aria-label="대화방 삭제"/);
  // 날짜 구분은 두 번(12일·13일)
  assert.equal((html.match(/class=dm-day/g)||[]).length,2);
  assert.match(html,/2026년 12월 12일/);
- // 내 메시지는 mine, 상대는 프사 28px
+ // 기본: members[0]=alice가 오른쪽(mine), members[1]=bob이 프사 달린 왼쪽
  assert.match(html,/class="dm-row mine first" data-msg="a1"/);
  assert.match(html,/class="dm-row first" data-msg="b1"><span class=dm-sp><span class=av style="width:28px;height:28px">/);
- assert.ok(!/dm-row mine first" data-msg="a1"><span class=dm-sp/.test(html));
  // 연속 발화는 first가 아니고, 5분 이상 벌어지면 다시 first
  assert.match(html,/class="dm-row mine" data-msg="a2"/);
  assert.match(html,/class="dm-row first" data-msg="b2"/);
- // 시간은 묶음의 마지막 메시지에만
  assert.equal((html.match(/class=dm-time/g)||[]).length,4);
  assert.match(html,/class=dm-time>오후 9:31/);
+ // ⇄를 누르면 bob이 오른쪽 파랑, alice가 프사 달린 왼쪽
+ run(`dmFlip('t1')`);
+ const flipped=run(`dmThreadView(W())`);
+ assert.match(flipped,/class="dm-row mine first" data-msg="b1"/);
+ assert.match(flipped,/class="dm-row first" data-msg="a1"><span class=dm-sp>/);
+ assert.ok(!/class="dm-row mine first" data-msg="a1"/.test(flipped));
  // 본문은 이스케이프되고 **강조**는 굵게
  run(`W().dms[0].msgs[0].text='<b>x</b> **굵게**'`);
- const safe=run(`dmThreadView(W(),'alice')`);
+ const safe=run(`dmThreadView(W())`);
  assert.match(safe,/&lt;b&gt;x&lt;\/b&gt; <b>굵게<\/b>/);
 });
 
-test('보내는 사람 1탭 토글: 나와 상대를 번갈아 보낸다',()=>{
+test('보내는 사람 1탭 토글: 입력창의 @계정1 ↔ @계정2로 번갈아 보낸다',()=>{
  const {run,elements,timers}=fixture();
- run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[]}];ui.dmMe='alice';ui.view={t:'dm',id:'t1'};`);
- const html=run(`dmThreadView(W(),'alice')`);
- assert.match(html,/class="dm-as" aria-label="보내는 사람 바꾸기" onclick="dmFlip\(\)">나: @alice/);
+ run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[]}];ui.view={t:'dm',id:'t1'};`);
+ const html=run(`dmThreadView(W())`);
+ assert.match(html,/class="on">@alice<\/span><span class=dm-as-x>↔<\/span><span class="">@bob</);
  elements.dm_t={value:'내가 보낸다'};
  run(`dmSend('t1')`);
- run(`dmFlip()`);
- assert.match(run(`dmThreadView(W(),'alice')`),/>상대: @bob</);
+ run(`dmFlip('t1')`);
+ assert.match(run(`dmThreadView(W())`),/<span class="">@alice<\/span><span class=dm-as-x>↔<\/span><span class="on">@bob</);
  elements.dm_t={value:'상대가 답한다'};
  run(`dmSend('t1')`);
- run(`dmFlip()`);
+ run(`dmFlip('t1')`);
  elements.dm_t={value:'다시 나'};
  run(`dmSend('t1')`);
  const msgs=JSON.parse(run('JSON.stringify(W().dms[0].msgs)'));
@@ -159,33 +187,48 @@ test('보내는 사람 1탭 토글: 나와 상대를 번갈아 보낸다',()=>{
  assert.equal(timers.length>0,true,'보낸 뒤 맨 아래로 이동을 예약');
 });
 
-test('새 대화: 계정을 고르거나 새 아이디를 입력해 바로 입장',()=>{
+test('새 대화: 참가자 1·2를 각각 골라/입력해 방을 만들고 바로 입장',()=>{
  const {run,elements}=fixture();
- run(`ui.dmMe='alice';ui.view={t:'dm'};ui.dmNew=1;`);
+ run(`ui.view={t:'dm'};ui.dmNew=1;`);
  const html=run(`dmNewHtml(W())`);
- assert.match(html,/id=dm_to/);
- assert.match(html,/list=dm_dl/);
- assert.match(html,/<b>bob<\/b>/);
- assert.match(html,/dmOpenWith\('carol'\)/);
- // 이미 있는 상대면 방을 새로 만들지 않는다
- elements.dm_to={value:'@bob'};
+ assert.match(html,/id=dm_p1/);
+ assert.match(html,/id=dm_p2/);
+ assert.match(html,/list=dm_p1_dl/);
+ assert.match(html,/list=dm_p2_dl/);
+ // 계정 칩은 참가자 1·2 자리로 들어간다
+ assert.match(html,/dmPick\(1,'bob'\)/);
+ assert.match(html,/dmPick\(2,'carol'\)/);
+ run(`dmPick(1,'bob')`);
+ assert.equal(run('ui.dmP1'),'bob');
+ run(`dmPick(2,'carol')`);
+ assert.equal(run('ui.dmP2'),'carol');
+ assert.match(run(`dmNewHtml(W())`),/class="dm-chip on" onclick="dmPick\(1,'bob'\)"/);
+ // 두 사람을 넣고 시작하면 방이 만들어지고 바로 입장
+ elements.dm_p1={value:'bob'};elements.dm_p2={value:'carol'};
  run(`dmStart()`);
  assert.equal(run('W().dms.length'),1);
- assert.equal(run('W().dms[0].members.join()'),'alice,bob');
- assert.equal(run('ui.view.t'),'dm');
+ assert.equal(run('W().dms[0].members.join()'),'bob,carol');
  assert.equal(run('ui.view.id'),run('W().dms[0].id'));
- // 새 아이디는 계정과 방을 만든다
- elements.dm_to={value:'dave'};
+ assert.equal(run('ui.dmNew'),0);
+ // 순서를 바꿔도 같은 두 사람이면 새 방을 만들지 않는다
+ elements.dm_p1={value:'@carol'};elements.dm_p2={value:'bob'};
+ run(`dmStart()`);
+ assert.equal(run('W().dms.length'),1);
+ assert.equal(run('ui.view.id'),run('W().dms[0].id'));
+ // 새 아이디는 계정도 함께 만든다
+ elements.dm_p1={value:'dave'};elements.dm_p2={value:'erin'};
  run(`dmStart()`);
  assert.equal(run('W().dms.length'),2);
- assert.ok(run(`W().accounts.some(a=>a.id=='dave')`));
- assert.equal(run('ui.dmNew'),0);
- // 내 계정과는 대화할 수 없다
- const before=run('W().dms.length');
- elements.dm_to={value:'alice'};
+ assert.ok(run(`W().accounts.some(a=>a.id=='dave')&&W().accounts.some(a=>a.id=='erin')`));
+ // 같은 사람 둘·빈 칸은 방을 만들지 않는다
+ elements.dm_p1={value:'alice'};elements.dm_p2={value:'alice'};
  run(`dmStart()`);
- assert.equal(run('W().dms.length'),before);
- assert.match(run('ui.dmMsg'),/내 계정과는/);
+ assert.equal(run('W().dms.length'),2);
+ assert.match(run('ui.dmMsg'),/서로 다른 두 계정/);
+ elements.dm_p1={value:'alice'};elements.dm_p2={value:' '};
+ run(`dmStart()`);
+ assert.equal(run('W().dms.length'),2);
+ assert.match(run('ui.dmMsg'),/두 명의 아이디/);
 });
 
 test('일괄 등록: 같은 두 사람 방이 있으면 뒤에 이어 붙이고, 없으면 새 방',()=>{
@@ -230,16 +273,16 @@ test('일괄 취소(undo): 이 배치로 들어간 메시지만 정확히 지운
 
 test('메시지·대화방 삭제는 2단계 확인',()=>{
  const {run}=fixture();
- run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[{id:'a1',from:'alice',text:'하나',time:${T}},{id:'b1',from:'bob',text:'둘',time:${T+60000}}]}];ui.dmMe='alice';ui.view={t:'dm',id:'t1'};ui.dmDel=1;`);
- assert.match(run(`dmThreadView(W(),'alice')`),/aria-label="메시지 삭제"/);
+ run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[{id:'a1',from:'alice',text:'하나',time:${T}},{id:'b1',from:'bob',text:'둘',time:${T+60000}}]}];ui.view={t:'dm',id:'t1'};ui.dmDel=1;`);
+ assert.match(run(`dmThreadView(W())`),/aria-label="메시지 삭제"/);
  run(`dmDel('t1','a1')`);
  assert.equal(run('W().dms[0].msgs.length'),2,'첫 탭은 확인만');
- assert.match(run(`dmThreadView(W(),'alice')`),/삭제\?/);
+ assert.match(run(`dmThreadView(W())`),/삭제\?/);
  run(`dmDel('t1','a1')`);
  assert.deepEqual(JSON.parse(run('JSON.stringify(W().dms[0].msgs.map(m=>m.id))')),['b1']);
  run(`dmDrop('t1')`);
  assert.equal(run('W().dms.length'),1);
- assert.match(run(`dmThreadView(W(),'alice')`),/삭제\?/);
+ assert.match(run(`dmThreadView(W())`),/삭제\?/);
  run(`dmDrop('t1')`);
  assert.equal(run('W().dms.length'),0);
  assert.equal(run('ui.view.t'),'dm');
@@ -289,7 +332,7 @@ test('기존 데이터 호환: dms가 없던 세계관은 그대로 열리고, �
  assert.doesNotMatch(before,/"dms"/);
  // DM 화면을 열어도 예전 세계관 데이터는 손대지 않는다
  run(`ui.dmMe='alice';ui.view={t:'dm'}`);
- const html=run(`dmListView(W(),dmMeId(W()))`);
+ const html=run(`dmListView(W())`);
  assert.match(html,/아직 대화가 없습니다/);
  assert.equal(run('JSON.stringify(W())'),before);
  // 기존 인스타 게시물도 그대로 읽힌다
@@ -310,6 +353,12 @@ test('DM 스타일: 파란 내 말풍선·연회색 상대 말풍선·입력창 
  assert.match(file,/\.dm-form\{[^}]*env\(safe-area-inset-bottom,0px\)/);
  assert.match(file,/#app\.dm-thread nav\{display:none\}/);
  assert.match(file,/const DM_HEAD=\/\^\(\?:instagram/);
+ // 목록: 두 참가자 프사가 겹쳐지고, 계정 전환 셀렉트 자리는 없다
+ assert.match(file,/\.dm-avs \.av:last-child\{margin-left:-13px/);
+ assert.doesNotMatch(file,/\.top \.dm-me/);
+ // 방: 헤더 두 참가자와 ⇄, 입력창의 @계정1 ↔ @계정2 토글
+ assert.match(file,/\.dm-pair\{display:inline-flex/);
+ assert.match(file,/\.dm-as span\.on\{color:#0095F6;font-weight:700\}/);
 });
 
 test('render: 인스타 상단 비행기 버튼과 DM 화면이 실제 렌더 경로에 연결',()=>{
@@ -336,7 +385,7 @@ test('render: 인스타 상단 비행기 버튼과 DM 화면이 실제 렌더 �
  // 하단 탭바와 떠 있는 버튼은 CSS(#app.dm-thread nav, #app.dm-on .fab)로 숨긴다
  assert.match(file,/#app\.dm-on \.fab\{display:none\}/);
  run(`ui.dmNew=1;render()`);
- assert.match(app.innerHTML,/id=dm_to/);
+ assert.match(app.innerHTML,/id=dm_p1/);
  run(`ui.dmNew=0;ui.view=null;render()`);
  assert.equal(app.classList.contains('dm-on'),false);
  assert.match(app.innerHTML,/<nav>/);

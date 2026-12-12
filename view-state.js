@@ -124,7 +124,7 @@ const viewState=(()=>{
   const view=keep?r.view:null;
   fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;ui.epBack=null;
   ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;
-  ui.dmNew=0;ui.dmDel=0;ui.dmFrom='';
+  ui.dmNew=0;ui.dmDel=0;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';
   render();
  }
  function clearComposer(){
