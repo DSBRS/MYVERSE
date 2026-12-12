@@ -259,3 +259,92 @@ test('인스타 매칭: 같은 배치를 먼저 고르고, 없으면 최신순',
  run('reg(W(),[st],postNow(W()),"st")');
  assert.match(run(`W().episodes.find(e=>e.no==='11').body`),/\[인스스: 스토리 검색어 없음\]/);
 });
+// --- [유튜브: ...] / [유튜브 커뮤니티: ...] 자동 연결 ---
+const YTPASTE=`@: **YouTube | 브루인스 TV**
+
+**제목** 홈 개막전 하이라이트
+**영상 길이** 12:34
+**조회수** 5,231
+
+**설명**
+개막전 주요 장면을 모았습니다.
+
+**댓글**
+
+**팬** 최고
+
+---
+
+@: **YouTube Community | 브루인스 TV**
+
+다음 경기 어떻게 될까요?
+
+**투표** 승:3 | 패:1
+
+**좋아요** 7
+
+---
+
+EP.12 | 유튜브 카드
+2027년 12월 11일 · 서울
+
+@: 유튜브 영상과 커뮤니티 글을 붙여 본다.
+[유튜브: 홈 개막전 하이라이트]
+[유튜브: 브루인스 TV | 개막전]
+[유튜브 커뮤니티: 브루인스 TV | 경기]
+[유튜브 커뮤: 다음 경기]
+[유튜브: 없는 영상]
+[유튜브 커뮤니티: 없는 글]`;
+test('유튜브·유튜브 커뮤니티 자동 연결: 제목·채널|제목·본문, 미매칭 원문 유지',()=>{
+ const {run,context}=fixture();
+ run(`W().channels=[{id:'ch0',name:'브루인스 TV',handle:'@bruins',subs:1}];
+ W().posts.push({id:'oldvid',platform:'yt',ch:'ch0',chn:'브루인스 TV',title:'홈 개막전 하이라이트',len:'1:00',views:1,imgs:[],comments:[],body:'',time:postNow(W())+900000,seq:950});
+ W().posts.push({id:'other',platform:'yt',ch:'ch0',chn:'브루인스 TV',title:'개막전 하이라이트 모음',len:'2:00',views:2,imgs:[],comments:[],body:'',time:postNow(W())+950000,seq:951});`);
+ context.text=YTPASTE;
+ run('reg(W(),splitBlocks(text),postNow(W()),"yt")');
+ const ep=run(`W().episodes.find(e=>e.no==='12').body`);
+ assert.doesNotMatch(ep,/\[유튜브: 홈 개막전 하이라이트\]/);
+ const ytIds=[...ep.matchAll(/\{\{yt:([^}]+)\}\}/g)].map(m=>m[1]);
+ const ytcIds=[...ep.matchAll(/\{\{ytc:([^}]+)\}\}/g)].map(m=>m[1]);
+ assert.equal(ytIds.length,2,ep);
+ assert.equal(ytcIds.length,2,ep);
+ const byId=id=>JSON.parse(run(`JSON.stringify(W().posts.find(x=>x.id===${JSON.stringify(id)}))`));
+ // 같은 배치의 영상이 제목이 같은 기존 영상보다 먼저다.
+ assert.equal(['oldvid','other'].includes(ytIds[0]),false,ep);
+ assert.equal(byId(ytIds[0]).title,'홈 개막전 하이라이트');
+ assert.equal(byId(ytIds[0]).len,'12:34');
+ assert.equal(byId(ytIds[1]).title,'홈 개막전 하이라이트');
+ assert.equal(byId(ytcIds[0]).platform,'ytc');
+ assert.match(byId(ytcIds[0]).body,/다음 경기 어떻게 될까요/);
+ assert.deepEqual(byId(ytcIds[0]).poll.map(o=>o.o),['승','패']);
+ assert.equal(ytcIds[0],ytcIds[1]);
+ // 맞는 글이 없으면 적은 그대로 둔다.
+ assert.match(ep,/\[유튜브: 없는 영상\]/);
+ assert.match(ep,/\[유튜브 커뮤니티: 없는 글\]/);
+ // 카드로 렌더된다.
+ const html=run(`epRender(W().episodes.find(e=>e.no==='12').body,(id,pl)=>epCard(W(),id,false,pl))`);
+ assert.match(html,/유튜브 · 브루인스 TV/);
+ assert.match(html,/12:34/);
+ assert.match(html,/조회 5,231회/);
+ assert.match(html,/영상 보러 가기/);
+ assert.match(html,/유튜브 커뮤니티 · 브루인스 TV/);
+ assert.match(html,/투표/);
+ assert.match(html,/유튜브 커뮤니티 보러 가기/);
+ assert.equal(run(`W().posts.filter(p=>p.platform==='yt').length`),3);
+ assert.equal(run(`W().posts.filter(p=>p.platform==='ytc').length`),1);
+});
+test('유튜브 매칭: 제목 정확 일치가 부분 일치·최신순보다 먼저, 없으면 최신순',()=>{
+ const {run,context}=fixture();
+ run(`W().channels=[{id:'ch0',name:'브루인스 TV',handle:'@bruins',subs:1}];
+ W().posts.push({id:'oldvid',platform:'yt',ch:'ch0',chn:'브루인스 TV',title:'홈 개막전 하이라이트',len:'1:00',views:1,imgs:[],comments:[],body:'',time:postNow(W())-900000,seq:950});
+ W().posts.push({id:'newer',platform:'yt',ch:'ch0',chn:'브루인스 TV',title:'개막전 하이라이트 모음',len:'2:00',views:2,imgs:[],comments:[],body:'',time:postNow(W())+950000,seq:951});`);
+ context.a='EP.13 | 정확 일치\n\n@: 본문\n[유튜브: 홈 개막전 하이라이트]';
+ run('reg(W(),[a],postNow(W()),"exact")');
+ assert.match(run(`W().episodes.find(e=>e.no==='13').body`),/\{\{yt:oldvid\}\}/);
+ context.b='EP.14 | 느슨한 검색\n\n@: 본문\n[유튜브: 개막전]';
+ run('reg(W(),[b],postNow(W()),"loose")');
+ assert.match(run(`W().episodes.find(e=>e.no==='14').body`),/\{\{yt:newer\}\}/);
+ context.c='EP.15 | 채널만\n\n@: 본문\n[유튜브 커뮤니티: 브루인스 TV]';
+ run('reg(W(),[c],postNow(W()),"chan")');
+ assert.match(run(`W().episodes.find(e=>e.no==='15').body`),/\[유튜브 커뮤니티: 브루인스 TV\]/);
+});

@@ -287,3 +287,84 @@ test('카드 클릭 이동: 인스타는 피드 게시물로, 스토리는 그 �
  run(`epGoIgs('ig9')`);
  assert.equal(run('ui.tab'),'story');
 });
+// --- 유튜브(yt)·유튜브 커뮤니티(ytc) 카드 ---
+function ytFixture(){
+ const {run}=fixture();
+ run(`W().channels=[{id:'ch1',name:'브루인스 TV',handle:'@bruins',subs:1200}];
+ W().accounts.push({id:'brand',nick:'브루인스',emoji:'⚾',bio:'',type:'채널',verified:true,club:'',followers:0,following:0});
+ W().posts.push({id:'vid1',platform:'yt',ch:'ch1',chn:'브루인스 TV',title:'홈 개막전 하이라이트',len:'12:34',views:5231,imgs:[{n:1,desc:'개막전 썸네일',img:null}],comments:[{a:'brand',t:'좋아요'}],body:'개막전 주요 장면을 모았습니다.',time:10,seq:10});
+ W().posts.push({id:'yc1',platform:'ytc',ch:'ch1',chn:'브루인스 TV',body:'다음 경기 어떻게 될까요?\\n투표 많이 해 주세요.',imgs:[{n:1,desc:'경기 사진'},{n:2,desc:'관중석'}],poll:[{o:'승',v:3},{o:'패',v:1}],likes:7,comments:[],time:11,seq:11});`);
+ return {run};
+}
+test('유튜브 카드: 채널명·제목·길이·조회·댓글, 유튜브 커뮤니티 카드와 삭제 안내',()=>{
+ const {run}=ytFixture();
+ const yt=run('epCard(W(),"vid1",false,"yt")');
+ assert.match(yt,/유튜브 · 브루인스 TV/);
+ assert.match(yt,/홈 개막전 하이라이트/);
+ assert.match(yt,/12:34/);
+ assert.match(yt,/조회 5,231회/);
+ assert.match(yt,/댓글 1/);
+ assert.match(yt,/영상 보러 가기/);
+ assert.match(yt,/data-scroll-key="epcard:vid1"/);
+ assert.match(yt,/epGoYt\('vid1'\)/);
+ assert.doesNotMatch(yt,/epGoYtc|epGoCm/);
+ assert.equal(run('epCard(W(),"vid1",true,"yt").includes("epGoYt")'),false);
+ const ytc=run('epCard(W(),"yc1",false,"ytc")');
+ assert.match(ytc,/유튜브 커뮤니티 · 브루인스 TV/);
+ assert.match(ytc,/다음 경기 어떻게 될까요/);
+ assert.match(ytc,/투표/);
+ assert.match(ytc,/사진 2장/);
+ assert.match(ytc,/좋아요 7/);
+ assert.match(ytc,/유튜브 커뮤니티 보러 가기/);
+ assert.match(ytc,/epGoYtc\('yc1'\)/);
+ assert.match(run('epCard(W(),"nope",false,"yt")'),/삭제된 유튜브 영상입니다/);
+ assert.match(run('epCard(W(),"nope",false,"ytc")'),/삭제된 유튜브 커뮤니티 글입니다/);
+ // 토큰·삽입·렌더
+ assert.equal(run('epTokenOf("vid1","yt")'),'{{yt:vid1}}');
+ assert.equal(run('epTokenOf("yc1","ytc")'),'{{ytc:yc1}}');
+ const toks=JSON.parse(run('JSON.stringify(epTokens("@: a\\n{{yt:vid1}}\\n{{ytc:yc1}}"))'));
+ assert.deepEqual(toks.map(t=>[t.platform,t.id]),[['yt','vid1'],['ytc','yc1']]);
+ const out=JSON.parse(run(`JSON.stringify(epInsertToken("@: 하나","@: 하나".length,"vid1","yt"))`));
+ assert.match(out.body,/\{\{yt:vid1\}\}/);
+ const raw='@: 앞\n{{yt:vid1}}\n@: 가운데\n{{ytc:yc1}}\n@: 뒤';
+ const html=run(`epRender(${JSON.stringify(raw)},(id,pl)=>epCard(W(),id,false,pl))`);
+ const a=html.indexOf('유튜브 · 브루인스 TV'),b=html.indexOf('가운데'),c=html.indexOf('유튜브 커뮤니티 · 브루인스 TV'),d=html.indexOf('뒤');
+ assert.ok(a>0&&b>a&&c>b&&d>c,html);
+});
+test('삽입 목록·피커: 유튜브·유튜브 커뮤 태그, 채널명 검색, 삽입',()=>{
+ const {run}=ytFixture();
+ run(`ui.epDraft={world:'w',id:null,no:'01',title:'',date:'',place:'',body:'@: 본문\\n\\n{{yt:vid1}}\\n\\n{{ytc:yc1}}\\n\\n{{yt:gone}}'}`);
+ const list=run('epCardsHtml(W())');
+ assert.match(list,/<span class=tag>유튜브<\/span>홈 개막전 하이라이트/);
+ assert.match(list,/<span class=tag>유튜브 커뮤<\/span>브루인스 TV · 다음 경기/);
+ assert.match(list,/<span class=tag>유튜브<\/span>삭제된 유튜브 영상입니다/);
+ assert.equal(run('JSON.stringify(epPickPool(W(),"yt").map(p=>p.id))'),'["vid1"]');
+ assert.equal(run('JSON.stringify(epPickPool(W(),"ytc").map(p=>p.id))'),'["yc1"]');
+ assert.equal(run('epPickPool(W(),"all").filter(p=>p.platform==="yt"||p.platform==="ytc").length'),2);
+ run(`ui.epPl='all';epOpenPicker()`);
+ const picker=run('epPickerHtml(W())');
+ assert.match(picker,/epPickTab\('yt'\)/);assert.match(picker,/epPickTab\('ytc'\)/);
+ assert.match(picker,/>유튜브</);assert.match(picker,/>유튜브 커뮤</);
+ run(`ui.epPl='yt';ui.epQ='브루인스'`);
+ const ytList=run('epPickList(W(),epPickPool(W(),ui.epPl).filter(epMatch(ui.epQ)))');
+ assert.match(ytList,/홈 개막전 하이라이트/);
+ assert.match(ytList,/epInsertCard\('vid1','yt'\)/);
+ run(`ui.epPl='ytc';ui.epQ='경기'`);
+ assert.match(run('epPickList(W(),epPickPool(W(),ui.epPl).filter(epMatch(ui.epQ)))'),/유튜브 커뮤/);
+ run(`ui.epCaret=4;epInsertCard('yc1','ytc')`);
+ assert.match(run('ui.epDraft.body'),/\{\{ytc:yc1\}\}/);
+});
+test('카드 클릭 이동: 유튜브 영상과 유튜브 커뮤니티 화면으로',()=>{
+ const {run}=ytFixture();
+ run(`viewState={reveal:k=>{globalThis.rv=k}};render=()=>{globalThis.rc=(globalThis.rc||0)+1;globalThis.lastView=JSON.stringify({tab:ui.tab,view:ui.view})}`);
+ run(`epGoYt('vid1')`);
+ assert.equal(run('ui.tab'),'yt');assert.equal(run('ui.view.t'),'vid');assert.equal(run('ui.view.id'),'vid1');
+ assert.equal(run('ui.tl'),0);assert.equal(run('globalThis.rc'),1);
+ assert.match(run('globalThis.lastView'),/"t":"vid"/);
+ run(`epGoYtc('yc1')`);
+ assert.equal(run('ui.tab'),'yt');assert.equal(run('ui.view.t'),'ytc');assert.equal(run('ui.view.id'),'yc1');
+ run(`ui.tab='story';ui.view=null;epGoYt('yc1')`);
+ assert.equal(run('ui.tab'),'story');
+ run(`epGoYtc('vid1')`);
+ assert.equal(run('ui.tab'),'story');
+});
