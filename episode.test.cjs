@@ -13,7 +13,7 @@ function fixture(){
  run(`S={cur:'w',worlds:[{id:'w',name:'세계관',posts:[
   {id:'cm1',platform:'cm',author:'아렌팬',title:'어제 경기 후기',body:'9회 역전승이었다.\\n정말 짜릿했다.',views:42,comments:[{a:'로얄팬',t:'부럽다',re:-1}],club:'아렌 브루인스',time:1},
   {id:'cm2',platform:'cm',author:'오션팬',title:'주말 직관 후기',body:'바다가 보이는 구장.',views:7,comments:[],club:'오션 샤크스',time:2},
-  {id:'ig1',platform:'ig',author:'seoa.daily',body:'인스타 게시물',views:3,comments:[]}
+  {id:'ig1',platform:'ig',author:'seoa.daily',body:'인스타 게시물',views:3,imgs:[],likes:0,comments:[],time:3}
  ],accounts:[],clubs:[],liked:{},episodes:[]}]};save=async()=>{};render=()=>{};ui.tab='story';`);
  return {run,localStorage};
 }
@@ -264,28 +264,74 @@ test('피커: 전체/커뮤니티/인스타/인스스 탭과 검색',()=>{
  assert.match(run('ui.epDraft.body'),/\{\{igs:st9\}\}/);
  assert.equal(run('ui.epPicker'),false);
 });
-test('카드 클릭 이동: 인스타는 피드 게시물로, 스토리는 그 스토리 자리로 이동',()=>{
+test('카드 클릭 이동: 인스타는 상세 화면, 스토리는 읽던 이야기 위 오버레이',()=>{
  const {run}=snsFixture();
- run(`viewState={reveal:k=>{this.revealed=k;globalThis.rv=k}};render=()=>{globalThis.rc=(globalThis.rc||0)+1}`);
+ run(`viewState={reveal:k=>{globalThis.rv=k}};render=()=>{globalThis.rc=(globalThis.rc||0)+1}`);
  run(`epGoIg('ig9')`);
  assert.equal(run('ui.tab'),'ig');
- assert.equal(run('ui.view'),null);
- assert.equal(run('globalThis.rv'),'post:ig9');
+ assert.equal(run('ui.view.t'),'igpost');
+ assert.equal(run('ui.view.id'),'ig9');
+ assert.equal(run('ui.epBack'),null);
  assert.equal(run('globalThis.rc'),1);
  run(`W().posts.push({id:'st0',platform:'igs',author:'seoa.daily',body:'이전 스토리',imgs:[],likes:0,comments:[],time:4,seq:6});
- W().posts.push({id:'stx',platform:'igs',author:'wings_daily',body:'다른 사람 스토리',imgs:[],likes:0,comments:[],time:7,seq:7});`);
- run(`epGoIgs('st9')`);
- assert.equal(run('ui.tab'),'ig');
- assert.equal(run('ui.view'),null);
+ W().posts.push({id:'stx',platform:'igs',author:'wings_daily',body:'다른 사람 스토리',imgs:[],likes:0,comments:[],time:7,seq:7});
+ W().episodes=[{id:'ep1',no:'01',title:'첫 이야기',body:'@: 카드 앞\\n{{ig:ig9}}\\n{{igs:st9}}'}];`);
+ // 이야기에서 열면 읽던 에피소드로 돌아갈 정보를 남긴다.
+ run(`ui.tab='story';ui.view={t:'ep',id:'ep1'};epGoIg('ig9')`);
+ assert.equal(run('ui.epBack.ep'),'ep1');
+ assert.equal(run('ui.epBack.card'),'ig9');
+ // 인스스는 탭을 바꾸지 않고 지금 이야기 화면 위에만 띄운다.
+ run(`ui.tab='story';ui.view={t:'ep',id:'ep1'};epGoIgs('st9')`);
+ assert.equal(run('ui.tab'),'story');
+ assert.equal(run('ui.view.id'),'ep1');
  assert.equal(run(`ui.story.a`),'seoa.daily');
  const want=run(`vis(W(),'igs').filter(s=>s.author==='seoa.daily').reverse().findIndex(s=>s.id==='st9')`);
  assert.equal(run('ui.story.i'),want);
  assert.match(run('storyOv(W())'),/제일 잘 보이는 곳에 두었어요/);
+ assert.match(run('storyOv(W())'),/event\.stopPropagation\(\);ui\.story=null;render\(\)/);
+ // 닫거나 마지막 스토리를 넘겨도 읽던 이야기가 그대로 남는다.
+ run(`ui.story=null;render()`);
+ assert.equal(run('ui.tab'),'story');assert.equal(run('ui.view.id'),'ep1');
+ run(`ui.story={a:'seoa.daily',i:99}`);
+ assert.equal(run('storyOv(W())'),'');
+ assert.equal(run('ui.story'),null);
+ assert.equal(run('ui.tab'),'story');assert.equal(run('ui.view.id'),'ep1');
  // 없는 게시물·스토리로는 이동하지 않는다.
  run(`ui.tab='story';ui.story=null;epGoIg('nope')`);
  assert.equal(run('ui.tab'),'story');
  run(`epGoIgs('ig9')`);
  assert.equal(run('ui.tab'),'story');
+ assert.equal(run('ui.epBack.card'),'ig9');
+});
+test('인스타 카드 상세 화면: 뒤로 가기·좋아요·댓글·프로필·사진, 편집 모드에서만 수정·삭제',()=>{
+ const {run}=snsFixture();
+ run(`ui.tab='ig';ui.view={t:'igpost',id:'ig9'}`);
+ const html=run('igView(W())');
+ assert.match(html,/aria-label=뒤로 onclick="viewState\.back\(\)"/);
+ assert.match(html,/좋아요 12,846/);
+ assert.match(html,/tgl\('ig9'\)/);
+ assert.match(html,/아무 날도 아닌데 오빠가 사다 준 꽃/);
+ assert.match(html,/예뻐요/);
+ assert.match(html,/id=cx_t/);
+ assert.match(html,/data-composer-key=\"ig9:-1\"/);
+ assert.match(html,/ui\.view=\{t:'prof',id:'seoa\.daily'\}/);
+ assert.match(html,/data-carousel/);
+ assert.doesNotMatch(html,/dpost\('ig9'\)/);
+ run('ui.edit=true');
+ assert.match(run('igView(W())'),/dpost\('ig9'\)/);
+ // 사라진 게시물이면 인스타 피드로 돌아간다.
+ run(`ui.edit=false;ui.view={t:'igpost',id:'nope'}`);
+ const feed=run('igView(W())');
+ assert.equal(run('ui.view'),null);
+ assert.match(feed,/Instagram/);
+});
+test('하단 탭을 직접 누르면 이야기 복귀 정보를 지움',()=>{
+ const {run}=fixture();
+ run(`ui.epBack={ep:'ep1',card:'cm1'};ui.tab='ig'`);
+ const nav=run('navHtml()');
+ assert.match(nav,/ui\.epBack=null/);
+ assert.match(nav,/msGo\('story',null\)/);
+ assert.match(nav,/msGo\('cm',null\)/);
 });
 // --- 유튜브(yt)·유튜브 커뮤니티(ytc) 카드 ---
 function ytFixture(){

@@ -4,8 +4,8 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 function fixture(){
- const listeners={},frames=new Map();let counter=0,resize;
- let clock=1000;const context={console,Date:class extends Date{static now(){return clock}}};
+ const listeners={},frames=new Map(),timers=new Map();let counter=0,timerId=0,resize;
+ let clock=1000;const context={console,Date:class extends Date{static now(){return clock}},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id)};
  const win={scrollY:0,addEventListener:(type,fn)=>(listeners[type]??=[]).push(fn),scrollTo:({top})=>win.scrollY=Math.max(0,top)};
  const node=(id,top,height=100)=>({dataset:{scrollKey:id},position:top,height,closest:()=>null,getBoundingClientRect(){return {top:this.position-win.scrollY,bottom:this.position+this.height-win.scrollY,height:this.height}},matches:()=>false,querySelector:()=>null,querySelectorAll:()=>[]});
  const root={querySelector:()=>null,children:[],forms:[],images:[],querySelectorAll(selector){if(selector==='[data-scroll-key]')return this.children;if(selector==='[data-composer-key]')return this.forms;if(selector==='img')return this.images;return []}};
@@ -22,7 +22,11 @@ function fixture(){
  function screen(){const k=run('JSON.stringify([S.cur,ui.tab,ui.view?.id||null])');if(!nodes.has(k))nodes.set(k,[node('post1',0),node('post2',400),node('post3',800)]);return nodes.get(k)}
  context.render=()=>{const old=run('viewState.before()');root.children=screen();win.scrollY=Math.min(win.scrollY,100);context.old=old;run('viewState.after(old)')};
  context.render();
- return {run,win,root,history,node,advance:ms=>clock+=ms,render:context.render,event:(t)=>{for(const fn of listeners[t]||[])fn({})},resize:()=>resize(),flush(){const f=Array.from(frames.values());frames.clear();for(const fn of f)fn()}};
+ return {run,win,root,history,node,advance:ms=>clock+=ms,render:context.render,event:(t)=>{for(const fn of listeners[t]||[])fn({})},resize:()=>resize(),
+  key:()=>run('JSON.stringify([S.cur,ui.tab,ui.view?.id||null])'),
+  setScreen(k,children){nodes.set(k,children)},
+  flush(){const f=Array.from(frames.values());frames.clear();for(const fn of f)fn()},
+  timers(){const f=Array.from(timers.values());timers.clear();for(const fn of f)fn()}};
 }
 test('목록 → 상세는 최상단, 뒤로 가기는 기존 목록의 정확한 위치',()=>{
  const f=fixture();f.win.scrollY=850;f.run('ui.view={id:"one"}');f.render();assert.equal(f.win.scrollY,0);
@@ -149,4 +153,52 @@ test('이야기에서 유튜브 커뮤니티 글로 갔다가 뒤로 가면 에�
  f.win.scrollY=120;
  f.run('viewState.back()');
  assert.equal(f.run('ui.tab'),'story');assert.equal(f.run('ui.view.id'),'ep2');assert.equal(f.win.scrollY,760);
+});
+test('이야기에서 인스타 게시물 상세로 갔다가 뒤로 가면 에피소드와 스크롤 위치 복원',()=>{
+ const f=fixture();
+ f.run('S.worlds[0].episodes=[{id:"ep1",no:"01",title:"첫 이야기"}];ui.tab="story";ui.view={t:"ep",id:"ep1"}');f.render();
+ f.win.scrollY=900;
+ f.run('ui.epBack={ep:"ep1",card:"one"};ui.tab="ig";ui.view={t:"igpost",id:"one"}');f.render();assert.equal(f.win.scrollY,0);
+ f.run('viewState.back()');
+ assert.equal(f.run('ui.tab'),'story');assert.equal(f.run('ui.view.id'),'ep1');assert.equal(f.win.scrollY,900);
+ assert.equal(f.run('ui.epBack'),null);
+});
+test('인스타 상세에서 프로필로 갔다가 뒤로 가면 상세 화면으로 복귀',()=>{
+ const f=fixture();
+ f.run('ui.tab="ig";ui.view={t:"igpost",id:"one"}');f.render();
+ f.win.scrollY=400;
+ f.run('ui.view={t:"prof",id:"alice"}');f.render();assert.equal(f.win.scrollY,0);
+ f.run('viewState.back()');
+ assert.equal(f.run('ui.view.t'),'igpost');assert.equal(f.run('ui.view.id'),'one');assert.equal(f.win.scrollY,400);
+});
+test('브라우저 기록이 없어도 읽던 이야기의 카드 위치로 돌아감',()=>{
+ const f=fixture();
+ f.run('S.worlds[0].episodes=[{id:"ep1",no:"01"}];ui.tab="story";ui.view={t:"ep",id:"ep1"}');
+ f.setScreen(f.key(),[f.node('epcard:one',0,60),f.node('epcard:other',1200,400)]);
+ f.render();
+ f.win.scrollY=700;
+ f.run('ui.epBack={ep:"ep1",card:"other"};ui.tab="ig";ui.view={t:"igpost",id:"one"}');f.render();
+ f.run('history.state=null');
+ f.run('viewState.back()');
+ assert.equal(f.run('ui.tab'),'story');assert.equal(f.run('ui.view.id'),'ep1');
+ assert.equal(Math.round(f.root.children[1].getBoundingClientRect().top),52);
+ assert.equal(f.run('ui.epBack'),null);
+});
+test('브라우저 뒤로 가기가 응답하지 않아도 잠시 뒤 이야기로 복귀',()=>{
+ const f=fixture();
+ f.run('S.worlds[0].episodes=[{id:"ep1"}];ui.tab="story";ui.view={t:"ep",id:"ep1"}');f.render();
+ f.run('ui.epBack={ep:"ep1",card:"post2"};ui.tab="ig";ui.view={t:"igpost",id:"one"}');f.render();
+ f.history.back=()=>{};
+ f.run('viewState.back()');
+ assert.equal(f.run('ui.tab'),'ig');
+ f.timers();
+ assert.equal(f.run('ui.tab'),'story');assert.equal(f.run('ui.view.id'),'ep1');
+ assert.equal(f.run('ui.epBack'),null);
+});
+test('이야기가 사라졌으면 이야기 복귀 폴백을 쓰지 않음',()=>{
+ const f=fixture();
+ f.run('ui.epBack={ep:"gone",card:"post1"};ui.tab="ig";ui.view={t:"igpost",id:"one"}');f.render();
+ f.run('history.state=null');
+ f.run('viewState.back()');
+ assert.equal(f.run('ui.tab'),'ig');assert.equal(f.run('ui.view'),null);
 });

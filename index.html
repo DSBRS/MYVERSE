@@ -1107,7 +1107,7 @@ function cmts(p,w,mode){return p.comments.map((c,i)=>{const par=c.re>=0?p.commen
  return `<div class="cc${par?' re':''}">${nm} ${pre}<span class=pw>${fmt(c.t)}</span></div>`}).join('')}
 /* ---------- views ---------- */
 function igView(w){
- if(ui.view)return ui.view.t=='prof'?prof(w,ui.view.id):'';
+ if(ui.view)return ui.view.t=='prof'?prof(w,ui.view.id):ui.view.t=='igpost'?igPostView(w,FP(ui.view.id)):'';
  const ps=vis(w,'ig'),ss=vis(w,'igs'),by={};ss.forEach(s=>(by[s.author]=by[s.author]||[]).push(s));
  let h=`<div class=top><span class=g>Instagram</span></div><div class=stories>`+Object.keys(by).map(k=>{const a=acc(w,k);return `<div class=st onclick="ui.story={a:'${eventString(k)}',i:0};render()"><span class=ring>${av(a,54)}</span><div>${esc(a.id.slice(0,10))}</div></div>`}).join('')+`</div>`;
  h+=ps.map(p=>{const a=acc(w,p.author),open=ui.view&&0;return `<div data-scroll-key="post:${esc(p.id)}" style="border-bottom:1px solid var(--ln);padding-bottom:8px"><div class=row style="padding:8px 16px" onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,32)}<b>${esc(a.id)}</b>${vf(a)}</div>
@@ -1116,6 +1116,20 @@ function igView(w){
  <div class=cap style="cursor:pointer" onclick="ui.lkl='${eventString(p.id)}';render()">${igLk(w,p)}</div>${p.body?`<div class=cap><b>${esc(a.id)}</b> <span class="pw${ui.ex==p.id?'':' c2'}">${fmtx(p.body)}</span>${p.body.length>90||p.body.split('\n').length>2?(ui.ex==p.id?'':`<span class=mut onclick="ui.ex='${eventString(p.id)}';render()"> 더 보기</span>`):''}</div>`:''}
  <div class="cap mut" onclick="ui.sc='${eventString(p.id)}';render()">댓글 ${p.comments.length}개 모두 보기</div>${ui.sc==p.id?icm(p,w)+cmpz(p,w,'ig'):''}<div class="cap mut" style="font-size:11px">${ago(p.time,w)}</div>${etb(p)}</div>`}).join('')||'<div class=sec mut>게시물이 없습니다. 관리 → 업로드에서 등록하세요.</div>';
  return h}
+// One post opened from a story card: the same controls as the feed, plus a way back to the story.
+function igPostView(w,p){
+ if(!p){ui.view=null;return igView(w)}
+ const a=acc(w,p.author),place=p.location?`<div class="cap mut" style="font-size:11px">${esc(p.location)}</div>`:'';
+ return `<div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>게시물</span></div>`+
+  `<div class=row style="padding:8px 16px" onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,32)}<b>${esc(a.id)}</b>${vf(a)}<span style="flex:1"></span><span class=mut>프로필</span></div>`+
+  igm(w,p)+
+  `<div class=row style="padding:6px 12px;gap:12px"><button type=button class=l aria-label=좋아요 aria-pressed="${lkd(w,p)?'true':'false'}" onclick="tgl('${eventString(p.id)}')">${hi(w,p,24)}</button><button type=button class=l aria-label="댓글 쓰기" onclick="viewState.focusReply()">${I('chat',24)}</button><span style="flex:1"></span></div>`+
+  `<div class=cap onclick="ui.lkl='${eventString(p.id)}';render()">${igLk(w,p)}</div>`+
+  (p.body?`<div class=cap><b>${esc(a.id)}</b> <span class=pw>${fmtx(p.body)}</span></div>`:'')+
+  `<div class="cap mut" style="font-size:11px">${ago(p.time,w)}</div>`+place+etb(p)+
+  `<div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>`+
+  (p.comments.length?icm(p,w):'<div class="mut" style="padding:0 16px 10px">아직 댓글이 없습니다.</div>')+cmpz(p,w,'ig');
+}
 function prof(w,id){const a=acc(w,id),ps=w.posts.filter(p=>p.platform!=='ms'&&p.author==id).sort(postNewest);
  return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(a.id)}</span></div><div class=sec><div class=row>${av(a,72)}<div style="flex:1;display:flex;justify-content:space-around;text-align:center"><div><b>${ps.length}</b><div class=mut>게시물</div></div><div><b>${n(a.followers)}</b><div class=mut>팔로워</div></div><div><b>${n(a.following)}</b><div class=mut>팔로잉</div></div></div></div><div style="margin-top:8px"><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>${esc(a.type||'')}</span><div class=pw>${esc(a.bio||'')}</div>${acb(a)}</div></div>${gridT(ps)}`}
 function xView(w){
@@ -1594,14 +1608,14 @@ function epCommit(){
  if(ep)Object.assign(ep,{no,title,date,place,body,updatedAt:now});
  else{ep={id:uid(),no,title,date,place,body,createdAt:now,updatedAt:now};list.push(ep)}
  epClearDraft(w.id,ep.id);epClearDraft(w.id,'new');
- ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;ui.arm='';ui.view={t:'ep',id:ep.id};
+ ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;ui.arm='';ui.view={t:'ep',id:ep.id};ui.epBack=null;
  save();render();
 }
 function epDelete(id){
  const w=W(),ep=epById(w,id);if(!ep)return;
  if(ui.arm!=='epd'+id){ui.arm='epd'+id;render();return}
  w.episodes=epList(w).filter(e=>e.id!=id);
- epClearDraft(w.id,id);ui.arm='';ui.view=null;save();render();
+ epClearDraft(w.id,id);ui.arm='';ui.view=null;ui.epBack=null;save();render();
 }
 async function epCopy(id,btn){
  const ep=epById(W(),id);if(!ep)return;
@@ -1613,24 +1627,32 @@ async function epCopy(id,btn){
  }
  if(btn){const label=btn.dataset.label||btn.textContent;btn.dataset.label=label;btn.textContent=ok?'복사됨':'복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent=label},1500)}
 }
-function epGoCm(id){const p=FP(id);if(!p||p.platform!=='cm')return;ui.tab='cm';openCmPost(id)}
-function epGoIg(id){const p=FP(id);if(!p||p.platform!=='ig')return;ui.tab='ig';ui.view=null;ui.story=null;ui.ex=null;ui.sc=0;ui.lkl=null;ui.msBack=null;ui.arm='';render();viewState.reveal('post:'+id)}
+// The story the reader came from, so back() can always return to that card.
+function epRememberBack(cardId){
+ const ep=ui.tab==='story'&&ui.view&&ui.view.t==='ep'?epById(W(),ui.view.id):null;
+ ui.epBack=ep?{ep:ep.id,card:cardId||''}:null;
+ return ui.epBack;
+}
+function epGoCm(id){const p=FP(id);if(!p||p.platform!=='cm')return;epRememberBack(id);ui.tab='cm';openCmPost(id)}
+function epGoIg(id){const p=FP(id);if(!p||p.platform!=='ig')return;epRememberBack(id);ui.tab='ig';ui.view={t:'igpost',id:p.id};ui.story=null;ui.sc=0;ui.lkl=null;ui.msBack=null;ui.arm='';render()}
+// Open the story overlay above the reading screen, never replacing the story tab,
+// so closing it lands back on the same episode and scroll position.
 function epGoIgs(id){
  const p=FP(id);if(!p||p.platform!=='igs')return;
  const ss=vis(W(),'igs').filter(s=>s.author==p.author).reverse(),i=ss.findIndex(s=>s.id==id);
  if(i<0)return;
- ui.tab='ig';ui.view=null;ui.ex=null;ui.sc=0;ui.lkl=null;ui.msBack=null;ui.arm='';ui.story={a:p.author,i};render();
+ ui.ex=null;ui.sc=0;ui.lkl=null;ui.msBack=null;ui.arm='';ui.story={a:p.author,i};render();
 }
 function epGoYt(id){
  const p=FP(id);if(!p||p.platform!=='yt')return;
- ui.tab='yt';ui.view={t:'vid',id:p.id};ui.tl=0;ui.story=null;ui.msBack=null;ui.ex=null;ui.sc=0;ui.lkl=null;ui.dx=null;ui.arm='';render();
+ epRememberBack(id);ui.tab='yt';ui.view={t:'vid',id:p.id};ui.tl=0;ui.story=null;ui.msBack=null;ui.ex=null;ui.sc=0;ui.lkl=null;ui.dx=null;ui.arm='';render();
 }
 function epGoYtc(id){
  const p=FP(id);if(!p||p.platform!=='ytc')return;
- ui.tab='yt';ui.view={t:'ytc',id:p.id};ui.story=null;ui.msBack=null;ui.ex=null;ui.sc=0;ui.lkl=null;ui.arm='';render();
+ epRememberBack(id);ui.tab='yt';ui.view={t:'ytc',id:p.id};ui.story=null;ui.msBack=null;ui.ex=null;ui.sc=0;ui.lkl=null;ui.arm='';render();
 }
-function epGoEp(id){if(!epById(W(),id))return;ui.tab='story';ui.view={t:'ep',id};render()}
-function epGo(id){ui.view={t:'ep',id};render()}
+function epGoEp(id){if(!epById(W(),id))return;ui.epBack=null;ui.tab='story';ui.view={t:'ep',id};render()}
+function epGo(id){ui.epBack=null;ui.view={t:'ep',id};render()}
 function epBacklinks(w,p){
  const token=epTokenOf(p.id,p.platform),eps=epList(w).filter(e=>String(e.body||'').includes(token)).sort((a,b)=>epNum(a)-epNum(b));
  if(!eps.length)return '';
@@ -1677,8 +1699,13 @@ function epPasted(){
 /* ---------- shell ---------- */
 function storyOv(w){const ss=vis(w,'igs').filter(s=>s.author==ui.story.a).reverse(),s=ss[ui.story.i];if(!s){ui.story=null;return''}const a=acc(w,ui.story.a);
  return `<div class=ov onclick="ui.story.i++;render()"><div class=row style="padding:12px">${av(a,32)}<b>${esc(a.id)}</b><span style="opacity:.6">${ago(s.time,w)}</span><span style="flex:1"></span><button class=l style="color:#fff" onclick="event.stopPropagation();ui.story=null;render()">${I('close',24)}</button></div>${sti(s)}</div>`}
+function navHtml(){
+ const tabs=[['ig','cam','인스타'],['x','x','X'],['cm','board','커뮤니티'],['yt','play','유튜브'],['ms','news','M스포츠'],['story','book','이야기'],['ad','gear','관리']];
+ // Choosing a tab by hand ends any story return, so back never jumps to an old episode.
+ return `<nav><div>${tabs.map(t=>`<button class="${ui.tab==t[0]?'on':''}" onclick="ui.msBack=null;ui.epBack=null;msGo('${t[0]}',null)">${I(t[1],24)}<span>${t[2]}</span></button>`).join('')}</div></nav>`;
+}
 function render(){if(!window.mv?.canRender())return;const overlays=viewState.before(),w=W();cmIdentity.prepare(w);let v=ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):ui.tab=='story'?storyView(w):adminView(w);
- document.getElementById('app').innerHTML=v+(ui.story?storyOv(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+(ui.epDraft?epEditor(w):'')+(ui.epPicker?epPickerHtml(w):'')+`<button class="fab f2" onclick="if(ui.tab=='story'){epNew();return}if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:ui.tab=='cm'||ui.tab=='x'?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden><nav><div>${[['ig','cam','인스타'],['x','x','X'],['cm','board','커뮤니티'],['yt','play','유튜브'],['ms','news','M스포츠'],['story','book','이야기'],['ad','gear','관리']].map(t=>`<button class="${ui.tab==t[0]?'on':''}" onclick="ui.msBack=null;msGo('${t[0]}',null)">${I(t[1],24)}<span>${t[2]}</span></button>`).join('')}</div></nav><div class=mv-dock>${mv.badge()}</div>`;
+ document.getElementById('app').innerHTML=v+(ui.story?storyOv(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+(ui.epDraft?epEditor(w):'')+(ui.epPicker?epPickerHtml(w):'')+`<button class="fab f2" onclick="if(ui.tab=='story'){epNew();return}if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:ui.tab=='cm'||ui.tab=='x'?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden>${navHtml()}<div class=mv-dock>${mv.badge()}</div>`;
  restoreIgSlides();mv.bindPhotos();
  viewState.after(overlays)}
 function seqFix(w){w.seq=Math.max(w.seq||0,...w.posts.map(p=>p.seq||0));w.posts.map((p,i)=>[p,i]).filter(x=>x[0].seq==null).sort((a,b)=>a[0].time-b[0].time||a[1]-b[1]).forEach(x=>{x[0].seq=++w.seq})}

@@ -2,7 +2,7 @@
 const viewState=(()=>{
  const positions=new Map(),drafts=new Map();
  const session=Math.random().toString(36).slice(2);
- let current=null,currentRoute=null,restoring=null,frame=0,observer=null,fromHistory=false,depth=0,recordFrame=0,lastInput=0;
+ let current=null,currentRoute=null,restoring=null,frame=0,observer=null,fromHistory=false,depth=0,recordFrame=0,lastInput=0,backTimer=0;
  const root=()=>document.getElementById('app');
  const route=()=>({world:S.cur,tab:ui.tab,view:ui.view?{...ui.view}:null,ct:ui.view?.t==='ch'?ui.ct||'home':null});
  const key=r=>JSON.stringify([r.world,r.tab,r.view?.t||'',r.view?.id||'',r.ct]);
@@ -87,15 +87,35 @@ const viewState=(()=>{
   }
  }
  function back(){
-  if(depth>0&&history.state?.mvViewport?.session===session){history.back();return;}
+  if(depth>0&&history.state?.mvViewport?.session===session){
+   history.back();
+   // Some standalone web apps never deliver popstate; fall back to the story we came from.
+   clearTimeout(backTimer);backTimer=setTimeout(()=>{if(ui.epBack&&ui.tab!=='story')epFallback()},800);
+   return;
+  }
+  if(epFallback())return;
   ui.view=null;render();
+ }
+ // Reading a story is never lost: with no browser history to return to, reopen the
+ // episode and put its card back under the top bar.
+ function epFallback(){
+  const target=ui.epBack;
+  if(!target||!target.ep)return false;
+  const world=S.worlds.find(w=>w.id===S.cur),ep=world&&(world.episodes||[]).find(e=>e.id===target.ep);
+  if(!ep)return false;
+  ui.epBack=null;ui.tab='story';ui.view={t:'ep',id:ep.id};
+  ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;
+  render();
+  if(target.card)reveal('epcard:'+target.card);
+  return true;
  }
  function pop(event){
   const saved=event.state?.mvViewport;if(saved?.session!==session)return;
   const r=saved.route,w=S.worlds.find(w=>w.id===r.world);if(!w)return;
   const episode=r.view?.t==='ep'&&(w.episodes||[]).some(e=>e.id===r.view.id);
-  const view=r.view&&(!['prof','ch'].includes(r.view.t)&&!episode&&!w.posts.some(p=>p.id===r.view.id))?null:r.view;
-  fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;
+  const hasPost=!!r.view&&w.posts.some(p=>p.id===r.view.id);
+  const view=r.view&&(['prof','ch'].includes(r.view.t)||(r.view.t==='ep'?episode:hasPost))?r.view:null;
+  fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;ui.epBack=null;
   ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;
   render();
  }
