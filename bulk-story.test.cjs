@@ -377,3 +377,41 @@ test('대괄호 제목 태그: [유튜브: [하이라이트] …]·[유튜브 �
  assert.match(run(`W().episodes.find(e=>e.no==='17').body`),/\[유튜브: \[하이라이트\] 닫히지 않은 제목/);
  assert.doesNotMatch(run(`W().episodes.find(e=>e.no==='17').body`),/\{\{yt:/);
 });
+/* ---------- 복붙으로 오른쪽(파란 말풍선) 인물 지정 ---------- */
+test('복붙 오른쪽 지시: parse가 rightSpeaker로 읽고 본문에서는 숨긴다',()=>{
+ const {run}=fixture();
+ const text='EP.01 | 처음 뵙겠습니다\n2027년 11월 20일 · 서울\n오른쪽: 윤하연\n\n@: *하연이 문을 열었다.*\n@윤하연: 안녕하세요.\n@강현우: 네.';
+ const p=JSON.parse(run(`JSON.stringify(parse(${JSON.stringify(text)}))`));
+ assert.equal(p.platform,'story');assert.equal(p.rightSpeaker,'윤하연');assert.equal(p.date,'2027년 11월 20일');
+ assert.doesNotMatch(run(`epRender(${JSON.stringify(p.body)},null,{style:'chat',right:'윤하연'})`),/오른쪽/);
+ // `오른쪽: 없음`은 모두 왼쪽(빈 값)으로 저장한다.
+ const none=JSON.parse(run(`JSON.stringify(parse(${JSON.stringify('EP.02 | 둘\n오른쪽: 없음\n@윤하연: 안녕')}))`));
+ assert.equal(none.rightSpeaker,'');
+ // 지시가 없는 이야기는 값을 만들지 않는다(화면에서 첫 화자를 기본으로 보여 준다).
+ const plain=JSON.parse(run(`JSON.stringify(parse(${JSON.stringify('EP.03 | 셋\n@윤하연: 안녕')}))`));
+ assert.equal(plain.rightSpeaker,undefined);
+});
+test('복붙 오른쪽 지시: @: 이야기 머리글·시점/주인공 별칭도 같은 값으로 저장',()=>{
+ const {run}=fixture();
+ const named=JSON.parse(run(`JSON.stringify(parse(${JSON.stringify('@: 이야기 | EP.04 | 넷째\n2027년 11월 22일 · 광주\n시점: 강현우\n@: 비가 내렸다.\n@강현우: 안녕')}))`));
+ assert.equal(named.no,'04');assert.equal(named.title,'넷째');assert.equal(named.date,'2027년 11월 22일');
+ assert.equal(named.rightSpeaker,'강현우');
+ assert.doesNotMatch(run(`JSON.stringify(${JSON.stringify(named.body)})`),/시점/);
+ const bold=JSON.parse(run(`JSON.stringify(parse(${JSON.stringify('EP.05 | 다섯\n**주인공** 윤하연\n@윤하연: 안녕')}))`));
+ assert.equal(bold.rightSpeaker,'윤하연');
+});
+test('복붙 오른쪽 지시: 등록된 이야기에 저장되고 읽기 화면이 그 인물을 오른쪽에 둔다',()=>{
+ const {run}=fixture();
+ const text='EP.01 | 처음 뵙겠습니다\n2027년 11월 20일 · 서울\n오른쪽 | 윤하연\n\n@: *하연이 문을 열었다.*\n@윤하연: 안녕하세요.\n@강현우: 네.';
+ run(`reg(W(),[${JSON.stringify(text)}],postNow(W()),'테스트');ui.view={t:'ep',id:W().episodes[0].id};ui.epStyle='chat';`);
+ const ep=JSON.parse(run('JSON.stringify(W().episodes[0])'));
+ assert.equal(ep.rightSpeaker,'윤하연');
+ const html=run('epView(W(),W().episodes[0])');
+ assert.match(html,/aria-pressed="true" onclick="epSetRight\('윤하연'\)"/);
+ assert.match(html,/class="ep-chat-row ep-chat-right ep-chat-lead"/);
+ assert.match(html,/class="ep-chat-row ep-chat-left ep-chat-lead"/);
+ // 한 화만 바꿔도 다음 화는 기본(첫 화자) 그대로다.
+ run(`reg(W(),[${JSON.stringify('EP.02 | 둘째\n@강현우: 안녕\n@윤하연: 네.')}],postNow(W()),'테스트')`);
+ assert.equal(run('W().episodes[1].rightSpeaker'),undefined);
+ assert.match(run('epView(W(),W().episodes[1])'),/aria-pressed="true" onclick="epSetRight\('강현우'\)"/);
+});

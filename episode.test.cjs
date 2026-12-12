@@ -471,3 +471,115 @@ test('예전 버그로 저장된 {{yt:id}} 잔여제목] 줄도 카드로 렌더
  assert.match(run(`epMoveToken(${JSON.stringify(body)},0,1)`),/^\@: 둘\n\n\@: 하나\n\{\{yt:vid1\}\} 잔여 제목\]$/);
  assert.doesNotMatch(run(`epExcerpt(${JSON.stringify(body)})`),/잔여 제목/);
 });
+/* ---------- 말풍선(채팅) 보기 · 에피소드별 오른쪽 인물 ---------- */
+test('화자 추출: @인물: 대사를 등장 순서대로, 같은 이름은 한 번만',()=>{
+ const {run}=fixture();
+ const raw='@: 나레이션입니다.\n@윤하연: 하나\n@강현우: 둘\n@윤하연: 셋\n@: 끝';
+ assert.deepEqual(JSON.parse(run(`JSON.stringify(epSpeakers(${JSON.stringify(raw)}))`)),['윤하연','강현우']);
+ // 오른쪽 지시·날짜·제목 줄은 화자로 세지 않는다.
+ const raw2='EP.01 | 제목\n2027년 11월 20일 · 서울\n오른쪽: 서아\n@서아: 안녕';
+ assert.deepEqual(JSON.parse(run(`JSON.stringify(epSpeakers(${JSON.stringify(raw2)}))`)),['서아']);
+ // 대사가 없으면 빈 목록.
+ assert.deepEqual(JSON.parse(run('JSON.stringify(epSpeakers("@: 나레이션뿐"))')),[]);
+});
+test('오른쪽 지시 줄: 읽어서 저장하고 본문에서는 숨긴다',()=>{
+ const {run}=fixture();
+ const pick=raw=>JSON.parse(run(`JSON.stringify(epSplit(${JSON.stringify(raw)}))`));
+ const a=pick('EP.01 | 제목\n2027년 11월 20일 · 서울\n오른쪽: 윤하연\n\n@: 비가 내렸다.');
+ assert.equal(a.head.right,'윤하연');assert.equal(a.head.date,'2027년 11월 20일');
+ assert.equal(a.body,'@: 비가 내렸다.');assert.doesNotMatch(a.body,/오른쪽/);
+ assert.equal(pick('EP.01 | 제목\n**오른쪽** 서아\n@: 비').head.right,'서아');
+ assert.equal(pick('EP.01 | 제목\n시점: 서아\n@: 비').head.right,'서아');
+ assert.equal(pick('EP.01 | 제목\n**주인공** 서아\n@: 비').head.right,'서아');
+ assert.equal(pick('EP.01 | 제목\n오른쪽 | 서아\n@: 비').head.right,'서아');
+ // 없음·모두 왼쪽은 빈 값(모두 왼쪽)으로 저장한다.
+ assert.equal(pick('EP.01 | 제목\n오른쪽: 없음\n@: 비').head.right,'');
+ assert.equal(pick('EP.01 | 제목\n오른쪽: 모두 왼쪽\n@: 비').head.right,'');
+ // 지시가 없으면 저장값도 없다.
+ assert.equal(pick('EP.01 | 제목\n@: 비').head.right,undefined);
+ // 본문 중간의 대사·나레이션은 건드리지 않는다.
+ const deep=pick('EP.01 | 제목\n@: 시작\n@윤하연: 안녕\n오른쪽: 서아');
+ assert.equal(deep.head.right,undefined);assert.match(deep.body,/오른쪽: 서아/);
+});
+test('에피소드별 오른쪽 인물: 기본은 첫 화자, 칩으로 바꾸고 모두 왼쪽은 빈 값',()=>{
+ const {run}=fixture();
+ run(`W().episodes=[{id:'e1',no:'01',title:'처음 뵙겠습니다',body:'@: 비가 내렸다.\\n@윤하연: 안녕하세요.\\n@강현우: 네.'}];ui.view={t:'ep',id:'e1'};ui.epStyle='chat';`);
+ const right=()=>run('epById(W(),"e1").rightSpeaker');
+ assert.equal(right(),undefined);
+ let html=run('epView(W(),epById(W(),"e1"))');
+ assert.match(html,/class=ep-speakers/);
+ assert.match(html,/aria-pressed="true" onclick="epSetRight\('윤하연'\)"/);
+ assert.match(html,/ep-chip ep-chip-off" aria-pressed="false" onclick="epSetRight\(''\)"/);
+ assert.match(html,/ep-chat-right/);
+ run(`epSetRight('강현우')`);
+ assert.equal(right(),'강현우');
+ html=run('epView(W(),epById(W(),"e1"))');
+ assert.match(html,/aria-pressed="true" onclick="epSetRight\('강현우'\)"/);
+ run(`epSetRight('')`);
+ assert.equal(right(),'');
+ html=run('epView(W(),epById(W(),"e1"))');
+ assert.doesNotMatch(html,/ep-chat-right/);
+ assert.match(html,/ep-chip ep-chip-off on"/);
+});
+test('말풍선 보기: 오른쪽 파란 말풍선·왼쪽 회색·연속 대사는 아바타 이름 반복 없음',()=>{
+ const {run}=fixture();
+ const raw='@: 비가 내렸다.\n@윤하연: 안녕하세요.\n@윤하연: 반가워요.\n@강현우: 네.\n---\n*그날 밤은 길었다.*';
+ const html=run(`epRender(${JSON.stringify(raw)},null,{style:'chat',right:'윤하연'})`);
+ assert.match(html,/class="ep-chat-row ep-chat-right ep-chat-lead"/);
+ assert.match(html,/class="ep-chat-row ep-chat-right ep-chat-cont"/);
+ assert.match(html,/class="ep-chat-row ep-chat-left ep-chat-lead"/);
+ assert.match(html,/ep-chat-bubble dir=auto>안녕하세요\./);
+ assert.match(html,/ep-chat-hr role=separator/);
+ assert.equal((html.match(/ep-chat-name/g)||[]).length,2);
+ assert.equal((html.match(/ep-chat-av-off/g)||[]).length,1);
+ assert.equal((html.match(/ep-chat-narr/g)||[]).length,2);
+ assert.doesNotMatch(html,/ep-dial|ep-who/);
+ // 오른쪽을 비우면 모두 왼쪽으로 나온다.
+ assert.doesNotMatch(run(`epRender(${JSON.stringify(raw)},null,{style:'chat',right:''})`),/ep-chat-right/);
+});
+test('말풍선 아바타: 등록 계정은 프로필 사진·이모지, 없는 인물은 첫 글자 배지',()=>{
+ const {run}=fixture();
+ run(`W().accounts=[{id:'yoon',nick:'윤하연',emoji:'🌷'},{id:'kang',nick:'강현우'}];IMG['p1']='data:image/png;base64,AA';W().accounts[1].pic='p1'`);
+ assert.match(run(`epChatAvatar(W(),'윤하연')`),/ep-chat-av-emoji">🌷/);
+ assert.match(run(`epChatAvatar(W(),'kang')`),/<span class=ep-chat-av><span class=av/);
+ assert.match(run(`epChatAvatar(W(),'yoon')`),/ep-chat-av-emoji/);
+ const stranger=run(`epChatAvatar(W(),'박서준')`);
+ assert.match(stranger,/class=ep-chat-av style="background:#[0-9a-f]{6}">박</);
+ assert.match(stranger,/<\/span>$/);
+});
+test('줄글로 전환: 기본은 말풍선, opts가 없으면 기존 줄글 그대로',()=>{
+ const {run}=fixture();
+ const raw='@: 비가 내렸다.\n@윤하연: 안녕하세요.';
+ assert.equal(run('ui.epStyle'),'chat');
+ run(`epSetStyle('prose')`);assert.equal(run('ui.epStyle'),'prose');
+ const prose=run(`epRender(${JSON.stringify(raw)},null,{style:'prose'})`);
+ assert.match(prose,/class="ep-p ep-dial"/);
+ assert.equal(prose,run(`epRender(${JSON.stringify(raw)},null)`));
+ run(`epSetStyle('chat')`);assert.equal(run('ui.epStyle'),'chat');
+ assert.match(run(`epRender(${JSON.stringify(raw)},null,{style:'chat'})`),/ep-chat/);
+ // 읽기 화면 상단에 전환 버튼이 있다.
+ run(`W().episodes=[{id:'e1',no:'01',title:'처음',body:${JSON.stringify(raw)}}];ui.view={t:'ep',id:'e1'}`);
+ const view=run('epView(W(),epById(W(),"e1"))');
+ assert.match(view,/class=ep-style role=group/);
+ assert.match(view,/onclick="epSetStyle\('prose'\)">줄글/);
+ assert.match(view,/onclick="epSetStyle\('chat'\)">말풍선/);
+ run(`ui.epStyle='prose'`);
+ const proseView=run('epView(W(),epById(W(),"e1"))');
+ assert.match(proseView,/class="ep-body"/);assert.doesNotMatch(proseView,/ep-chat-row/);
+ assert.doesNotMatch(proseView,/ep-speakers/);
+});
+test('저장: 본문의 오른쪽 지시가 에피소드에 저장되고 편집 화면에도 이어진다',()=>{
+ const {run}=fixture();
+ run(`ui.epDraft={world:'w',id:null,no:'02',title:'',date:'',place:'',body:'EP.02 | 새 화\\n2027년 11월 21일 · 부산\\n**오른쪽** 윤하연\\n\\n@: 비가 내렸다.\\n@윤하연: 안녕하세요.'};ui.view=null;`);
+ run('epCommit()');
+ const ep=JSON.parse(run('JSON.stringify(W().episodes[0])'));
+ assert.equal(ep.no,'02');assert.equal(ep.title,'새 화');assert.equal(ep.rightSpeaker,'윤하연');
+ // 원문(복사용 본문)은 그대로 두고 읽는 화면에서만 숨긴다.
+ assert.doesNotMatch(run('epRender(epById(W(),W().episodes[0].id).body,null,{style:"chat",right:"윤하연"})'),/오른쪽/);
+ assert.match(run('epView(W(),W().episodes[0])'),/ep-chat-right/);
+ run(`epEdit('${ep.id}')`);
+ assert.equal(run('ui.epDraft.right'),'윤하연');
+ // 본문에서 지시를 지우고 저장하면 전에 고른 값이 그대로 남는다.
+ run(`ui.epDraft.body='EP.02 | 새 화\\n@: 비가 내렸다.';epCommit()`);
+ assert.equal(run('epById(W(),"'+ep.id+'").rightSpeaker'),'윤하연');
+});
