@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const scope='https://dsbrs.github.io/MYVERSE/';
-function fixture({stored={},keys=['myverse-cloud-shell-v10','myverse-cloud-shell-v11','other-app'],online=true}={}){
+function fixture({stored={},keys=['myverse-cloud-shell-v1','myverse-cloud-shell-other','other-app'],online=true}={}){
  const listeners={},calls={addAll:[],put:[],deleted:[],claimed:0,skipWaiting:0,fetch:[]};
  const cache=name=>({
   async addAll(reqs){calls.addAll.push(...reqs.map(r=>({url:r.url,cache:r.cache})))},
@@ -47,7 +47,8 @@ test('이동 요청도 같은 규칙으로 재검증',async()=>{
  assert.deepEqual(w.calls.fetch.map(c=>c.cache),['no-cache']);
 });
 test('네트워크가 실패하면 받아 둔 쉘로 응답',async()=>{
- const w=fixture({online:false,stored:{[`myverse-cloud-shell-v11 ${scope}index.html`]:{ok:true,fromCache:true}}});
+ const w=fixture({online:false});
+ w.stored[`${w.run('cacheName')} ${scope}index.html`]={ok:true,fromCache:true};
  const res=await fetchShell(w,w.request('index.html'));
  assert.equal(res.fromCache,true);
 });
@@ -59,6 +60,9 @@ test('쉘 목록 밖 요청과 GET이 아닌 요청은 가로채지 않음',asyn
 });
 test('활성화하면 이전 버전 캐시만 지우고 현재 버전은 남긴 뒤 제어를 넘겨받음',async()=>{
  const w=fixture();await activate(w);
- assert.deepEqual(w.calls.deleted,['myverse-cloud-shell-v10']);
- assert.equal(w.calls.claimed,1);assert.equal(w.run('cacheName'),'myverse-cloud-shell-v11');
+ assert.deepEqual(w.calls.deleted,['myverse-cloud-shell-v1','myverse-cloud-shell-other']);
+ assert.equal(w.calls.claimed,1);assert.match(w.run('cacheName'),/^myverse-cloud-shell-v\d+$/);
+});
+test('캐시 버전은 v12',()=>{
+ assert.equal(fixture().run('cacheName'),'myverse-cloud-shell-v12');
 });

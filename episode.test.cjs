@@ -141,13 +141,27 @@ test('임시 저장: 새로고침 후 복구되고, 저장하면 임시 저장�
  assert.equal(localStorage.getItem('myverse:epdraft:w:new'),null);
  assert.equal(run('epList(W())[0].title'),'작성 중');
 });
-test('정렬: 번호순·최신순, 이전·다음 화 이동',()=>{
+test('정렬: 최신화순(기본)·1화부터, 이전·다음 화 이동',()=>{
  const {run}=fixture();
- run('W().episodes=[{id:"a",no:"02",title:"둘",body:"@: b",updatedAt:20},{id:"b",no:"01",title:"하나",body:"@: a",updatedAt:10},{id:"c",no:"10",title:"열",body:"@: c",updatedAt:30}]');
- assert.equal(run('JSON.stringify(epSorted(W()).map(e=>e.id))'),'["b","a","c"]');
- run('ui.epSort="new"');
+ run('W().episodes=[{id:"a",no:"02",title:"둘",body:"@: b",createdAt:2,updatedAt:20},{id:"b",no:"01",title:"하나",body:"@: a",createdAt:1,updatedAt:10},{id:"c",no:"10",title:"열",body:"@: c",createdAt:3,updatedAt:30}]');
+ // 기본 정렬은 최신화순: 화수 큰 화가 위, 1화가 맨 아래
+ assert.equal(run('ui.epSort'),'desc');
  assert.equal(run('JSON.stringify(epSorted(W()).map(e=>e.id))'),'["c","a","b"]');
- run('ui.epSort="no";ui.view={t:"ep",id:"a"}');
+ // 옛 화를 나중에 고쳐도 화수 순서를 지켜 1화가 위로 튀지 않는다
+ run('W().episodes[1].updatedAt=99');
+ assert.equal(run('JSON.stringify(epSorted(W()).map(e=>e.id))'),'["c","a","b"]');
+ // 번호 없는 화는 화수 비교에서 빼고 맨 아래에 둠
+ run('W().episodes.push({id:"d",no:"외전",title:"외전",body:"@: d",createdAt:9})');
+ assert.equal(run('JSON.stringify(epSorted(W()).map(e=>e.id))'),'["c","a","b","d"]');
+ const latest=run('storyView(W())');
+ assert.match(latest,/최신화순/);assert.match(latest,/1화부터/);
+ assert.match(latest,/aria-pressed="true"[^>]*>최신화순/);
+ // 1화부터는 화수 오름차순
+ run('ui.epSort="no"');
+ assert.equal(run('JSON.stringify(epSorted(W()).map(e=>e.id))'),'["b","a","c","d"]');
+ assert.match(run('storyView(W())'),/aria-pressed="true"[^>]*>1화부터/);
+ // 읽기 화면의 이전·다음 화는 정렬과 무관하게 1화→2화→10화 순서
+ run('ui.epSort="desc";ui.view={t:"ep",id:"a"}');
  const html=run('storyView(W())');
  assert.match(html,/epGo\('b'\)/);
  assert.match(html,/epGo\('c'\)/);

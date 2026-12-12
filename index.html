@@ -243,7 +243,7 @@ const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
 const CL=[['아렌 브루인스','AREN BRUINS','🐻','#14243E','#C9A34E'],['오션 샤크스','OCEAN SHARKS','🦈','#0077B6','#7ad'],['아틀라스 라이온즈','ATLAS LIONS','🦁','#E0A100','#fc6'],['타이탄 타이거즈','TITAN TIGERS','🐯','#E8590C','#fa8'],['로얄 울브스','ROYAL WOLVES','🐺','#5B3FA0','#a9d'],['메트로 드래곤즈','METRO DRAGONS','🐉','#C92A2A','#f99']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
-let S,ui={tab:'ig',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'no',epDraft:null,epPicker:false,epQ:'',epPreview:false};
+let S,ui={tab:'ig',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
 let mem=null;
 const IMG=Object.create(null);
@@ -1687,13 +1687,18 @@ function epBacklinks(w,p){
 }
 function epSorted(w){
  const list=epList(w).slice();
- if(ui.epSort==='new')return list.sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+ // 최신화순: 화수 번호 내림차순, 같은 번호는 늦게 만든 화가 위로. 번호 없는 화는 화수 비교에서 빼고 맨 아래에 둔다.
+ if(ui.epSort==='desc')return list.sort((a,b)=>{
+  const na=epNum(a),nb=epNum(b),ka=na!==Number.MAX_SAFE_INTEGER,kb=nb!==Number.MAX_SAFE_INTEGER;
+  if(ka!==kb)return ka?-1:1;
+  return nb-na||(b.createdAt||0)-(a.createdAt||0);
+ });
  return list.sort((a,b)=>epNum(a)-epNum(b)||(a.createdAt||0)-(b.createdAt||0));
 }
 function storyView(w){
  if(ui.view?.t==='ep')return epView(w,epById(w,ui.view.id));
  const list=epSorted(w);
- const top=`<div class=top><span class=g>이야기</span><button class="l${ui.epSort==='no'?' on':''}" aria-pressed="${ui.epSort==='no'}" onclick="ui.epSort='no';render()">번호순</button><button class="l${ui.epSort==='new'?' on':''}" aria-pressed="${ui.epSort==='new'}" onclick="ui.epSort='new';render()">최신순</button></div>`;
+ const top=`<div class=top><span class=g>이야기</span><button class="l${ui.epSort==='desc'?' on':''}" aria-pressed="${ui.epSort==='desc'}" onclick="ui.epSort='desc';render()">최신화순</button><button class="l${ui.epSort==='no'?' on':''}" aria-pressed="${ui.epSort==='no'}" onclick="ui.epSort='no';render()">1화부터</button></div>`;
  return top+`<main class=ep>${list.length?list.map(e=>{
   const ex=epExcerpt(e.body),meta=[e.date,e.place].filter(Boolean).join(' · ');
   return `<button class=ep-item data-scroll-key="ep:${esc(e.id)}" onclick="ui.view={t:'ep',id:'${eventString(e.id)}'};render()"><span class=ep-no>${esc(epLabel(e))}</span><span class=ep-title>${esc(e.title||'제목 없음')}</span><span class=ep-meta>${esc(meta)}${meta?' · ':''}${e.updatedAt?ago(e.updatedAt,w):''}</span>${ex?`<span class=ep-ex>${esc(ex)}</span>`:''}</button>`
