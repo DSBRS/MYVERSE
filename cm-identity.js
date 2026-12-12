@@ -56,7 +56,7 @@ const cmIdentity=(()=>{
   for(const group of groups.values()){
    const old=people[personKey(group.id)],changes=[...group.ips].filter(ip=>ip!==old?.ip);
    if(changes.length>1)throw Error('같은 인물에게 서로 다른 가상 IP를 지정할 수 없습니다.');
-   if(old&&changes.length&&!editing)throw Error('선택한 인물의 고정 IP와 다릅니다. IP 변경은 수정 화면에서 할 수 있습니다.');
+   if(old&&changes.length&&!editing)throw Error('선택한 인물의 고정 IP와 다릅니다. 같은 인물이면 가상 IP 표기를 빼고 등록하세요.');
    group.ip=changes[0]||old?.ip||'';
   }
   // Reserve manually specified IPs first so automatic choices never steal them.
@@ -83,6 +83,21 @@ const cmIdentity=(()=>{
  }
  const clubOf=(w,name)=>name?(w.clubs||[]).find(c=>c.name===name)||null:null;
  const clubName=(w,record)=>get(w,record?.cmPerson)?.club||'';
+ // `[아렌] 오늘 경기` → that club, matching name/short/en ignoring spaces and case. Exact beats partial.
+ const squash=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+ const clubKeys=c=>[c.name,c.short,c.en].map(squash).filter(Boolean);
+ function titleClub(w,title){
+  const tag=String(title||'').match(/^\s*\[([^\]]+)\]/);
+  if(!tag)return null;
+  const key=squash(tag[1]),clubs=w.clubs||[];
+  if(!key)return null;
+  const exact=clubs.find(c=>clubKeys(c).includes(key));
+  if(exact)return exact;
+  if(key.length<2)return null;
+  let best=null,bestLen=0;
+  for(const c of clubs)for(const k of clubKeys(c))if(k.length>bestLen&&k.includes(key)){best=c;bestLen=k.length}
+  return best;
+ }
  function toneStyle(w,club){
   const color=tone(clubOf(w,club)?.color);
   return color?`--cm-light:${color.light};--cm-dark:${color.dark}`:'';
@@ -95,8 +110,9 @@ const cmIdentity=(()=>{
   return vars?`<b class=cm-name style="${vars}">${esc(nickname)}</b>`:`<b>${esc(nickname)}</b>`;
  }
  function name(w,nickname,record,post=null){
-  const address=ip(w,record),op=post&&record.cmPerson&&record.cmPerson===post.cmPerson;
-  return tag(w,nickname,record)+(address?` <span class=cm-ip>(${esc(address)})</span>`:'')+(op?' <span class=cm-op>작성자</span>':'');
+  // The virtual IP stays in w.cmPeople for compatibility but is never shown.
+  const op=post&&record.cmPerson&&record.cmPerson===post.cmPerson;
+  return tag(w,nickname,record)+(op?' <span class=cm-op>작성자</span>':'');
  }
  function paintNick(element,club){
   if(!element||!element.style||!element.classList)return;
@@ -113,16 +129,18 @@ const cmIdentity=(()=>{
   const list=rows(w).filter(p=>p.known||p.post||p.id.startsWith('legacy_p_')||p.id===current||p.id===post?.cmPerson);
   const ids=new Set(list.map(p=>p.id));
   const option=(id,label)=>`<option value="${esc(id)}" ${id===current?'selected':''}>${esc(label)}</option>`;
-  return '<option value="">새 인물 · 자동 구분</option>'+list.map(p=>option(p.id,(p.id===post?.cmPerson?'게시글 작성자 · ':'')+p.nick+' ('+p.ip+')')).join('')+
+  const label=p=>p.nick+(p.club?' · '+p.club:'');
+  return '<option value="">새 인물 · 자동 구분</option>'+list.map(p=>option(p.id,(p.id===post?.cmPerson?'게시글 작성자 · ':'')+label(p))).join('')+
    w.accounts.filter(a=>!ids.has('account:'+a.id)).map(a=>option('account:'+a.id,(a.nick||a.id)+' (@'+a.id+')')).join('');
  }
- function fields(w,prefix,current='',address='',post=null){
-  return `<div class="row cm-identity"><label>인물 선택<select id="${prefix}_person" aria-label="인물 선택" onchange="cmIdentity.select('${prefix}',this.value)">${options(w,current,post)}</select></label><label>가상 IP<input id="${prefix}_ip" aria-label="가상 IP" value="${esc(address)}" placeholder="자동 생성 · 예: 223.38" inputmode=decimal maxlength=7 ${(prefix==='cx'||prefix==='n')&&get(w,current)?'readonly':''}></label></div>`;
+ function fields(w,prefix,current='',post=null){
+  return `<div class="row cm-identity"><label>인물 선택<select id="${prefix}_person" aria-label="인물 선택" onchange="cmIdentity.select('${prefix}',this.value)">${options(w,current,post)}</select></label></div>`;
  }
+ // `_ip` inputs no longer exist in the UI; when an old page still has one, use it only if present.
+ function ipField(prefix){return typeof document!=='undefined'&&document.getElementById?document.getElementById(prefix+'_ip'):null}
  function select(prefix,id){
   const w=W(),person=get(w,id),account=id.startsWith('account:')?w.accounts.find(a=>'account:'+a.id===id):null;
-  const address=document.getElementById(prefix+'_ip');address.value=person?.ip||'';
-  if(prefix==='cx'||prefix==='n')address.readOnly=!!person;
+  const field=ipField(prefix);if(field)field.value=person?.ip||'';
   const nickname=document.getElementById(({cx:'cx_nick',n:'n_nick',e:'e_a'})[prefix]||prefix.replace(/^ec_/,'e_ca'));
   if(nickname&&(person||account))nickname.value=person?.nick||account.nick||account.id;
   const club=document.getElementById(prefix+'_club');
@@ -131,12 +149,6 @@ const cmIdentity=(()=>{
   if(nickname)paintNick(nickname,club?club.value:undefined);
  }
  function refreshComposers(){
-  for(const prefix of ['cx','n']){
-   const field=document.getElementById(prefix+'_ip'),selected=document.getElementById(prefix+'_person');
-   if(!field||!selected)continue;
-   const person=get(W(),selected.value);field.readOnly=!!person;
-   if(person)field.value=person.ip;
-  }
   // A restored draft can change the club select after the composer was drawn; repaint its nickname.
   if(document.querySelectorAll)for(const input of document.querySelectorAll('input[id$="_nick"]')){
    const club=input.closest('.row')?.querySelector('select[id$="_club"]');
@@ -180,5 +192,5 @@ const cmIdentity=(()=>{
  function editPlan(w,p,g){
   try{return plan(w,[spec('e',p,g('e_a').value.trim()||p.author,g),...p.comments.map((c,i)=>spec('ec_'+i,c,g('e_ca'+i)?.value.trim()||c.a,g))],true)}catch(e){alert(e.message);return null}
  }
- return {validIp,tone,toneStyle,clubOf,clubName,tag,paintNick,clubField,prepare,plan,commit,get,ip,name,fields,select,refreshComposers,spec,read,parseMetadata,importPlan,importCommit,editPlan};
+ return {validIp,tone,toneStyle,clubOf,clubName,titleClub,tag,paintNick,clubField,prepare,plan,commit,get,ip,name,fields,select,refreshComposers,spec,read,parseMetadata,importPlan,importCommit,editPlan};
 })();

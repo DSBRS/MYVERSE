@@ -73,9 +73,10 @@ test('기존 게시자·댓글 인물 연결과 IP 수정: 날짜·계층·이�
  assert.equal(f.run('W().posts[0].comments[1].re'),0);assert.equal(f.run('W().posts[0].time'),12345);assert.equal(f.run('W().posts[0].comments[1].time'),14000);
  assert.equal(f.run('W().posts[0].imgs[0].img'),'photo');assert.equal(f.run('W().posts[0].up'),8);assert.equal(f.run('W().posts[0].seq'),7);
 });
-test('인물 선택 시 닉네임과 IP 자동 입력, 세계관별 등록부 독립',()=>{
+test('인물 선택 시 닉네임을 채우고 IP 입력칸은 만들지 않는다',()=>{
  const f=fixture();f.run('const r={};cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:r,nick:"아렌팬",person:"account:alice",ip:"223.38"}]))');
- f.field('cx_ip','');f.field('cx_nick','');f.run('cmIdentity.select("cx","account:alice")');assert.equal(f.elements.cx_ip.value,'223.38');assert.equal(f.elements.cx_nick.value,'아렌팬');
+ f.field('cx_nick','');f.run('cmIdentity.select("cx","account:alice")');assert.equal(f.elements.cx_nick.value,'아렌팬');
+ assert.equal(f.elements.cx_ip,undefined);assert.equal(f.run('cmIdentity.get(W(),"account:alice").ip'),'223.38');
  f.run('const b=mkWorld("B");S.worlds.push(b);S.cur=b.id;');assert.equal(f.run('cmIdentity.get(W(),"account:alice")'),undefined);
 });
 test('IP와 인물은 실제 동기화·백업 형식에 그대로 보존',async()=>{
@@ -88,12 +89,13 @@ test('기존 가상 시점은 무시, 모든 SNS의 과거·미래 글 표시 �
  f.run('ui.np={pl:"cm"};');const defaultTime=f.run('npHtml(W())');assert.ok(!defaultTime.includes('1900-01-01T00:00'));
 });
 
-test('기존 인물 IP를 바꾼 후 댓글 입력창에 이전 IP가 남지 않음',()=>{
+test('가상 IP 입력칸이 없어도 댓글창 갱신이 오류 없이 동작하고 IP는 내부에 남음',()=>{
  const f=fixture();f.run('const record={};cmIdentity.commit(W(),cmIdentity.plan(W(),[{record,nick:"아렌팬",person:"account:alice",ip:"223.38"}]))');
- f.field('cx_person','account:alice');f.field('cx_ip','223.38');
+ f.field('cx_person','account:alice');
+ assert.equal(f.run('cmIdentity.refreshComposers(),true'),true);
+ assert.equal(f.elements.cx_ip,undefined);assert.equal(f.run('cmIdentity.get(W(),"account:alice").ip'),'223.38');
  f.run('cmIdentity.commit(W(),cmIdentity.plan(W(),[{record,nick:"아렌팬",person:"account:alice",ip:"118.235"}],true));cmIdentity.refreshComposers()');
- assert.equal(f.elements.cx_ip.value,'118.235');assert.equal(f.elements.cx_ip.readOnly,true);
- f.elements.cx_person.value='';f.elements.cx_ip.value='1.2';f.run('cmIdentity.refreshComposers()');assert.equal(f.elements.cx_ip.readOnly,false);assert.equal(f.elements.cx_ip.value,'1.2');
+ assert.equal(f.run('cmIdentity.get(W(),"account:alice").ip'),'118.235');
 });
 
 test('미래 글에 지금 댓글을 달아도 댓글 날짜는 게시일보다 이르지 않음',()=>{
@@ -202,4 +204,96 @@ test('구단 정보가 없는 기존 동기화 데이터도 그대로 읽고 쓴
  const {encode,decode,fragments,join}=await import('./codec.mjs');const f=fixture();legacy(f);f.run('cmIdentity.prepare(W())');
  const state=JSON.parse(f.run('JSON.stringify(S)'));
  assert.deepEqual(decode(join(fragments(encode(state,new Map())))).state,state);
+});
+
+/* ---------- 가상 IP 화면 비노출 ---------- */
+test('글·상세·댓글·대댓글 어디에도 가상 IP를 표시하지 않음',()=>{
+ const f=fixture();
+ f.ctx.blocks=[block('fan-a','223.38','**아렌팬** [인물: fan-a] 작성자 댓글\nㄴ **아렌팬** [인물: fan-b] [IP: 118.235] 다른 사람')];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('cmIdentity.ip(W(),W().posts[0])'),'223.38');
+ assert.equal(f.run('cmIdentity.ip(W(),W().posts[0].comments[1])'),'118.235');
+ const htmls=[f.run('cmIdentity.name(W(),W().posts[0].author,W().posts[0],W().posts[0])'),f.run('cmc(W().posts[0],W())'),f.run('cmView(W())')];
+ f.run('ui.view={id:W().posts[0].id}');htmls.push(f.run('cmView(W())'));
+ for(const html of htmls){assert.doesNotMatch(html,/cm-ip/);assert.doesNotMatch(html,/\(\d{1,3}\.\d{1,3}\)|223\.38|118\.235/)}
+ assert.match(htmls[1],/cm-op>작성자/);
+});
+test('인물 선택 목록에 닉네임과 응원 구단만 보여주고 IP 입력칸은 없음',()=>{
+ const f=fixture();
+ f.run('const r={id:"r1",platform:"cm"};cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:r,nick:"바다소년",club:"오션 샤크스",known:true,ip:"223.38"}]))');
+ const html=f.run('cmIdentity.fields(W(),"n")');
+ assert.match(html,/바다소년 · 오션 샤크스/);
+ assert.match(html,/id="?n_person"?/);
+ assert.doesNotMatch(html,/가상 IP|_ip|223\.38/);
+});
+test('수정 화면도 IP 입력칸 없이 인물·구단만 고르고 안내 문구를 띄우지 않음',()=>{
+ const f=fixture();legacy(f);f.run('cmIdentity.prepare(W())');f.run('ui.ed="old"');
+ const html=f.run('edHtml(W())');
+ assert.match(html,/id="?e_person"?/);
+ assert.match(html,/id="?ec_0_person"?/);
+ assert.doesNotMatch(html,/가상 IP|_ip|cm-ip|IP를 바꾸면/);
+});
+
+/* ---------- 제목 [팀명] 게시판 분류 ---------- */
+test('제목 말머리 [팀명]으로 구단을 찾고 정확일치를 부분일치보다 먼저 쓴다',()=>{
+ const f=fixture();
+ const find=t=>f.run(`(cmIdentity.titleClub(W(),${JSON.stringify(t)})||{}).name||null`);
+ assert.equal(find('[아렌] 오늘 경기'),'아렌 브루인스');
+ assert.equal(find('[아렌 브루인스] 오늘 경기'),'아렌 브루인스');
+ assert.equal(find('[AREN] 오늘 경기'),'아렌 브루인스');
+ assert.equal(find('[ aren   bruins ] 개막전'),'아렌 브루인스');
+ assert.equal(find('[아렌브루] 경기'),'아렌 브루인스');
+ assert.equal(find('[오션] 경기'),'오션 샤크스');
+ assert.equal(find('[아틀라스 라이온즈] 경기'),'아틀라스 라이온즈');
+ assert.equal(find('[타이탄]'),'타이탄 타이거즈');
+ assert.equal(find('[없는팀] 경기'),null);
+ assert.equal(find('아렌 경기'),null);
+ assert.equal(find('[a] 경기'),null);
+ assert.equal(find(''),null);
+});
+test('일괄 업로드 제목의 [팀명]이 그 팀 게시판으로 분류',()=>{
+ const f=fixture();
+ f.ctx.blocks=['@: **KBO 공식 팬 커뮤니티**\n**작성일** 2023-05-15 14:30\n[아틀라스] 오늘 경기\n작성자 | **중립팬**\n본문'];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('W().posts[0].title'),'[아틀라스] 오늘 경기');
+ assert.equal(f.run('W().posts[0].club'),'아틀라스 라이온즈');
+ f.run('ui.cf="아틀라스 라이온즈"');assert.match(f.run('cmView(W())'),/\[아틀라스\] 오늘 경기/);
+ f.run('ui.cf="오션 샤크스"');assert.doesNotMatch(f.run('cmView(W())'),/\[아틀라스\]/);
+});
+test('제목에 [팀명]이 없으면 기존처럼 작성자·고른 구단을 따른다',()=>{
+ const f=fixture();
+ f.ctx.blocks=['@: **KBO 공식 팬 커뮤니티**\n**작성일** 2023-05-15 14:30\n말머리 없는 글\n작성자 | **아렌팬**\n본문'];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('W().posts[0].title'),'말머리 없는 글');
+ assert.equal(f.run('W().posts[0].club'),'아렌 브루인스');
+ for(const [id,value] of Object.entries({n_pl:'cm',n_nick:'바다소년',n_title:'말머리 없는 직접 글',n_body:'본문',n_club:'메트로 드래곤즈',n_tm:'2023-05-16T10:00',n_person:'',n_ip:''}))f.field(id,value);
+ f.run('ui.np={};npSave()');
+ assert.equal(f.run('W().posts[1].title'),'말머리 없는 직접 글');
+ assert.equal(f.run('W().posts[1].club'),'메트로 드래곤즈');
+});
+test('직접 작성 제목의 [팀명]이 작성자 구단보다 우선',()=>{
+ const f=fixture();
+ for(const [id,value] of Object.entries({n_pl:'cm',n_nick:'바다소년',n_title:'[오션 샤크스] 직접 작성',n_body:'본문',n_club:'아렌 브루인스',n_tm:'2023-05-15T14:30',n_person:'',n_ip:''}))f.field(id,value);
+ f.run('ui.np={};npSave()');
+ assert.equal(f.run('W().posts[0].title'),'[오션 샤크스] 직접 작성');
+ assert.equal(f.run('W().posts[0].club'),'오션 샤크스');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),'아렌 브루인스');
+ f.run('ui.cf="오션 샤크스"');assert.match(f.run('cmView(W())'),/\[오션 샤크스\] 직접 작성/);
+});
+test('수정에서 제목의 [팀명]을 바꾸면 게시판 분류가 바뀌고 말머리는 남는다',()=>{
+ const f=fixture();legacy(f);f.run('cmIdentity.prepare(W())');const p=f.run('JSON.stringify(W().posts[0])'),post=JSON.parse(p);
+ for(const [id,value] of Object.entries({e_tm:f.run('msDateField(W().posts[0].time)'),e_a:'아렌팬',e_b:'본문',e_t:'[타이탄] 기존글',e_l:'8',e_v:'9',e_person:post.cmPerson,e_ca0:'아렌팬',e_ct0:'댓글',ec_0_person:post.comments[0].cmPerson,e_ca1:'아렌팬',e_ct1:'답글',ec_1_person:post.comments[1].cmPerson}))f.field(id,value);
+ f.run('ui.ed="old";saveEd()');
+ assert.equal(f.run('W().posts[0].title'),'[타이탄] 기존글');
+ assert.equal(f.run('W().posts[0].club'),'타이탄 타이거즈');
+ f.run('ui.cf="타이탄 타이거즈"');assert.match(f.run('cmView(W())'),/\[타이탄\] 기존글/);
+ assert.equal(f.run('W().posts[0].comments[1].re'),0);assert.equal(f.run('W().posts[0].time'),12345);
+});
+test('제목 [팀명] 분류는 가상 IP를 화면에 되살리지 않고 내부 IP를 보존',()=>{
+ const f=fixture();
+ f.ctx.blocks=[block('fan-a','223.38','**아렌팬** [인물: fan-a] 댓글')];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('W().posts[0].club'),'아렌 브루인스');
+ assert.equal(f.run('cmIdentity.ip(W(),W().posts[0])'),'223.38');
+ assert.doesNotMatch(f.run('cmView(W())'),/223\.38|cm-ip/);
 });
