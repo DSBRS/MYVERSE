@@ -90,6 +90,7 @@ test('수정 화면: 현재 인용이 기본 선택되고 다른 X 글로 바꾸
  const html=f.run('edHtml(W())');
  assert.match(html,/id=e_q/);
  assert.match(html,/인용 트윗/);
+ assert.doesNotMatch(html,new RegExp(`<option value="${q.id}"`));
  assert.match(html,new RegExp(`<option value="${other.id}"`));
  assert.match(html,new RegExp(`<option value="${q.quoteId}" selected>`));
  const tm=f.run('msDateField(FP(ui.ed).time)');
@@ -148,6 +149,23 @@ test('새 X 게시물 작성 화면에서 인용을 고르지 않으면 인용 �
  assert.equal(made.quoteId,undefined);
  assert.equal(made.quote,undefined);
  assert.doesNotMatch(f.run('W().uploads[0].code'),/인용 \|/);
+});
+test('인용 선택기 검색은 고른 항목을 유지한 채 목록만 좁힘',()=>{
+ const f=fixture();
+ f.reg([tweet('fan_a','2026-12-01 10:00','원본 글'),tweet('fan_c','2026-12-01 11:00','다른 글'),tweet('fan_d','2026-12-01 11:30','세 번째 글'),tweet('fan_b','2026-12-01 12:00','인용','@fan_a | 원본')]);
+ const q=f.post('fan_b'),other=f.post('fan_c');
+ f.run(`ui.ed=${JSON.stringify(q.id)}`);
+ f.run('edHtml(W())');
+ f.elements.e_q={value:q.quoteId,innerHTML:''};
+ f.elements.e_qp={textContent:''};
+ f.run(`qFilter('e','다른')`);
+ const html=f.elements.e_q.innerHTML;
+ assert.match(html,new RegExp(`<option value="${other.id}"`));
+ assert.doesNotMatch(html,/세 번째 글/);
+ assert.equal(f.elements.e_q.value,q.quoteId);
+ assert.match(html,new RegExp(`<option value="${q.quoteId}" selected>`));
+ f.elements.e_q.value=other.id;f.run(`qShow('e')`);
+ assert.match(f.elements.e_qp.textContent,/다른 글/);
 });
 test('인용 줄 파싱: 아이디만, 아이디와 키워드 모두 지원',()=>{
  const f=fixture();
