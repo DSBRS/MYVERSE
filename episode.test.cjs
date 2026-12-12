@@ -583,3 +583,15 @@ test('저장: 본문의 오른쪽 지시가 에피소드에 저장되고 편집 
  run(`ui.epDraft.body='EP.02 | 새 화\\n@: 비가 내렸다.';epCommit()`);
  assert.equal(run('epById(W(),"'+ep.id+'").rightSpeaker'),'윤하연');
 });
+test('저장값이 없어도 본문의 오른쪽 지시를 따라 보여 준다',()=>{
+ const {run}=fixture();
+ run(`W().episodes=[{id:'e2',no:'05',title:'없음',body:'EP.05 | 제목\\n오른쪽: 없음\\n@윤하연: 안녕\\n@강현우: 네.'}];ui.view={t:'ep',id:'e2'}`);
+ const none=run('epView(W(),epById(W(),"e2"))');
+ assert.doesNotMatch(none,/ep-chat-right/);
+ assert.match(none,/ep-chip ep-chip-off on"/);
+ run(`W().episodes=[{id:'e3',no:'06',title:'지시',body:'EP.06 | 제목\\n오른쪽: 강현우\\n@윤하연: 안녕\\n@강현우: 네.'}];ui.view={t:'ep',id:'e3'}`);
+ assert.match(run('epView(W(),epById(W(),"e3"))'),/aria-pressed="true" onclick="epSetRight\('강현우'\)"/);
+ // 화면에서 고른 값이 있으면 그 값이 우선한다.
+ run(`epSetRight('')`);
+ assert.doesNotMatch(run('epView(W(),epById(W(),"e3"))'),/ep-chat-right/);
+});
