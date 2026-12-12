@@ -263,6 +263,46 @@ html.mv-keyboard nav,html.mv-keyboard .mv-dock,html.mv-keyboard .fab{visibility:
 main.ep~button.fab:not(.f2){display:none}
 main.ep-reading~button.fab{display:none}
 @media(max-width:420px){nav button{font-size:10px;gap:1px;padding:6px 0 5px}nav button svg{width:22px;height:22px}.ep-body{font-size:16.5px}.ep-read{padding:0 16px 32px}.ep-chat-bubble{font-size:15.5px}.ep-chat-main{max-width:80%}}
+/* ---------- 인스타 DM ---------- */
+.top .dm-me{flex:0 1 150px;min-width:0;max-width:44%;padding:3px 6px;font-size:16px}
+.dm-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:10px 16px;min-width:0}
+.dm-item:active{opacity:.7}
+.dm-item-body{flex:1;min-width:0;display:block}
+.dm-item-top{display:block;font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-item-sub{display:block;color:var(--mut);font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-item-time{flex:none;align-self:flex-start;padding-top:3px;color:var(--mut);font-size:11px}
+.dm-empty{padding:44px 24px;text-align:center;color:var(--mut);font-size:14px;line-height:1.8}
+.dm-new-pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--ln);border-radius:0;padding:8px 0;min-width:0}
+.dm-new-pick:first-of-type{border-top:0}
+.dm-new-pick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-who{display:inline-flex;align-items:center;gap:8px;min-width:0;cursor:pointer}
+.dm-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-chat{display:flex;flex-direction:column;padding:8px 16px 12px;min-height:calc(100dvh - 160px)}
+.dm-day{align-self:center;color:var(--mut);font-size:11px;margin:16px 0 8px}
+.dm-row{display:flex;align-items:flex-end;gap:8px;margin-top:3px;max-width:100%}
+.dm-row.first{margin-top:10px}
+.dm-row.mine{flex-direction:row-reverse}
+.dm-sp{width:28px;flex:none;display:inline-flex;align-items:flex-end}
+.dm-b{max-width:76%;padding:8px 13px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:#EFEFEF;color:#111}
+.dm-row.mine .dm-b{background:#0095F6;color:#fff}
+.dm-row.first:not(.mine) .dm-b{border-bottom-left-radius:5px}
+.dm-row.first.mine .dm-b{border-bottom-right-radius:5px}
+.dm-time{flex:none;font-size:10px;color:var(--mut);padding-bottom:3px}
+.dm-x{flex:none;border:0;background:none;color:var(--mut);font-size:13px;padding:4px;min-width:26px;min-height:28px}
+.dm-end{height:1px}
+.dm-form{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--ln)}
+body:has(#app.dm-thread){padding-bottom:0}
+.dm-as{flex:none;font-size:12px;line-height:1.2;padding:6px 9px;border-radius:16px;max-width:126px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--ln);background:var(--sub);color:var(--fg)}
+.dm-as.other{border-color:#0095F6;color:#0095F6;font-weight:700;background:none}
+.dm-input{flex:1;min-width:0;border-radius:20px;padding:9px 14px}
+.dm-send{flex:none;border-radius:20px;padding:9px 14px;font-weight:700;min-height:40px}
+#app.dm-on .fab{display:none}
+#app.dm-thread nav{display:none}
+#app.dm-thread .mv-dock{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dm-b{background:#262626;color:#f1f1f1}:root:not([data-theme=light]) .dm-row.mine .dm-b{background:#0095F6;color:#fff}}
+:root[data-theme=dark] .dm-b{background:#262626;color:#f1f1f1}
+:root[data-theme=dark] .dm-row.mine .dm-b{background:#0095F6;color:#fff}
+@media(max-width:420px){.dm-b{max-width:78%}.dm-chat{padding:6px 12px 10px}.top .dm-me{max-width:40%}}
 </style></head><body><div id="app"></div>
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,7 +311,7 @@ const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
 const CL=[['아렌 브루인스','AREN BRUINS','🐻','#14243E','#C9A34E'],['오션 샤크스','OCEAN SHARKS','🦈','#0077B6','#7ad'],['아틀라스 라이온즈','ATLAS LIONS','🦁','#E0A100','#fc6'],['타이탄 타이거즈','TITAN TIGERS','🐯','#E8590C','#fa8'],['로얄 울브스','ROYAL WOLVES','🐺','#5B3FA0','#a9d'],['메트로 드래곤즈','METRO DRAGONS','🐉','#C92A2A','#f99']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
-let S,ui={tab:'ig',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat'};
+let S,ui={tab:'ig',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmMe:null,dmNew:0,dmDel:0,dmFrom:'',dmMsg:''};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
 let mem=null;
 const IMG=Object.create(null);
@@ -336,6 +376,30 @@ function parseStory(b){
  const rightSpeaker=split.head.right!==undefined?split.head.right:stripped.right;
  return {raw:b,platform:'story',no:no||'01',title:title||'제목 없음',date:date||'',place:place||'',body,rightSpeaker,comments:[],imgs:[],likes:0,views:0,rt:0,up:0,lk:[]};
 }
+const DM_HEAD=/^(?:instagram\s+dm|인스타그램\s*dm|인스타\s*dm|dm)\s*\|/i;
+// `@: Instagram DM | @계정1, @계정2` + 본문의 `@아이디: 내용` 줄을 대화·메시지로 읽는다.
+function parseDM(p,head,rest){
+ const names=head.replace(/^[^|]*\|/,'').replace(/\*\*/g,'').trim(),members=[];
+ for(const raw of names.split(/[,，、/]|\s+/)){
+  const id=raw.replace(/^@+/,'').replace(/\s+/g,'').trim();
+  if(id&&!members.includes(id))members.push(id);
+ }
+ if(members.length!==2)return{bad:'DM 헤더에 두 계정을 적어 주세요. 예: @: Instagram DM | @계정1, @계정2',raw:p.raw};
+ const msgs=[];
+ for(const line of rest){
+  const m=line.match(/^\s*@([^\s:：]+)\s*[:：]\s*(.*)$/);
+  if(m){
+   const from=members.find(x=>x.toLowerCase()===m[1].toLowerCase());
+   if(!from)return{bad:'DM 참가자가 아닌 계정입니다: @'+m[1],raw:p.raw};
+   msgs.push({from,text:m[2]});
+  }else if(line.trim()){
+   if(!msgs.length)return{bad:'DM 본문은 @아이디: 내용 형식으로 적어 주세요.',raw:p.raw};
+   msgs[msgs.length-1].text+='\n'+line.trim();
+  }
+ }
+ if(!msgs.length)return{bad:'DM 내용이 없습니다.',raw:p.raw};
+ return Object.assign(p,{platform:'dm',members,msgs,author:members[0],body:msgs.map(m=>'@'+m.from+': '+m.text).join('\n'),comments:[],imgs:[],likes:0,views:0,rt:0,up:0,lk:[]});
+}
 function parse(b){
  const story=parseStory(b);
  if(story)return story;
@@ -356,6 +420,7 @@ function parse(b){
   rest[i]=null;
  }
  rest=rest.filter(l=>l!==null);
+ if(DM_HEAD.test(head))return parseDM(p,head,rest);
  if(/^youtube/i.test(head))return parseYT(p,head,rest);if(m){p.platform=/story/i.test(m[1])?'igs':/insta/i.test(m[1])?'ig':'x';p.author=m[2].replace(/^@/,'')}
  else if(/커뮤니티|게시판/.test(head))p.platform='cm';else return{bad:'플랫폼 인식 실패: '+head,raw:b};
  const ci=rest.findIndex(l=>/^\s*\*\*(댓글|답글)\*\*\s*$/.test(l)),main=ci<0?rest:rest.slice(0,ci),cl=ci<0?[]:rest.slice(ci+1),body=[];
@@ -948,6 +1013,7 @@ const isBlockHead=chunk=>{
  if(!head)return false;
  if(/^(?:instagram\s+story|instagram|twitter|x)\s*\|/i.test(head))return true;
  if(/^(?:m\s*sports|m스포츠)(?:\s*\||\s|$)/i.test(head))return true;
+ if(/^(?:instagram\s+dm|인스타그램\s*dm|인스타\s*dm|dm)\s*\|/i.test(head))return true;
  if(/^youtube(?:\s+community)?\s*\|/i.test(head))return true;
  if(head.length<=40&&/커뮤니티|게시판/.test(head))return true;
  return STORY_HEAD.test(head);
@@ -1005,7 +1071,9 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
  const up={id:uid(),time:Date.now(),label,ids:[],skip:0,code:(blocks||[]).join('\n\n---\n\n')};let i=0;const fresh=[];
  for(const b of blocks){const p=parse(b);if(p.bad)continue;const h=hash(b);if(w.hashes.includes(h)||(p.platform==='ms'&&p.msKey&&msByKey(w,p.msKey))){up.skip++;continue}
   let identityPlan;if(p.platform==='cm'){try{identityPlan=cmIdentity.importPlan(w,p,cmAuthor)}catch(e){(up.errors ||= []).push(e.message);continue}}
-  w.hashes.push(h);p.id=uid();p.upl=up.id;p.h=h;p.seq=(w.seq=(w.seq||0)+1);p.time=p.postTime??(base+i*180000);i++;delete p.postTime;
+  w.hashes.push(h);
+  if(p.platform==='dm'){const g=dmImport(w,p,base+i*180000);up.ids.push(g.thread.id);(up.dms||(up.dms=[])).push({t:g.thread.id,ids:g.ids,created:g.created});i++;continue}
+  p.id=uid();p.upl=up.id;p.h=h;p.seq=(w.seq=(w.seq||0)+1);p.time=p.postTime??(base+i*180000);i++;delete p.postTime;
   if(p.platform==='story'){const storyEp={id:p.id,no:p.no,title:p.title,date:p.date,place:p.place,body:p.body,createdAt:p.time,updatedAt:p.time,upl:up.id,h};if(p.rightSpeaker!==undefined)storyEp.rightSpeaker=p.rightSpeaker;epList(w).push(storyEp);up.ids.push(p.id);fresh.push(p);continue}
   if(p.platform==='ms')msRegister(w,p);else if(p.platform=='yt'||p.platform=='ytc'){p.ch=getCh(w,p.chn).id;p.comments.forEach(c=>{const ch=findCh(w,c.a);if(ch&&ch.id==p.ch)c.op=1;else ensure(w,c.a)})}else if(p.platform!='cm'){ensure(w,p.author);if(p.quote)ensure(w,p.quote);p.comments.forEach(c=>ensure(w,c.a))}else {
    cmIdentity.importCommit(w,p,identityPlan);
@@ -1121,7 +1189,7 @@ const ago=(t,w)=>{const d=(postNow(w)-t)/6e4;return d<0?new Date(t).toLocaleDate
 const acc=(w,id)=>w.accounts.find(a=>a.id==id)||{id,nick:id,emoji:'🙂',type:'팬'};
 const P={news:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h4m3 0h3M7 16h4m3 0h3"/>',heart:'<path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.5 1.1 5.5 3 2-1.9 3.5-3 5.5-3C21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/>',chat:'<path d="M21 12a8 8 0 0 1-11.7 7L3 21l2-5.5A8 8 0 1 1 21 12z"/>',rt:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',bar:'<path d="M5 21V10M12 21V3M19 21v-8"/>',up:'<path d="M7 11v10H3V11zM7 11l4-8c2 0 3 1.5 2.5 3.5L13 10h6a2 2 0 0 1 2 2.4l-1.3 7A2 2 0 0 1 17.7 21H7"/>',cam:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',x:'<path d="M4 4l16 16M20 4L4 20"/>',board:'<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',close:'<path d="M5 5l14 14M19 5L5 19"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',share:'<path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',reply:'<path d="M5 4v7a3 3 0 0 0 3 3h11M15 9.5l4.500 4.500-4.500 4.500"/>'};
 P.pen='<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
-P.plus='<path d="M12 5v14M5 12h14"/>';P.chev='<path d="M9 6l6 6-6 6"/>';P.play='<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>';P.pin='<path d="M12 17v5M8 3h8l-1 7 3 3H6l3-3z"/>';
+P.plus='<path d="M12 5v14M5 12h14"/>';P.dm='<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>';P.chev='<path d="M9 6l6 6-6 6"/>';P.play='<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>';P.pin='<path d="M12 17v5M8 3h8l-1 7 3 3H6l3-3z"/>';
 P.book='<path d="M4 19.5V5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 0 4 23.5"/><path d="M8 7.5h8M8 11.5h5"/>';
 const I=(k,s=22,f)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;flex:none">${P[k]}</svg>`;
 const hi=(w,p,s)=>lkd(w,p)?`<span style="color:#ed4956">${I('heart',s,1)}</span>`:I('heart',s);
@@ -1138,9 +1206,14 @@ function cmts(p,w,mode){return p.comments.map((c,i)=>{const par=c.re>=0?p.commen
  return `<div class="cc${par?' re':''}">${nm} ${pre}<span class=pw>${fmt(c.t)}</span></div>`}).join('')}
 /* ---------- views ---------- */
 function igView(w){
- if(ui.view)return ui.view.t=='prof'?prof(w,ui.view.id):ui.view.t=='igpost'?igPostView(w,FP(ui.view.id)):'';
+ if(ui.view){
+  if(ui.view.t=='prof')return prof(w,ui.view.id);
+  if(ui.view.t=='igpost')return igPostView(w,FP(ui.view.id));
+  if(ui.view.t=='dm')return dmView(w);
+  return '';
+ }
  const ps=vis(w,'ig'),ss=vis(w,'igs'),by={};ss.forEach(s=>(by[s.author]=by[s.author]||[]).push(s));
- let h=`<div class=top><span class=g>Instagram</span></div><div class=stories>`+Object.keys(by).map(k=>{const a=acc(w,k);return `<div class=st onclick="ui.story={a:'${eventString(k)}',i:0};render()"><span class=ring>${av(a,54)}</span><div>${esc(a.id.slice(0,10))}</div></div>`}).join('')+`</div>`;
+ let h=`<div class=top><span class=g>Instagram</span><button class=l aria-label="다이렉트 메시지" onclick="dmListOpen()">${I('dm',22)}</button></div><div class=stories>`+Object.keys(by).map(k=>{const a=acc(w,k);return `<div class=st onclick="ui.story={a:'${eventString(k)}',i:0};render()"><span class=ring>${av(a,54)}</span><div>${esc(a.id.slice(0,10))}</div></div>`}).join('')+`</div>`;
  h+=ps.map(p=>{const a=acc(w,p.author),open=ui.view&&0;return `<div data-scroll-key="post:${esc(p.id)}" style="border-bottom:1px solid var(--ln);padding-bottom:8px"><div class=row style="padding:8px 16px" onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,32)}<b>${esc(a.id)}</b>${vf(a)}</div>
  ${igm(w,p)}
  <div class=row style="padding:6px 12px;gap:12px"><button class=l onclick="tgl('${eventString(p.id)}')">${hi(w,p,24)}</button><button class=l onclick="ui.sc=ui.sc=='${eventString(p.id)}'?0:'${eventString(p.id)}';render()">${I('chat',24)}</button></div>
@@ -1163,6 +1236,119 @@ function igPostView(w,p){
 }
 function prof(w,id){const a=acc(w,id),ps=w.posts.filter(p=>p.platform!=='ms'&&p.author==id).sort(postNewest);
  return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(a.id)}</span></div><div class=sec><div class=row>${av(a,72)}<div style="flex:1;display:flex;justify-content:space-around;text-align:center"><div><b>${ps.length}</b><div class=mut>게시물</div></div><div><b>${n(a.followers)}</b><div class=mut>팔로워</div></div><div><b>${n(a.following)}</b><div class=mut>팔로잉</div></div></div></div><div style="margin-top:8px"><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>${esc(a.type||'')}</span><div class=pw>${esc(a.bio||'')}</div>${acb(a)}</div></div>${gridT(ps)}`}
+/* ---------- Instagram DM ---------- */
+// 대화방은 세계관마다 `w.dms`에 따로 저장된다: {id, members:[id1,id2], msgs:[{id,from,text,time}]}
+const DM=w=>w.dms||[];            // 읽기 전용: 예전 세계관에는 dms가 없다
+const dmBox=w=>w.dms||(w.dms=[]); // 대화방을 처음 만들 때만 배열을 만든다
+const dmLast=t=>t.msgs.length?t.msgs[t.msgs.length-1]:null;
+const dmPartner=(t,me)=>t.members.find(m=>m!=me)||t.members[0]||'';
+const dmFind=(w,a,b)=>DM(w).find(t=>t.members.includes(a)&&t.members.includes(b));
+const dmStamp=t=>{const m=dmLast(t);return m?m.time||0:0};
+const dmPreview=t=>String(t||'').replace(/\s+/g,' ').trim();
+const dmPad2=x=>String(x).padStart(2,'0');
+function dmAccounts(w){const ids=[];for(const a of w.accounts||[])if(a&&a.id&&!ids.includes(a.id))ids.push(a.id);return ids}
+// 내 계정: 직접 고른 ui.dmMe → 마지막으로 쓴 인스타 계정 → 첫 계정
+function dmMeId(w){
+ const known=dmAccounts(w),members=new Set(DM(w).flatMap(t=>t.members));
+ const ok=id=>!!id&&(known.includes(id)||members.has(id));
+ if(ok(ui.dmMe))return ui.dmMe;
+ const last=w.last&&w.last.ig;
+ if(ok(last))return last;
+ return known[0]||'';
+}
+function dmDayKey(t){const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
+function dmDayLabel(t){const d=new Date(t),days=['일','월','화','수','목','금','토'];return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${days[d.getDay()]}요일`}
+function dmClock(t){const d=new Date(t);let h=d.getHours();const ap=h<12?'오전':'오후';h=h%12||12;return `${ap} ${h}:${dmPad2(d.getMinutes())}`}
+function dmShortDate(t){const d=new Date(t),now=new Date();return d.getFullYear()==now.getFullYear()?`${d.getMonth()+1}월 ${d.getDate()}일`:`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`}
+const dmWhen=t=>dmDayKey(t)===dmDayKey(Date.now())?dmClock(t):dmShortDate(t);
+function dmGoEnd(){setTimeout(()=>{const el=typeof document!=='undefined'&&document.querySelector?document.querySelector('.dm-end'):null;if(el&&el.scrollIntoView)el.scrollIntoView({block:'end'})},60)}
+function dmListOpen(){ui.view={t:'dm'};ui.dmNew=0;ui.dmDel=0;ui.dmFrom='';ui.arm='';render()}
+function dmOpen(id){ui.view={t:'dm',id};ui.dmNew=0;ui.dmDel=0;ui.dmFrom='';ui.arm='';render();dmGoEnd()}
+function dmFlip(){ui.dmFrom=ui.dmFrom==='other'?'':'other';render()}
+function dmSend(tid){
+ const w=W(),t=DM(w).find(x=>x.id==tid);if(!t)return;
+ const el=document.getElementById('dm_t');if(!el)return;
+ const text=String(el.value||'').replace(/\s+$/,'');
+ if(!text.trim())return;
+ const me=dmMeId(w),other=dmPartner(t,me);
+ t.msgs.push({id:uid(),from:ui.dmFrom==='other'?other:me,text,time:postNow(w)});
+ el.value='';save();render();dmGoEnd();
+}
+function dmDel(tid,mid){
+ const w=W(),t=DM(w).find(x=>x.id==tid);if(!t)return;
+ if(ui.arm!='x'+mid){ui.arm='x'+mid;render();return}
+ t.msgs=t.msgs.filter(m=>m.id!=mid);ui.arm='';save();render();
+}
+function dmDrop(tid){
+ const w=W(),i=dmBox(w).findIndex(x=>x.id==tid);if(i<0)return;
+ if(ui.arm!='dm'+tid){ui.arm='dm'+tid;render();return}
+ dmBox(w).splice(i,1);ui.arm='';ui.view={t:'dm'};save();render();
+}
+function dmOpenWith(raw){
+ const w=W(),me=dmMeId(w);
+ const to=String(raw??'').replace(/^@+/,'').replace(/\s+/g,'').trim();
+ if(!me){ui.dmMsg='먼저 관리 탭에서 내 계정을 추가하세요.';render();return}
+ if(!to){ui.dmMsg='상대 계정 아이디를 입력하세요.';render();return}
+ if(to==me){ui.dmMsg='내 계정과는 대화할 수 없습니다.';render();return}
+ ensure(w,to);
+ const box=dmBox(w);
+ const t=dmFind(w,me,to)||(box.push({id:uid(),members:[me,to],msgs:[]}),box[box.length-1]);
+ ui.dmMsg='';dmOpen(t.id);save();
+}
+function dmStart(){const el=document.getElementById('dm_to');dmOpenWith(el?el.value:'')}
+function dmRows(w,t,me){
+ const ms=t.msgs;let out='',prev=null,day='';
+ for(let i=0;i<ms.length;i++){
+  const m=ms[i],mine=m.from===me,k=dmDayKey(m.time);
+  if(k!==day){out+=`<div class=dm-day>${esc(dmDayLabel(m.time))}</div>`;day=k;prev=null}
+  const first=!prev||prev.from!==m.from||(m.time-prev.time)>300000;
+  const next=ms[i+1],last=!next||next.from!==m.from||dmDayKey(next.time)!==k||(next.time-m.time)>300000;
+  out+=`<div class="dm-row${mine?' mine':''}${first?' first':''}" data-msg="${esc(m.id)}">`+
+   (mine?'':`<span class=dm-sp>${first?av(acc(w,m.from),28):''}</span>`)+`<span class=dm-b>${fmt(m.text)}</span>`+
+   (last?`<span class=dm-time>${esc(dmClock(m.time))}</span>`:'')+
+   (ui.dmDel?`<button class=dm-x type=button aria-label="메시지 삭제" onclick="dmDel('${eventString(t.id)}','${eventString(m.id)}')">${ui.arm=='x'+m.id?'삭제?':'✕'}</button>`:'')+
+   `</div>`;
+  prev=m;
+ }
+ return out;
+}
+function dmListView(w,me){
+ const threads=DM(w).filter(t=>t.members.includes(me)).sort((a,b)=>dmStamp(b)-dmStamp(a));
+ const ids=dmAccounts(w),opts=(ids.includes(me)||!me?ids:[me,...ids]);
+ const head=`<div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>DM</span><select class=dm-me aria-label="내 계정" onchange="ui.dmMe=this.value;render()">${opts.map(id=>`<option value="${esc(id)}" ${id==me?'selected':''}>@${esc(id)}</option>`).join('')}</select><button class=l aria-label="새 대화" onclick="ui.dmNew=1;render()">${I('plus',22)}</button></div>`;
+ const rows=threads.map(t=>{
+  const o=dmPartner(t,me),a=acc(w,o),m=dmLast(t),mine=m&&m.from===me;
+  return `<button class=dm-item data-scroll-key="dm:${esc(t.id)}" onclick="dmOpen('${eventString(t.id)}')">${av(a,46)}<span class=dm-item-body><span class=dm-item-top><b>${esc(o)}</b>${a.nick&&a.nick!=o?` <span class=mut>${esc(a.nick)}</span>`:''}</span><span class=dm-item-sub>${m?esc((mine?'나: ':'')+dmPreview(m.text)):'대화를 시작해 보세요'}</span></span><span class=dm-item-time>${m?esc(dmWhen(m.time)):''}</span></button>`;
+ }).join('');
+ return head+(rows?`<div class=dm-list>${rows}</div>`:`<div class=dm-empty>아직 대화가 없습니다.<br>+ 를 눌러 새 대화를 시작하세요.</div>`);
+}
+function dmThreadView(w,me){
+ const t=DM(w).find(x=>x.id==ui.view.id);
+ if(!t){ui.view={t:'dm'};return dmListView(w,me)}
+ const other=dmPartner(t,me),a=acc(w,other),as=ui.dmFrom==='other'?'other':'me';
+ const head=`<div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g><span class=dm-who onclick="ui.view={t:'prof',id:'${eventString(other)}'};render()">${av(a,28)}<b>${esc(other)}</b>${vf(a)}</span></span><button class=l aria-label="메시지 삭제" aria-pressed="${ui.dmDel?'true':'false'}" style="${ui.dmDel?'color:#ed4956':''}" onclick="ui.dmDel=ui.dmDel?0:1;ui.arm='';render()">${I('pen',20)}</button><button class=l aria-label="대화방 삭제" style="${ui.arm=='dm'+t.id?'color:#ed4956;font-weight:700':''}" onclick="dmDrop('${eventString(t.id)}')">${ui.arm=='dm'+t.id?'삭제?':I('close',20)}</button></div>`;
+ const body=dmRows(w,t,me);
+ const form=`<div class=dm-form data-composer-key="dm:${esc(t.id)}"><button type=button class="dm-as${as==='other'?' other':''}" aria-label="보내는 사람 바꾸기" onclick="dmFlip()">${as==='other'?'상대: @'+esc(other):'나: @'+esc(me)}</button><input id=dm_t class=dm-input placeholder="메시지 보내기..." aria-label="메시지" autocomplete=off onkeydown="if(event.key=='Enter'&&!event.isComposing){event.preventDefault();dmSend('${eventString(t.id)}')}"><button class="p dm-send" type=button onclick="dmSend('${eventString(t.id)}')">보내기</button></div>`;
+ return head+`<div class=dm-chat>${body||'<div class=dm-empty>첫 메시지를 보내 보세요.</div>'}<div class=dm-end></div></div>`+form;
+}
+function dmView(w){const me=dmMeId(w);return ui.view&&ui.view.id?dmThreadView(w,me):dmListView(w,me)}
+function dmNewHtml(w){
+ const me=dmMeId(w),others=(w.accounts||[]).filter(a=>a.id!=me);
+ return `<div class=ov2><div class=top><button class=l aria-label=닫기 onclick="ui.dmNew=0;render()">${I('close',24)}</button><span class=g>새 대화</span></div><div class=sec><label class=mut for=dm_to>상대 계정</label><div class=row style="flex-wrap:nowrap"><input id=dm_to list=dm_dl placeholder="아이디 (@ 없이)" autocomplete=off style="flex:1;min-width:0" onkeydown="if(event.key=='Enter'&&!event.isComposing){event.preventDefault();dmStart()}"><datalist id=dm_dl>${others.map(a=>`<option value="${esc(a.id)}">${esc(a.nick||a.id)}</option>`).join('')}</datalist><button class=p onclick="dmStart()">시작</button></div><div class=mut>새 아이디를 입력하면 계정이 새로 만들어집니다.</div>${ui.dmMsg?`<div class=mut style="margin-top:6px">${esc(ui.dmMsg)}</div>`:''}</div><div class=sec><b>계정에서 고르기</b>${others.map(a=>`<button class=dm-new-pick onclick="dmOpenWith('${eventString(a.id)}')">${av(a,36)}<span><b>${esc(a.id)}</b>${a.nick&&a.nick!=a.id?` <span class=mut>${esc(a.nick)}</span>`:''}</span></button>`).join('')||'<div class=mut style="margin-top:6px">다른 계정이 없습니다.</div>'}</div></div>`;
+}
+// 복붙 일괄 등록: 같은 두 사람의 방이 있으면 그 방에 이어 붙인다.
+function dmImport(w,p,base){
+ const [a,b]=p.members;
+ ensure(w,a);ensure(w,b);
+ let t=dmFind(w,a,b),created=!t;
+ if(!t){t={id:uid(),members:[a,b],msgs:[]};dmBox(w).push(t)}
+ const prev=t.msgs.reduce((max,m)=>Math.max(max,m.time||0),0);
+ const start=Number.isFinite(p.postTime)?p.postTime:(prev?prev+60000:base);
+ const ids=[];
+ p.msgs.forEach((m,k)=>{const msg={id:uid(),from:m.from,text:m.text,time:start+k*60000};t.msgs.push(msg);ids.push(msg.id)});
+ t.msgs.sort((x,y)=>x.time-y.time);
+ return {thread:t,ids,created};
+}
 function xView(w){
  if(ui.view&&ui.view.t=='prof')return prof(w,ui.view.id);
  if(ui.view&&ui.view.t=='post'){const p=w.posts.find(x=>x.id==ui.view.id);return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>게시</span></div>`+xp(w,p)+cmpz(p,w,'x')+xrep(p,w)}
@@ -1321,19 +1507,20 @@ function cmView(w){
  <div class=row style="padding:0 16px 8px;flex-wrap:nowrap"><input id=q placeholder=검색 value="${esc(ui.q)}" style="flex:1" onchange="ui.q=this.value;render()"><button class="${ui.sort=='new'?'p':''}" onclick="ui.sort='new';render()">최신</button><button class="${ui.sort=='hot'?'p':''}" onclick="ui.sort='hot';render()">인기</button></div>`+
  ps.map(p=>`<div class=cmrow data-scroll-key="post:${esc(p.id)}" onclick="openCmPost('${eventString(p.id)}')"><b class=t>${esc(p.title)} <span style="color:var(--ac);font-size:12px">[${p.comments.length}]</span>${p.comments.some(c=>c.unread)?'<span class=cm-unread title="읽지 않은 댓글 또는 대댓글" aria-label="읽지 않은 댓글 또는 대댓글">N</span>':''}</b><span class=mut>${cmIdentity.name(w,p.author,p)} · ${ago(p.time,w)} · 조회 ${n(p.views)} · 추천 ${n(lk(w,p))}</span></div>`).join('')}
 /* ---------- admin ---------- */
-function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let P=0,S=0,C=0,R=0,B=0,IM=0;
- ps.forEach(p=>{if(p.bad){B++;return}if(p.platform==='story'){S++;return}P++;IM+=p.imgs.length;p.comments.forEach(c=>c.re>=0?R++:C++)});
+function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let P=0,S=0,C=0,R=0,B=0,IM=0,D=0;
+ ps.forEach(p=>{if(p.bad){B++;return}if(p.platform==='story'){S++;return}if(p.platform==='dm'){D++;return}P++;IM+=p.imgs.length;p.comments.forEach(c=>c.re>=0?R++:C++)});
  const dup=i=>w.hashes.includes(hash(bl[i]))||(ps[i].msKey&&(msByKey(w,ps[i].msKey)||ps.slice(0,i).some(prev=>prev.msKey===ps[i].msKey)))?' · 이미 등록됨(건너뜀)':'';
  const row=(p,i)=>{if(p.bad)return `<div class=bad style="padding:6px;margin:4px 0"><div>⚠ ${esc(p.bad)}</div><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value">${esc(bl[i])}</textarea></div>`;
   if(p.platform==='story'){const meta=[p.date,p.place].filter(Boolean).join(' · '),ex=epExcerpt(p.body);
    return `<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>이야기</span><b>EP.${esc(p.no)} ${esc(p.title)}</b>${meta?' <span class=mut>'+esc(meta)+'</span>':''}<span class=mut>${dup(i)}</span>${ex?`<div class="mut pw">${esc(ex)}</div>`:''}</div>`}
+  if(p.platform==='dm')return `<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>DM</span><b>@${esc(p.members[0])} ↔ @${esc(p.members[1])}</b>${p.postTime!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime).replace('T',' '))+'</span>':''} <span class=mut>메시지 ${p.msgs.length}${dup(i)}</span><div class="mut pw">${esc(p.msgs.map(m=>m.from+': '+m.text).join(' ').slice(0,80))}</div></div>`;
   return `<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${{ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'}[p.platform]}</span><b>${esc(p.author)}</b> ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''}${(p.postTime??p.msTime)!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime??p.msTime).replace('T',' '))+'</span>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.warn?' · ⚠ '+p.warn:''}${dup(i)}</span><div class="mut pw">${esc(p.body.slice(0,80))}</div></div>`};
- return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 이야기 ${S} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}<div class=mut>작성일은 **작성일** YYYY-MM-DD HH:mm 또는 YYYY-MM-DD 형식으로 지정합니다(날짜만 입력하면 00:00). 생략하면 실제 현재시간을 기준으로 등록하며, 과거·미래 날짜와 관계없이 모두 바로 표시됩니다.</div>`+ps.map(row).join('')+
+ return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 이야기 ${S}${D?' · DM '+D:''} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}<div class=mut>작성일은 **작성일** YYYY-MM-DD HH:mm 또는 YYYY-MM-DD 형식으로 지정합니다(날짜만 입력하면 00:00). 생략하면 실제 현재시간을 기준으로 등록하며, 과거·미래 날짜와 관계없이 모두 바로 표시됩니다.</div>`+ps.map(row).join('')+
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
 function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),base=postNow(w)-Math.max(0,good.length-1)*180000;
  const u=reg(w,good,base,'붙여넣기/TXT');ui.msg=`등록 ${u.ids.length}개, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`+(u.errors?.length?' · 등록 오류: '+u.errors.join(' / '):'');ui.pv=null;save();render()}
 /* ---------- upload records ---------- */
-const UP_PLAT={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠',story:'이야기'};
+const UP_PLAT={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠',story:'이야기',dm:'DM'};
 const upCodeOf=u=>u&&typeof u.code==='string'?u.code:'';
 const upPosts=(u,w)=>(u&&Array.isArray(u.ids)?u.ids:[]).map(id=>w.posts.find(p=>p.id==id)).filter(Boolean);
 function upSummaryHtml(u,w){
@@ -1370,7 +1557,12 @@ function adminView(w){let h=`<div class=top><span class=g>관리</span><button c
 
 **댓글**
 **아렌팬** [인물: aren-fan-1] 작성자입니다.
-**아렌팬** [인물: aren-fan-2] [IP: 118.235] 다른 사람입니다.</pre><p class=mut>제목과 본문은 기존 형식대로 적습니다. 인물을 생략하면 별개 인물로 자동 구분됩니다. 직접 작성·수정 화면에서도 인물을 고를 수 있습니다.</p></details><details><summary>이야기 함께 붙여넣기</summary><p class=mut><code>EP.01 | 제목</code> 줄로 시작하는 글은 이야기로 인식되어 이야기 탭에 함께 등록됩니다. 본문 안의 <code>---</code>는 장면 구분으로 그대로 보존됩니다. <code>오른쪽: 인물명</code> 한 줄을 넣으면 그 인물이 이 화의 오른쪽(파란 말풍선)이 되고, <code>오른쪽: 없음</code>은 모두 왼쪽으로 저장됩니다(적은 줄은 본문에 보이지 않습니다). <code>[커뮤니티: 글 제목]</code>을 한 줄로 적으면 같은 배치에서 제목이 일치하는 커뮤니티 글을 찾아 카드로 연결합니다. <code>[인스타: @아이디 | 검색어]</code>는 작성자가 맞고 본문에 검색어가 있는 인스타 게시물을, <code>[인스스: 검색어]</code>(또는 <code>[스토리: 검색어]</code>)는 인스타 스토리를 찾아 연결합니다. 같은 배치를 먼저 보고, 없으면 전체에서 최신 글을 골라 연결하며, 맞는 글이 없으면 적은 그대로 둡니다. <code>[유튜브: 영상 제목]</code>은 제목이 맞는 영상을(채널명 <code>|</code> 제목도 가능), <code>[유튜브 커뮤니티: 채널 | 검색어]</code>는 유튜브 커뮤니티 글을 찾아 연결합니다.</p></details>${msImportHelp()}</div>`+pvHtml(w);
+**아렌팬** [인물: aren-fan-2] [IP: 118.235] 다른 사람입니다.</pre><p class=mut>제목과 본문은 기존 형식대로 적습니다. 인물을 생략하면 별개 인물로 자동 구분됩니다. 직접 작성·수정 화면에서도 인물을 고를 수 있습니다.</p></details><details><summary>이야기 함께 붙여넣기</summary><p class=mut><code>EP.01 | 제목</code> 줄로 시작하는 글은 이야기로 인식되어 이야기 탭에 함께 등록됩니다. 본문 안의 <code>---</code>는 장면 구분으로 그대로 보존됩니다. <code>오른쪽: 인물명</code> 한 줄을 넣으면 그 인물이 이 화의 오른쪽(파란 말풍선)이 되고, <code>오른쪽: 없음</code>은 모두 왼쪽으로 저장됩니다(적은 줄은 본문에 보이지 않습니다). <code>[커뮤니티: 글 제목]</code>을 한 줄로 적으면 같은 배치에서 제목이 일치하는 커뮤니티 글을 찾아 카드로 연결합니다. <code>[인스타: @아이디 | 검색어]</code>는 작성자가 맞고 본문에 검색어가 있는 인스타 게시물을, <code>[인스스: 검색어]</code>(또는 <code>[스토리: 검색어]</code>)는 인스타 스토리를 찾아 연결합니다. 같은 배치를 먼저 보고, 없으면 전체에서 최신 글을 골라 연결하며, 맞는 글이 없으면 적은 그대로 둡니다. <code>[유튜브: 영상 제목]</code>은 제목이 맞는 영상을(채널명 <code>|</code> 제목도 가능), <code>[유튜브 커뮤니티: 채널 | 검색어]</code>는 유튜브 커뮤니티 글을 찾아 연결합니다.</p></details><details><summary>인스타 DM 함께 붙여넣기</summary><p class=mut><code>@: Instagram DM | @계정1, @계정2</code> 한 줄로 대화방을 만들고, 아래에 <code>@아이디: 내용</code>을 한 줄씩 적으면 순서대로 메시지가 들어갑니다(<code>@: 인스타 DM | ...</code>, <code>@: DM | ...</code>도 같은 형식).</p><pre class=pw>@: Instagram DM | @seoa.daily, @chadoyoon31
+**작성일** 2026-12-12 21:30
+
+@seoa.daily: 오늘 경기 봤어요?
+@chadoyoon31: 봤지. 9회에 뒤집었잖아.
+@seoa.daily: 소름 돋았어...</pre><p class=mut>같은 두 사람의 대화방이 이미 있으면 그 방 뒤에 이어 붙입니다. <b>작성일</b>을 적으면 그 시각부터 1분 간격으로 들어가고, 생략하면 지금 시각부터 들어갑니다. 긴 메시지는 다음 줄에 이어 쓰면 한 메시지로 붙습니다. 올린 기록에서 일괄 취소하면 이 배치로 들어간 메시지만 지워집니다.</p></details>${msImportHelp()}</div>`+pvHtml(w);
  h+=upRecHtml(w);
  h+=`<div class=sec><b>세계관</b> (현재: ${esc(w.name)})<div class=row style="margin:6px 0"><select id=ws onchange="S.cur=this.value;ui.view=null;go(()=>0)">${S.worlds.map(x=>`<option value="${esc(x.id)}" ${x.id==S.cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select><input id=wn placeholder="새 세계관 이름" style="flex:1;min-width:0"><button onclick="addW()">생성</button></div>
  <div class=row style="margin-top:6px"><button onclick="arm('dw',()=>{if(S.worlds.length>1){S.worlds=S.worlds.filter(x=>x.id!=S.cur);S.cur=S.worlds[0].id}})">${ui.arm=='dw'?'정말 삭제':'이 세계관 삭제'}</button><button onclick="arm('rs',()=>{const x=W();x.posts=[];x.uploads=[];x.hashes=[];x.liked={}})">${ui.arm=='rs'?'정말 초기화':'게시물 전체 삭제'}</button></div></div>`;
@@ -1382,7 +1574,7 @@ function mkPv(){const t=document.getElementById('ut').value.trim(),f=document.ge
 function rd(el,cb){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);r.readAsText(f)}
 async function restore(t){try{await mv.restore(JSON.parse(t))}catch(e){ui.msg='복원 실패 · MYVERSE JSON 백업을 선택하세요.';render()}}
 function arm(k,f){if(ui.arm==k){ui.arm='';f();save();render()}else{ui.arm=k;render()}}
-function undo(id){if(ui.arm!='u'+id){ui.arm='u'+id;return render()}const w=W(),u=w.uploads.find(x=>x.id==id);w.posts=w.posts.filter(p=>p.upl!=id);w.episodes=epList(w).filter(e=>e.upl!=id);w.hashes=w.hashes.filter(h=>w.posts.some(p=>p.h==h)||epList(w).some(e=>e.h==h));w.uploads=w.uploads.filter(x=>x.id!=id);ui.arm='';save();render()}
+function undo(id){if(ui.arm!='u'+id){ui.arm='u'+id;return render()}const w=W(),u=w.uploads.find(x=>x.id==id);if(u&&u.dms)for(const g of u.dms){const box=dmBox(w),k=box.findIndex(x=>x.id==g.t);if(k<0)continue;const t=box[k];t.msgs=t.msgs.filter(m=>!g.ids.includes(m.id));if(g.created&&!t.msgs.length)box.splice(k,1)}w.posts=w.posts.filter(p=>p.upl!=id);w.episodes=epList(w).filter(e=>e.upl!=id);w.hashes=w.hashes.filter(h=>w.posts.some(p=>p.h==h)||epList(w).some(e=>e.h==h));w.uploads=w.uploads.filter(x=>x.id!=id);ui.arm='';save();render()}
 function addW(){const v=document.getElementById('wn').value.trim();if(!v)return;const x=mkWorld(v);S.worlds.push(x);S.cur=x.id;ui.view=null;save();render()}
 function addClubs(){const w=W();document.getElementById('ct').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s.trim());if(!p[0])return;const c=w.clubs.find(x=>x.name==p[0])||(w.clubs.push({name:p[0],short:p[0].split(' ')[0],sub:'#999'}),w.clubs[w.clubs.length-1]);c.en=p[1]||c.en||'';c.emoji=p[2]||c.emoji||'⚾';c.color=/^#[0-9a-f]{3,8}$/i.test(p[3]||'')?p[3]:c.color||'#333';c.short=p[0].split(' ')[0]});save();render()}
 function addAcc(){const w=W();document.getElementById('at').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s.trim());if(!p[0])return;ensure(w,p[0]);const a=w.accounts.find(x=>x.id==p[0]);a.nick=p[1]||a.nick;a.emoji=p[2]||a.emoji;a.type=p[3]||a.type;a.club=p[4]||a.club;a.verified=/^y/i.test(p[5]||'')||a.verified&&!p[5]});save();render()}
@@ -1882,7 +2074,9 @@ function navHtml(){
  return `<nav><div>${tabs.map(t=>`<button class="${ui.tab==t[0]?'on':''}" onclick="ui.msBack=null;ui.epBack=null;msGo('${t[0]}',null)">${I(t[1],24)}<span>${t[2]}</span></button>`).join('')}</div></nav>`;
 }
 function render(){if(!window.mv?.canRender())return;const overlays=viewState.before(),w=W();cmIdentity.prepare(w);let v=ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):ui.tab=='story'?storyView(w):adminView(w);
- document.getElementById('app').innerHTML=v+(ui.story?storyOv(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+(ui.epDraft?epEditor(w):'')+(ui.epPicker?epPickerHtml(w):'')+`<button class="fab f2" onclick="if(ui.tab=='story'){epNew();return}if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:ui.tab=='cm'||ui.tab=='x'?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden>${navHtml()}<div class=mv-dock>${mv.badge()}</div>`;
+ const app=document.getElementById('app');
+ app.innerHTML=v+(ui.story?storyOv(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+(ui.epDraft?epEditor(w):'')+(ui.epPicker?epPickerHtml(w):'')+(ui.dmNew?dmNewHtml(w):'')+`<button class="fab f2" onclick="if(ui.tab=='story'){epNew();return}if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:ui.tab=='cm'||ui.tab=='x'?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden>${navHtml()}<div class=mv-dock>${mv.badge()}</div>`;
+ if(app.classList){const dm=!!(ui.tab=='ig'&&ui.view&&ui.view.t=='dm');app.classList.toggle('dm-on',dm);app.classList.toggle('dm-thread',!!(dm&&ui.view.id))}
  restoreIgSlides();mv.bindPhotos();
  viewState.after(overlays)}
 function seqFix(w){w.seq=Math.max(w.seq||0,...w.posts.map(p=>p.seq||0));w.posts.map((p,i)=>[p,i]).filter(x=>x[0].seq==null).sort((a,b)=>a[0].time-b[0].time||a[1]-b[1]).forEach(x=>{x[0].seq=++w.seq})}

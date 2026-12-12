@@ -114,9 +114,17 @@ const viewState=(()=>{
   const r=saved.route,w=S.worlds.find(w=>w.id===r.world);if(!w)return;
   const episode=r.view?.t==='ep'&&(w.episodes||[]).some(e=>e.id===r.view.id);
   const hasPost=!!r.view&&w.posts.some(p=>p.id===r.view.id);
-  const view=r.view&&(['prof','ch'].includes(r.view.t)||(r.view.t==='ep'?episode:hasPost))?r.view:null;
+  let keep=false;
+  if(r.view){
+   if(r.view.t==='prof'||r.view.t==='ch')keep=true;
+   else if(r.view.t==='dm')keep=!r.view.id||(w.dms||[]).some(t=>t.id===r.view.id);
+   else if(r.view.t==='ep')keep=episode;
+   else keep=hasPost;
+  }
+  const view=keep?r.view:null;
   fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;ui.epBack=null;
   ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;
+  ui.dmNew=0;ui.dmDel=0;ui.dmFrom='';
   render();
  }
  function clearComposer(){
