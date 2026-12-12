@@ -994,13 +994,13 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
     const hit=batch.find(x=>x.platform==='cm'&&titleIs(x)===want)||w.posts.find(x=>x.platform==='cm'&&titleIs(x)===want);
     return hit?epTokenOf(hit.id,'cm'):null;
    };
-   const link=(re,platform)=>body=>body.replace(re,(all,q)=>{const hit=epLinkPost(w,platform,q,batch);return hit?epTokenOf(hit.id,platform):all});
-   const linkStory=link(/\[\s*(?:인스스|인스타\s*스토리|스토리|igs)\s*:\s*([^\]]+)\]/gi,'igs');
-   const linkInsta=link(/\[\s*(?:인스타그램|인스타|ig)\s*:\s*([^\]]+)\]/gi,'ig');
-   const linkYtc=link(/\[\s*(?:유튜브\s*커뮤니티|유튜브\s*커뮤|ytc)\s*:\s*([^\]]+)\]/gi,'ytc');
-   const linkYt=body=>body.replace(/\[\s*(?:유튜브|YouTube|yt)\s*:\s*([^\]]+)\]/gi,(all,q)=>{const hit=epLinkVideo(w,q,batch);return hit?epTokenOf(hit.id,'yt'):all});
+   const link=(plan,platform)=>body=>epTagScan(body,plan,(all,q)=>{const hit=epLinkPost(w,platform,q,batch);return hit?epTokenOf(hit.id,platform):null});
+   const linkStory=link('igs','igs');
+   const linkInsta=link('ig','ig');
+   const linkYtc=link('ytc','ytc');
+   const linkYt=body=>epTagScan(body,'yt',(all,q)=>{const hit=epLinkVideo(w,q,batch);return hit?epTokenOf(hit.id,'yt'):null});
    let body=String(p.body||'');
-   body=body.replace(/\[커뮤니티\s*:\s*([^\]]+)\]/g,(all,name)=>cm(name)||all);
+   body=epTagScan(body,'cm',(all,name)=>cm(name));
    body=linkStory(body);
    body=linkInsta(body);
    body=linkYtc(body);
@@ -1357,6 +1357,33 @@ function addClubs(){const w=W();document.getElementById('ct').value.split('\n').
 function addAcc(){const w=W();document.getElementById('at').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s.trim());if(!p[0])return;ensure(w,p[0]);const a=w.accounts.find(x=>x.id==p[0]);a.nick=p[1]||a.nick;a.emoji=p[2]||a.emoji;a.type=p[3]||a.type;a.club=p[4]||a.club;a.verified=/^y/i.test(p[5]||'')||a.verified&&!p[5]});save();render()}
 /* ---------- 이야기 (episodes) ---------- */
 const EP_TOKEN=/^\s*\{\{(cm|igs|ig|ytc|yt):([^{}\s]+)\}\}\s*$/;
+// 예전 파싱 버그로 `{{yt:2g33pvc}} 백시윤의 …]`처럼 잔여 제목이 남은 줄도 카드로 읽는다.
+const EP_TOKEN_STALE=/^\{\{(cm|igs|ig|ytc|yt):([^{}\s]+)\}\}\s+[^\n]*\]$/;
+const epTokenMatch=line=>{const t=String(line??'').trim();return t.match(EP_TOKEN)||t.match(EP_TOKEN_STALE)};
+// `[유튜브: [하이라이트] 제목]`처럼 제목 안에 대괄호가 있어도 첫 `]`에서 끊지 않고,
+// 같은 줄 안에서 대괄호 깊이(depth)를 세어 짝이 맞는 마지막 `]`까지를 한 태그로 읽는다.
+const EP_TAG_ALIAS={cm:'커뮤니티',igs:'인스스|인스타\\s*스토리|스토리|igs',ig:'인스타그램|인스타|ig',ytc:'유튜브\\s*커뮤니티|유튜브\\s*커뮤|ytc',yt:'유튜브|YouTube|yt'};
+function epTagScan(body,plan,cb){
+ const text=String(body??'');
+ const re=new RegExp('\\[\\s*(?:'+(EP_TAG_ALIAS[plan]||plan)+')\\s*:\\s*','gi');
+ let out='',at=0,m;
+ while((m=re.exec(text))){
+  const start=m.index;let depth=0,close=-1;
+  for(let i=start;i<text.length;i++){
+   const ch=text[i];
+   if(ch==='\n')break;
+   if(ch==='[')depth++;
+   else if(ch===']'&&--depth===0){close=i;break}
+  }
+  // 열린 `[`가 같은 줄에서 닫히지 않으면 치환하지 않고 원문을 그대로 둔다.
+  if(close<0){re.lastIndex=start+m[0].length;continue}
+  const raw=text.slice(start,close+1),inner=text.slice(start+m[0].length,close).trim();
+  const rep=cb(raw,inner);
+  out+=text.slice(at,start)+(rep==null?raw:rep);
+  at=close+1;re.lastIndex=at;
+ }
+ return at?out+text.slice(at):text;
+}
 const EP_PLAT={cm:'커뮤니티',ig:'인스타',igs:'스토리',yt:'유튜브',ytc:'유튜브 커뮤'};
 const EP_GONE={cm:'삭제된 게시글입니다',ig:'삭제된 인스타 게시물입니다',igs:'삭제된 스토리입니다',yt:'삭제된 유튜브 영상입니다',ytc:'삭제된 유튜브 커뮤니티 글입니다'};
 const EP_GONE_SUB={cm:'이 커뮤니티 게시글은 삭제되어 미리보기를 표시할 수 없습니다.',ig:'이 인스타 게시물은 삭제되어 미리보기를 표시할 수 없습니다.',igs:'이 인스타 스토리는 삭제되어 미리보기를 표시할 수 없습니다.',yt:'이 유튜브 영상은 삭제되어 미리보기를 표시할 수 없습니다.',ytc:'이 유튜브 커뮤니티 글은 삭제되어 미리보기를 표시할 수 없습니다.'};
@@ -1406,7 +1433,7 @@ function epRender(raw,card){
   if(!t){gap=out.length>0;continue}
   if(gap)out.push('<div class=ep-gap></div>');gap=false;
   let m;
-  if((m=t.match(EP_TOKEN))){const html=card?card(m[2],m[1]):'';if(html)out.push(html);continue}
+  if((m=epTokenMatch(t))){const html=card?card(m[2],m[1]):'';if(html)out.push(html);continue}
   if(/^(-{3,}|—{3,}|_{3,})$/.test(t)){out.push('<div class=ep-hr role=separator></div>');continue}
   if((m=t.match(/^@:\s?([\s\S]*)$/))){out.push(`<p class="ep-p ep-narr">${epInline(m[1])}</p>`);continue}
   if((m=t.match(/^@([^:@\n]{1,24}):\s?([\s\S]*)$/))){out.push(`<p class="ep-p ep-dial"><b class=ep-who>${esc(m[1])}</b><span class=ep-say>${epInline(m[2])}</span></p>`);continue}
@@ -1417,7 +1444,7 @@ function epRender(raw,card){
 }
 function epExcerpt(body){
  const text=epSplit(body).body;
- return text.split('\n').map(line=>line.trim()).filter(line=>line&&!/^-{3,}$/.test(line)&&!EP_TOKEN.test(line))
+ return text.split('\n').map(line=>line.trim()).filter(line=>line&&!/^-{3,}$/.test(line)&&!epTokenMatch(line))
   .map(line=>line.replace(/^@:\s*/,'').replace(/^@([^:]{1,24}):\s*/,'$1: ').replace(/\*/g,''))
   .join(' ').replace(/\s+/g,' ').trim().slice(0,160);
 }
@@ -1455,7 +1482,7 @@ function epCard(w,id,inert,platform){
  const kicker=(pl==='igs'?'인스타 스토리':'인스타')+' · @'+author;
  return `<div class=ep-card ${key}${act}><span class=ep-card-kicker>${esc(kicker)}</span>${thumb}<b class=ep-card-title>${esc(title)}</b><span class=ep-card-sub>${esc(bits.join(' · '))}</span>${excerpt.length>60?`<span class=ep-card-body>${esc(excerpt.slice(0,200))}</span>`:''}<span class=ep-card-go>${EP_GO_LABEL[pl]} ›</span></div>`;
 }
-const epTokens=body=>String(body??'').split('\n').map((line,i)=>{const m=line.match(EP_TOKEN);return m?{id:m[2],platform:m[1],line:i}:null}).filter(Boolean);
+const epTokens=body=>String(body??'').split('\n').map((line,i)=>{const m=epTokenMatch(line);return m?{id:m[2],platform:m[1],line:i}:null}).filter(Boolean);
 function epInsertToken(body,pos,id,platform){
  const t=String(body??''),at=Math.max(0,Math.min(t.length,Number.isFinite(Number(pos))?Number(pos):t.length));
  const before=t.slice(0,at),after=t.slice(at);
@@ -1464,7 +1491,7 @@ function epInsertToken(body,pos,id,platform){
  const ins=lead+epTokenOf(id,platform)+trail;
  return {body:before+ins+after,caret:at+ins.length};
 }
-function epTokenLines(body){const L=String(body??'').split('\n');return L.map((line,i)=>EP_TOKEN.test(line)?i:-1).filter(i=>i>=0)}
+function epTokenLines(body){const L=String(body??'').split('\n');return L.map((line,i)=>epTokenMatch(line)?i:-1).filter(i=>i>=0)}
 function epMoveToken(body,index,dir){
  const text=String(body??''),L=text.split('\n'),line=epTokenLines(text)[index];
  if(line==null)return text;

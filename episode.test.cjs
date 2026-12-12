@@ -414,3 +414,46 @@ test('카드 클릭 이동: 유튜브 영상과 유튜브 커뮤니티 화면으
  run(`epGoYtc('vid1')`);
  assert.equal(run('ui.tab'),'story');
 });
+// --- 태그 안의 대괄호·예전 버그 잔여 토큰 ---
+test('태그 스캔: 같은 줄 안 대괄호 깊이를 세어 짝이 맞는 마지막 ]까지 읽음',()=>{
+ const {run}=fixture();
+ const scan=JSON.parse(run(`JSON.stringify([
+  epTagScan('[인스타: [봄] 꽃]','ig',(all,inner)=>'<'+inner+'>'),
+  epTagScan('[인스스: [봄] 스토리]','igs',(all,inner)=>'<'+inner+'>'),
+  epTagScan('[유튜브: [하이라이트] 제목 [2부]]','yt',(all,inner)=>'<'+inner+'>'),
+  epTagScan('[유튜브: [하이라이트] 제목','yt',(all,inner)=>'<'+inner+'>'),
+  epTagScan('@: [커뮤니티: [잡담] 글] 그리고 [커뮤니티: 둘]','cm',(all,inner)=>'<'+inner+'>'),
+  epTagScan('[유튜브: 제목] 다음 줄 [커뮤니티: 글]','yt',(all,inner)=>'<'+inner+'>')
+ ])`));
+ assert.deepEqual(scan,[
+  '<[봄] 꽃>',
+  '<[봄] 스토리>',
+  '<[하이라이트] 제목 [2부]>',
+  '[유튜브: [하이라이트] 제목',
+  '@: <[잡담] 글> 그리고 <둘>',
+  '<제목> 다음 줄 [커뮤니티: 글]'
+ ]);
+});
+test('예전 버그로 저장된 {{yt:id}} 잔여제목] 줄도 카드로 렌더',()=>{
+ const {run}=ytFixture();
+ const raw='@: 경기 후 선수단 인사\n{{yt:vid1}} 백시윤의 마지막 홈보살! 경기 종료 후 선수단 인사까지]\n@: 다음 문장';
+ const html=run(`epRender(${JSON.stringify(raw)},(id,pl)=>epCard(W(),id,false,pl))`);
+ assert.match(html,/유튜브 · 브루인스 TV/);
+ assert.match(html,/홈 개막전 하이라이트/);
+ assert.doesNotMatch(html,/백시윤의 마지막 홈보살/);
+ assert.doesNotMatch(html,/\{\{yt:vid1\}\}/);
+ assert.match(html,/다음 문장/);
+ // 삭제된 게시글은 기존과 같은 안내 카드가 된다.
+ assert.match(run(`epRender('{{yt:gone}} 잔여 제목]',(id,pl)=>epCard(W(),id,false,pl))`),/삭제된 유튜브 영상입니다/);
+ // 편집 화면 목록·이동·제거·미리보기 발췌도 이 줄을 카드 한 장으로 센다.
+ const body='@: 하나\n{{yt:vid1}} 잔여 제목]\n\n@: 둘';
+ const toks=JSON.parse(run(`JSON.stringify(epTokens(${JSON.stringify(body)}))`));
+ assert.deepEqual(toks.map(t=>[t.platform,t.id,t.line]),[['yt','vid1',1]]);
+ run(`ui.epDraft={world:'w',id:null,no:'01',title:'',date:'',place:'',body:${JSON.stringify(body)}}`);
+ const list=run('epCardsHtml(W())');
+ assert.match(list,/삽입된 게시글 <span class=mut>1개<\/span>/);
+ assert.match(list,/<span class=tag>유튜브<\/span>홈 개막전 하이라이트/);
+ assert.equal(run(`epRemoveToken(${JSON.stringify(body)},0)`),'@: 하나\n\n@: 둘');
+ assert.match(run(`epMoveToken(${JSON.stringify(body)},0,1)`),/^\@: 둘\n\n\@: 하나\n\{\{yt:vid1\}\} 잔여 제목\]$/);
+ assert.doesNotMatch(run(`epExcerpt(${JSON.stringify(body)})`),/잔여 제목/);
+});

@@ -348,3 +348,32 @@ test('유튜브 매칭: 제목 정확 일치가 부분 일치·최신순보다 �
  run('reg(W(),[c],postNow(W()),"chan")');
  assert.match(run(`W().episodes.find(e=>e.no==='15').body`),/\[유튜브 커뮤니티: 브루인스 TV\]/);
 });
+// --- 태그 안의 대괄호: `[유튜브: [하이라이트] 제목]` ---
+test('대괄호 제목 태그: [유튜브: [하이라이트] …]·[유튜브 커뮤니티: [구단캠] …]·[커뮤니티: [잡담] …]를 마지막 ]까지 연결',()=>{
+ const {run,context}=fixture();
+ run(`W().channels=[{id:'ch0',name:'브루인스 TV',handle:'@bruins',subs:1}];
+ W().posts.push({id:'hl',platform:'yt',ch:'ch0',chn:'브루인스 TV',title:'[하이라이트] 백시윤의 마지막 홈보살! 경기 종료 후 선수단 인사까지',len:'9:58',views:1200,imgs:[],comments:[],body:'',time:postNow(W())-60000,seq:900});
+ W().posts.push({id:'cam',platform:'ytc',ch:'ch0',chn:'브루인스 TV',body:'[구단캠] 오늘의 훈련',imgs:[],poll:[],likes:3,comments:[],time:postNow(W())-90000,seq:901});
+ W().posts.push({id:'talk',platform:'cm',author:'아렌팬',title:'[잡담] 어제 경기 후기',body:'9회 역전승이었다.',views:5,comments:[],club:'아렌 브루인스',time:postNow(W())-120000,seq:902});`);
+ context.text='EP.16 | 대괄호 제목\n2027년 12월 12일 · 서울\n\n@: 태그 안에 대괄호가 있어도 마지막 ]까지 읽는다.\n[유튜브: [하이라이트] 백시윤의 마지막 홈보살! 경기 종료 후 선수단 인사까지]\n[유튜브 커뮤니티: [구단캠] 오늘의 훈련]\n[커뮤니티: [잡담] 어제 경기 후기]';
+ run('reg(W(),splitBlocks(text),postNow(W()),"nested")');
+ const ep=run(`W().episodes.find(e=>e.no==='16').body`);
+ assert.match(ep,/\{\{yt:hl\}\}/);
+ assert.match(ep,/\{\{ytc:cam\}\}/);
+ assert.match(ep,/\{\{cm:talk\}\}/);
+ // 잔여 제목 + `]`가 남지 않는다.
+ assert.doesNotMatch(ep,/백시윤|구단캠|잡담/);
+ assert.doesNotMatch(ep,/\]\s*$/m);
+ const html=run(`epRender(W().episodes.find(e=>e.no==='16').body,(id,pl)=>epCard(W(),id,false,pl))`);
+ assert.match(html,/유튜브 · 브루인스 TV/);
+ assert.match(html,/백시윤의 마지막 홈보살/);
+ assert.match(html,/유튜브 커뮤니티 · 브루인스 TV/);
+ assert.match(html,/\[구단캠\] 오늘의 훈련/);
+ assert.match(html,/\[잡담\] 어제 경기 후기/);
+ assert.match(html,/영상 보러 가기/);
+ // 닫히지 않은 `[`는 치환하지 않고 원문을 둔다.
+ context.bad='EP.17 | 닫히지 않은 태그\n\n@: 본문\n[유튜브: [하이라이트] 닫히지 않은 제목';
+ run('reg(W(),[bad],postNow(W()),"bad")');
+ assert.match(run(`W().episodes.find(e=>e.no==='17').body`),/\[유튜브: \[하이라이트\] 닫히지 않은 제목/);
+ assert.doesNotMatch(run(`W().episodes.find(e=>e.no==='17').body`),/\{\{yt:/);
+});
