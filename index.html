@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>MYVERSE</title>
-<meta name="claude:search" content="개인용 가상 세계관 SNS. 인스타그램, 트위터(X), 야구 팬 커뮤니티 형태의 피드를 열람하고, ChatGPT 등에서 만든 텍스트를 한 번에 붙여넣어 게시물과 댓글을 일괄 등록한다. 브라우저에 저장되며 백업과 복원, 여러 세계관 전환을 지원한다.">
+<meta name="claude:search" content="개인용 가상 세계관 SNS. 인스타그램, 트위터(X), 커뮤니티 형태의 피드를 열람하고, ChatGPT 등에서 만든 텍스트를 한 번에 붙여넣어 게시물과 댓글을 일괄 등록한다. 브라우저에 저장되며 백업과 복원, 여러 세계관 전환을 지원한다.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#075342">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -553,7 +553,7 @@ const MS_SAMPLE=`@: **M SPORTS | 브루인스 스포츠 | 정하늘**
 오늘 경기 기사.
 기사 | bruins-opening
 ---
-@: **KBO 공식 팬 커뮤니티**
+@: **커뮤니티**
 **개막전 기사 공유**
 작성자 | **아렌팬**
 경기 못 보신 분들 여기 기사 있어요.
@@ -1271,7 +1271,7 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
  // 댓글만 추가한 배치나 대상 미발견 오류도 올린 기록에 남겨 원문 코드를 잃지 않게 한다.
  if(up.ids.length||(up.commentAdds&&up.commentAdds.length)||up.errors?.length)w.uploads.unshift(up);return up}
 /* ---------- seed ---------- */
-const SAMPLE=`@: **KBO 공식 팬 커뮤니티**
+const SAMPLE=`@: **커뮤니티**
 
 **서아님 스물한 살이었어?**
 
@@ -1290,7 +1290,7 @@ const SAMPLE=`@: **KBO 공식 팬 커뮤니티**
 
 ---
 
-@: **KBO 공식 팬 커뮤니티**
+@: **커뮤니티**
 
 **아렌 모기업이 부럽긴 하다**
 
@@ -1821,8 +1821,8 @@ if(mode=='x'){const ch=[...new Set([p.author,...p.comments.map(c=>c.a)])].slice(
 return `<div class=cpz data-composer-key="${esc(p.id)}:${rt}">${ban||'<div class=mut style="margin-bottom:4px">댓글 쓰기</div>'}<div class=row style="flex-wrap:nowrap;margin-bottom:6px">${who}</div><textarea id=cx_t placeholder="댓글을 입력하세요" style="min-height:70px"></textarea><div style="text-align:right;margin-top:6px"><button class=p onclick="${sb}">등록</button></div></div>`}
 function npPl(v){const note=document.getElementById('ms-share-note');if(note)note.hidden=v!=='x'&&v!=='cm';const sq=document.getElementById('n_sq');if(sq)sq.style.display=v=='x'?'block':'none';document.getElementById('n_sa').style.display=v=='cm'?'none':'flex';document.getElementById('n_sc').style.display=v=='cm'?'block':'none'}
 function npHtml(w){const L=w.last||{},pl=ui.np.pl,l=L.cm||{club:'',nick:'익명'},ac=pl=='x'?L.x:L.ig,o=(v,t)=>`<option value=${v} ${pl==v?'selected':''}>${t}</option>`;
-return `<div class=ov2><div class=top><button class=l onclick="ui.np=null;render()">${I('close',24)}</button><span class=g>새 게시물</span><button class=p onclick="npSave()">등록</button></div><div class=sec><select id=n_pl onchange="npPl(this.value)" style="margin-bottom:8px">${o('ig','인스타그램 게시물')}${o('igs','인스타그램 스토리')}${o('x','X')}${o('cm','야구 커뮤니티')}</select><div id=n_sa class=row style="display:${pl=='cm'?'none':'flex'};flex-wrap:nowrap;margin-bottom:8px"><select id=n_acc>${w.accounts.map(a=>`<option ${a.id==ac?'selected':''}>${esc(a.id)}</option>`).join('')}</select><input id=n_new placeholder="새 아이디(선택)" style="flex:1;min-width:0"></div><div id=n_sc style="display:${pl=='cm'?'block':'none'}"><div class=row style="flex-wrap:nowrap;margin-bottom:8px"><select id=n_club aria-label="응원 구단" onchange="cxClub(this,'n_nick')"><option value="" ${l.club===''?'selected':''}>구단 없음</option>${w.clubs.map(c=>`<option ${c.name==l.club?'selected':''}>${esc(c.name)}</option>`).join('')}</select><input id=n_nick class="cm-name cm-nick" style="${cmIdentity.toneStyle(w,l.club)}" value="${esc(l.nick)}" placeholder="닉네임"></div>${cmIdentity.fields(w,'n',l.person||'')}<input id=n_title placeholder="제목" value="${esc(ui.np.title||'')}" style="width:100%;margin-bottom:8px"></div>${ui.np.msShare?`<div id=ms-share-note class="ms-share-note mut">M스포츠 기사 첨부 · ${esc(ui.np.title)}</div>`:''}<div id=n_sq style="display:${pl=='x'?'block':'none'}">${quotePicker(w,'n','',null)}</div>${postDateInput('n_tm',postNow(w))}<textarea id=n_body style="min-height:180px" placeholder="내용 (**볼드**, *이탤릭*, [이미지 1: 설명] 사용 가능)"></textarea></div></div>`}
-function npSave(){const w=W(),g=id=>document.getElementById(id).value.trim(),pl=g('n_pl'),body=g('n_body'),ref=(pl==='x'||pl==='cm')?ui.np.msShare:null,time=readPostDate('n_tm');if(time===null)return;let blk;if(pl=='cm'){const nick=g('n_nick')||'익명',t=g('n_title').replace(/\n/g,' ');if(!t)return;blk='@: **KBO 공식 팬 커뮤니티**\n\n**'+t+'**\n\n작성자 | **'+nick+'**\n\n'+body}else{if(!body&&!ref)return;const id=(g('n_new')||g('n_acc')).replace(/^@/,'').replace(/\s/g,'');if(!id)return;LS(w)[pl=='x'?'x':'ig']=id;blk='@: **'+{ig:'Instagram',igs:'Instagram Story',x:'Twitter'}[pl]+' | '+id+'**\n\n'+body}
+return `<div class=ov2><div class=top><button class=l onclick="ui.np=null;render()">${I('close',24)}</button><span class=g>새 게시물</span><button class=p onclick="npSave()">등록</button></div><div class=sec><select id=n_pl onchange="npPl(this.value)" style="margin-bottom:8px">${o('ig','인스타그램 게시물')}${o('igs','인스타그램 스토리')}${o('x','X')}${o('cm','커뮤니티')}</select><div id=n_sa class=row style="display:${pl=='cm'?'none':'flex'};flex-wrap:nowrap;margin-bottom:8px"><select id=n_acc>${w.accounts.map(a=>`<option ${a.id==ac?'selected':''}>${esc(a.id)}</option>`).join('')}</select><input id=n_new placeholder="새 아이디(선택)" style="flex:1;min-width:0"></div><div id=n_sc style="display:${pl=='cm'?'block':'none'}"><div class=row style="flex-wrap:nowrap;margin-bottom:8px"><select id=n_club aria-label="응원 구단" onchange="cxClub(this,'n_nick')"><option value="" ${l.club===''?'selected':''}>구단 없음</option>${w.clubs.map(c=>`<option ${c.name==l.club?'selected':''}>${esc(c.name)}</option>`).join('')}</select><input id=n_nick class="cm-name cm-nick" style="${cmIdentity.toneStyle(w,l.club)}" value="${esc(l.nick)}" placeholder="닉네임"></div>${cmIdentity.fields(w,'n',l.person||'')}<input id=n_title placeholder="제목" value="${esc(ui.np.title||'')}" style="width:100%;margin-bottom:8px"></div>${ui.np.msShare?`<div id=ms-share-note class="ms-share-note mut">M스포츠 기사 첨부 · ${esc(ui.np.title)}</div>`:''}<div id=n_sq style="display:${pl=='x'?'block':'none'}">${quotePicker(w,'n','',null)}</div>${postDateInput('n_tm',postNow(w))}<textarea id=n_body style="min-height:180px" placeholder="내용 (**볼드**, *이탤릭*, [이미지 1: 설명] 사용 가능)"></textarea></div></div>`}
+function npSave(){const w=W(),g=id=>document.getElementById(id).value.trim(),pl=g('n_pl'),body=g('n_body'),ref=(pl==='x'||pl==='cm')?ui.np.msShare:null,time=readPostDate('n_tm');if(time===null)return;let blk;if(pl=='cm'){const nick=g('n_nick')||'익명',t=g('n_title').replace(/\n/g,' ');if(!t)return;blk='@: **커뮤니티**\n\n**'+t+'**\n\n작성자 | **'+nick+'**\n\n'+body}else{if(!body&&!ref)return;const id=(g('n_new')||g('n_acc')).replace(/^@/,'').replace(/\s/g,'');if(!id)return;LS(w)[pl=='x'?'x':'ig']=id;blk='@: **'+{ig:'Instagram',igs:'Instagram Story',x:'Twitter'}[pl]+' | '+id+'**\n\n'+body}
 const qel=pl==='x'?document.getElementById('n_q'):null,qpost=qel&&qel.value.trim()?w.posts.find(x=>x.id==qel.value.trim()&&x.platform==='x')||null:null,qhint=qpost?qKey(qpost.body).slice(0,24):'';
 if(qpost)blk+='\n인용 | @'+qpost.author+(qhint?' | '+qhint:'');
 if(ref)blk+='\n기사 | '+ref;
@@ -1936,10 +1936,10 @@ function openCmPost(id){
 }
 function cmView(w){
  if(ui.view){const p=w.posts.find(x=>x.id==ui.view.id),c=clubOf(p.author,w);
-  return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>전체 구단 게시판</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${cmIdentity.name(w,p.author,p)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div>${cmb(p)}${msRefs(w,p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${eventString(p.id)}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${bcBar(p)}${cmpz(p,w,'cm')}${epBacklinks(w,p)}`}
+  return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(p.club||'커뮤니티')}</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${cmIdentity.name(w,p.author,p)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div>${cmb(p)}${msRefs(w,p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${eventString(p.id)}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${bcBar(p)}${cmpz(p,w,'cm')}${epBacklinks(w,p)}`}
  let ps=vis(w,'cm').filter(p=>(ui.cf=='all'||p.club==ui.cf)&&(!ui.q||(p.title+p.body).includes(ui.q)));
  if(ui.sort=='hot')ps.sort((a,b)=>lk(w,b)-lk(w,a));
- return `<div class=top><span class=g>KBO 팬 커뮤니티</span></div><div class=chips><button class="${ui.cf=='all'?'on':''}" onclick="ui.cf='all';render()">전체</button>${w.clubs.map(c=>`<button class="${ui.cf==c.name?'on':''}" onclick="ui.cf='${eventString(c.name)}';render()">${badge(c,14)} ${esc(c.short)}</button>`).join('')}</div>
+ return `<div class=top><span class=g>커뮤니티</span></div>${w.clubs.length?`<div class=chips><button class="${ui.cf=='all'?'on':''}" onclick="ui.cf='all';render()">전체</button>${w.clubs.map(c=>`<button class="${ui.cf==c.name?'on':''}" onclick="ui.cf='${eventString(c.name)}';render()">${badge(c,14)} ${esc(c.short)}</button>`).join('')}</div>`:''}
  <div class=row style="padding:0 16px 8px;flex-wrap:nowrap"><input id=q placeholder=검색 value="${esc(ui.q)}" style="flex:1" onchange="ui.q=this.value;render()"><button class="${ui.sort=='new'?'p':''}" onclick="ui.sort='new';render()">최신</button><button class="${ui.sort=='hot'?'p':''}" onclick="ui.sort='hot';render()">인기</button></div>`+
  ps.map(p=>`<div class=cmrow data-scroll-key="post:${esc(p.id)}" onclick="openCmPost('${eventString(p.id)}')"><b class=t>${esc(p.title)} <span style="color:var(--ac);font-size:12px">[${p.comments.length}]</span>${p.comments.some(c=>c.unread)?'<span class=cm-unread title="읽지 않은 댓글 또는 대댓글" aria-label="읽지 않은 댓글 또는 대댓글">N</span>':''}</b><span class=mut>${cmIdentity.name(w,p.author,p)} · ${ago(p.time,w)} · 조회 ${n(p.views)} · 추천 ${n(lk(w,p))}</span></div>`).join('')}
 /* ---------- admin ---------- */
@@ -2357,8 +2357,8 @@ function epCard(w,id,inert,platform){
  const key=`data-scroll-key="epcard:${esc(p.id)}"`;
  const act=inert?'':` role=button tabindex=0 onclick="${EP_GO[pl]}('${eventString(p.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${EP_GO[pl]}('${eventString(p.id)}')}"`;
  if(pl==='cm'){
-  const club=p.club||'KBO 팬 커뮤니티',preview=String(p.body||'').replace(/\s+/g,' ').trim().slice(0,200);
-  return `<div class=ep-card ${key}${act}><span class=ep-card-kicker>커뮤니티 · ${esc(club)}</span><b class=ep-card-title>${esc(p.title||'')}</b><span class=ep-card-sub>${esc(p.author||'')} · 조회 ${n(p.views)} · 댓글 ${n((p.comments||[]).length)}</span>${preview?`<span class=ep-card-body>${esc(preview)}</span>`:''}<span class=ep-card-go>게시글 보러 가기 ›</span></div>`;
+  const club=p.club||'',preview=String(p.body||'').replace(/\s+/g,' ').trim().slice(0,200);
+  return `<div class=ep-card ${key}${act}><span class=ep-card-kicker>${club?'커뮤니티 · '+esc(club):'커뮤니티'}</span><b class=ep-card-title>${esc(p.title||'')}</b><span class=ep-card-sub>${esc(p.author||'')} · 조회 ${n(p.views)} · 댓글 ${n((p.comments||[]).length)}</span>${preview?`<span class=ep-card-body>${esc(preview)}</span>`:''}<span class=ep-card-go>게시글 보러 가기 ›</span></div>`;
  }
  if(pl==='yt'||pl==='ytc'){
   const ch=(CH(w)||[]).find(x=>x.id==p.ch),chan=(ch&&ch.name)||p.chn||p.author||'유튜브';
@@ -2466,7 +2466,7 @@ function epSearch(v){ui.epQ=v;const host=document.getElementById('ep_pick');if(h
 function epPickTab(pl){ui.epPl=pl;const tabs=document.getElementById('ep_ptabs'),host=document.getElementById('ep_pick');if(tabs)tabs.innerHTML=epPickTabs();if(host)host.innerHTML=epPickList(W(),epPickPool(W(),ui.epPl).filter(epMatch(ui.epQ)))}
 function epPickTabs(){return [['all','전체'],['cm','커뮤니티'],['ig','인스타'],['igs','인스스'],['yt','유튜브'],['ytc','유튜브 커뮤']].map(x=>`<button class="${(ui.epPl||'all')===x[0]?'on':''}" onclick="epPickTab('${x[0]}')">${x[1]}</button>`).join('')}
 function epPickItem(p){
- if(p.platform==='cm')return `<button class=ep-pick onclick="epInsertCard('${eventString(p.id)}','cm')"><b><span class=tag>커뮤니티</span> ${esc(p.title||'제목 없음')}</b><span>${esc(p.club||'KBO 팬 커뮤니티')} · ${esc(p.author||'')} · 댓글 ${n((p.comments||[]).length)}</span></button>`;
+ if(p.platform==='cm')return `<button class=ep-pick onclick="epInsertCard('${eventString(p.id)}','cm')"><b><span class=tag>커뮤니티</span> ${esc(p.title||'제목 없음')}</b><span>${esc(p.club||'커뮤니티')} · ${esc(p.author||'')} · 댓글 ${n((p.comments||[]).length)}</span></button>`;
  if(p.platform==='yt'||p.platform==='ytc'){
   const ch=(CH(W())||[]).find(x=>x.id==p.ch),chan=(ch&&ch.name)||p.chn||'유튜브',ex=String(p.body||'').replace(/\s+/g,' ').trim();
   if(p.platform==='yt')return `<button class=ep-pick onclick="epInsertCard('${eventString(p.id)}','yt')"><b><span class=tag>유튜브</span> ${esc(p.title||'제목 없음')}</b><span>${esc(chan)} · ${esc(p.len||'')} · 조회 ${n(p.views)}회 · 댓글 ${n((p.comments||[]).length)}</span></button>`;
