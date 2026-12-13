@@ -271,8 +271,8 @@ test('에타 글 수정: 제목·게시판·작성자·공감/스크랩을 edHtm
  assert.match(html,/<span class=g>게시물 수정<\/span>/);
  // 제목·게시판·작성자 칸이 있다(예전엔 커뮤니티·유튜브에만 제목 칸이 있었다)
  assert.match(html,/id=e_t value="중간고사 기간 도서관 자리"/);
- assert.match(html,/<label class=mut for=e_board>게시판<\/label>/);
- assert.match(html,/<select id=e_board><option selected>자유게시판<\/option>/);
+ assert.match(html,/<label class=mut for=e_board[^>]*>게시판<\/label>/);
+ assert.match(html,/<select id=e_board[^>]*><option selected>자유게시판<\/option>/);
  assert.match(html,/id=e_board_new placeholder="새 게시판 직접 입력\(선택\)"/);
  assert.match(html,/id=e_a value="익명"/);
  assert.match(html,/작성자를 비우면 익명으로 저장됩니다/);
