@@ -297,3 +297,101 @@ test('제목 [팀명] 분류는 가상 IP를 화면에 되살리지 않고 내�
  assert.equal(f.run('cmIdentity.ip(W(),W().posts[0])'),'223.38');
  assert.doesNotMatch(f.run('cmView(W())'),/223\.38|cm-ip/);
 });
+
+/* ---------- 새 글 일괄 등록 댓글의 [구단명] ---------- */
+const cmBlock=comments=>`@: **KBO 공식 팬 커뮤니티**\n**작성일** 2023-05-15 14:30\n[아렌] 오늘 경기 후기\n작성자 | **아렌팬**\n본문\n**댓글**\n${comments}`;
+test('새 글 일괄 등록 댓글의 [구단명]을 구단 색으로 읽고 본문에서 지움',()=>{
+ const f=fixture();
+ f.ctx.blocks=[cmBlock(['**오션팬** [오션] 병원인데 경기 못 봤습니다.',
+  '**로얄팬** [인물: royal-c] [아렌] 순서가 섞여도 됩니다.',
+  '**숲지기** [후기] 병원인데 경기 못 봤어요.',
+  '**타이탄팬** [타이탄 타이거즈] 긴 이름도 됩니다.'].join('\n'))];
+ assert.equal(f.run('reg(W(),blocks,postNow(),"test").errors'),undefined);
+ const p=f.run('JSON.stringify(W().posts[0])'),post=JSON.parse(p);
+ assert.deepEqual(post.comments.map(c=>c.t),['병원인데 경기 못 봤습니다.','순서가 섞여도 됩니다.','[후기] 병원인데 경기 못 봤어요.','긴 이름도 됩니다.']);
+ assert.deepEqual(post.comments.map(c=>f.run(`cmIdentity.clubName(W(),W().posts[0].comments[${post.comments.indexOf(c)}])`)),['오션 샤크스','아렌 브루인스','','타이탄 타이거즈']);
+ assert.equal(f.run('cmIdentity.get(W(),"text:royal-c").club'),'아렌 브루인스');
+ const html=f.run('cmc(W().posts[0],W())');
+ assert.doesNotMatch(html,/\[(아렌|오션|타이탄|인물|IP)\b/);
+ assert.match(html,/\[후기\] 병원인데/);
+ assert.match(html,new RegExp(JSON.parse(f.run('JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),"오션 샤크스").color))')).light));
+});
+test('댓글 [구단명]은 같은 인물의 다른 댓글에서 구단을 지우지 않음',()=>{
+ const f=fixture();
+ f.ctx.blocks=[cmBlock('**오션팬** [인물: ocean-one] [오션] 첫 댓글\n**오션팬** [인물: ocean-one] 구단 표기 없는 두 번째')];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('W().posts[0].comments[0].cmPerson'),f.run('W().posts[0].comments[1].cmPerson'));
+ assert.equal(f.run('cmIdentity.get(W(),"text:ocean-one").club'),'오션 샤크스');
+ assert.equal(f.run('W().posts[0].comments[1].t'),'구단 표기 없는 두 번째');
+});
+test('댓글의 구단이 아닌 [말머리]는 본문에 그대로 남김',()=>{
+ const f=fixture();
+ f.ctx.blocks=[cmBlock('**중립팬** [질문] 이거 어디서 봐요?\n**중립팬** [아렌경기] 붙여 쓴 표기는 구단으로 보지 않음')];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.deepEqual(f.run('JSON.stringify(W().posts[0].comments.map(c=>c.t))'),JSON.stringify(['[질문] 이거 어디서 봐요?','[아렌경기] 붙여 쓴 표기는 구단으로 보지 않음']));
+ assert.equal(f.run('W().posts[0].comments.every(c=>cmIdentity.clubName(W(),c)==="")'),true);
+});
+
+/* ---------- 새 글 일괄 등록 작성자의 [구단명] ---------- */
+const authorBlock=(author,title='[아렌] 오늘 경기 후기',meta='')=>`@: **KBO 공식 팬 커뮤니티**\n${meta}**작성일** 2023-05-15 14:30\n${title}\n작성자 | ${author}\n본문`;
+test('작성자 뒤 [구단명]은 이름에서 떨어져 작성자 구단이 되고 제목 말머리는 남는다',()=>{
+ const f=fixture();
+ f.ctx.blocks=[authorBlock('**직관갈래** [오션]')];
+ assert.equal(f.run('reg(W(),blocks,postNow(),"test").errors'),undefined);
+ const post=JSON.parse(f.run('JSON.stringify(W().posts[0])'));
+ assert.equal(post.author,'직관갈래');
+ assert.equal(post.title,'[아렌] 오늘 경기 후기');
+ assert.equal(post.club,'아렌 브루인스');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),'오션 샤크스');
+ assert.match(f.run('cmIdentity.name(W(),W().posts[0].author,W().posts[0],W().posts[0])'),/cm-name/);
+ f.run('ui.cf="아렌 브루인스"');assert.match(f.run('cmView(W())'),/\[아렌\] 오늘 경기 후기/);
+ assert.doesNotMatch(f.run('cmView(W())'),/직관갈래\*\*|\[오션\]/);
+});
+test('작성자 앞 [구단명]과 구단 아닌 [말머리]도 같은 규칙',()=>{
+ const f=fixture();
+ f.ctx.blocks=[authorBlock('**[오션 샤크스] 바다소년**'),authorBlock('**중립팬** [잡담]','말머리 없는 글', '')];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('W().posts[0].author'),'바다소년');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),'오션 샤크스');
+ // 구단이 아닌 [잡담]은 닉네임에 남고, 제목 말머리도 없어 작성자 구단은 지정되지 않는다.
+ assert.equal(f.run('W().posts[1].author'),'중립팬 [잡담]');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[1].cmPerson).club'),undefined);
+});
+test('작성자 구단 표기가 없으면 제목 [팀명]을 작성자 색으로 빌린다',()=>{
+ const f=fixture();
+ f.ctx.blocks=[authorBlock('**중립팬**','[타이탄] 어제 경기 어땠나요')];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('W().posts[0].title'),'[타이탄] 어제 경기 어땠나요');
+ assert.equal(f.run('W().posts[0].club'),'타이탄 타이거즈');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),'타이탄 타이거즈');
+ assert.match(f.run('cmIdentity.name(W(),W().posts[0].author,W().posts[0],W().posts[0])'),/cm-name/);
+});
+test('작성자 표기가 있으면 제목 말머리보다 작성자 구단이 우선',()=>{
+ const f=fixture();
+ f.ctx.blocks=[authorBlock('**바다소년** [오션]','[아렌] 두 구단 이야기')];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('W().posts[0].club'),'아렌 브루인스');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),'오션 샤크스');
+ assert.equal(f.run('cmIdentity.name(W(),W().posts[0].author,W().posts[0],W().posts[0]).includes("cm-op")'),true);
+});
+test('이미 구단이 있는 인물은 제목 말머리로 덮지 않음',()=>{
+ const f=fixture();
+ f.run('cmIdentity.commit(W(),cmIdentity.plan(W(),[{record:{},nick:"오션팬",person:"text:ocean-a",club:"오션 샤크스"}]))');
+ f.ctx.blocks=[authorBlock('**오션팬**','[아렌] 새 글','**인물 ID** ocean-a\n')];
+ f.run('reg(W(),blocks,postNow(),"test")');
+ assert.equal(f.run('W().posts[0].author'),'오션팬');
+ assert.equal(f.run('cmIdentity.get(W(),"text:ocean-a").club'),'오션 샤크스');
+});
+test('직접 작성에서 구단을 고르지 않아도 제목 [팀명]이 작성자 색으로',()=>{
+ const f=fixture();
+ for(const [id,value] of Object.entries({n_pl:'cm',n_nick:'바다소년',n_title:'[메트로] 직접 쓴 글',n_body:'본문',n_club:'',n_tm:'2023-05-15T14:30',n_person:'',n_ip:''}))f.field(id,value);
+ f.run('ui.np={};npSave()');
+ assert.equal(f.run('W().posts[0].club'),'메트로 드래곤즈');
+ assert.equal(f.run('cmIdentity.get(W(),W().posts[0].cmPerson).club'),'메트로 드래곤즈');
+});
+test('세계관이 아직 없을 때(예시 데이터 생성)에도 구단 표기 때문에 멈추지 않음',()=>{
+ const f=fixture();
+ f.ctx.b='@: **KBO 공식 팬 커뮤니티**\n**작성일** 2023-05-15 14:30\n[아렌] 글\n작성자 | **아렌팬** [오션]\n본문\n**댓글**\n**오션팬** [오션] 댓글';
+ f.run('const keep=S;S=undefined;const p=parse(b);S=keep;window.__p=JSON.stringify([p.bad||"",p.author,p.comments[0].t])');
+ assert.deepEqual(JSON.parse(f.run('window.__p')),['','아렌팬 [오션]','[오션] 댓글']);
+});

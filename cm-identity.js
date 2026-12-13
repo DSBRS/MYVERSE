@@ -98,6 +98,56 @@ const cmIdentity=(()=>{
   for(const c of clubs)for(const k of clubKeys(c))if(k.length>bestLen&&k.includes(key)){best=c;bestLen=k.length}
   return best;
  }
+ // `[구단명]`·`[인물: id]`·`[IP: 1.2]` tokens in any order; the rest stays as the body.
+ // Without a world, `[구단명]` is not consumed so the caller that holds `w` can read it later.
+ function metaTokens(w,text){
+  let t=String(text??''),club='',person='',ip='';
+  const seen=new Set();
+  const read=inner=>{
+   const md=inner.match(/^(인물|IP)\s*:\s*(.*)$/i);
+   if(!md)return false;
+   const kind=/^ip$/i.test(md[1])?'IP':'인물',value=md[2].trim();
+   if(seen.has(kind))throw Error('댓글의 인물·IP 항목이 중복되었습니다.');
+   seen.add(kind);
+   if(kind==='인물'){
+    if(!/^[a-zA-Z0-9_-]{1,80}$/.test(value))throw Error('댓글 인물 ID는 영문·숫자·하이픈·밑줄 1~80자로 입력하세요.');
+    person='text:'+value;
+   }else{
+    if(!validIp(value))throw Error('댓글 가상 IP는 223.38처럼 0~255의 숫자 두 개로 입력하세요.');
+    ip=value;
+   }
+   return true;
+  };
+  for(let guard=0;guard<20;guard++){
+   const m=t.match(/^\s*\[([^\[\]]+)\]\s*/);
+   if(!m)break;
+   if(read(m[1].trim())){t=t.slice(m[0].length);continue}
+   if(!w)break;
+   const c=titleClub(w,'['+m[1]+']');
+   if(!c)break;
+   club=c.name;t=t.slice(m[0].length);
+  }
+  return {t:t.replace(/^\s+/,''),club,person,ip};
+ }
+ // `작성자 | **닉네임** [구단명]` — a `[구단명]` before or after the nickname colours the author, not the name.
+ // A `[말머리]` that is not one of the world's clubs stays in the nickname.
+ function authorTokens(w,text){
+  let t=String(text??'').trim(),club='';
+  if(!w||!t)return {t,club};
+  for(let guard=0;guard<4;guard++){
+   const m=t.match(/^\[([^\[\]]+)\]\s*/),rest=m?t.slice(m[0].length):'';
+   const c=m&&rest.trim()?titleClub(w,'['+m[1]+']'):null;
+   if(!c)break;
+   club=club||c.name;t=rest;
+  }
+  for(let guard=0;guard<4;guard++){
+   const m=t.match(/\s*\[([^\[\]]+)\]\s*$/),rest=m?t.slice(0,m.index):'';
+   const c=m&&rest.trim()?titleClub(w,'['+m[1]+']'):null;
+   if(!c)break;
+   club=club||c.name;t=rest;
+  }
+  return {t:t.trim(),club};
+ }
  function toneStyle(w,club){
   const color=tone(clubOf(w,club)?.color);
   return color?`--cm-light:${color.light};--cm-dark:${color.dark}`:'';
@@ -162,7 +212,8 @@ const cmIdentity=(()=>{
  function read(prefix,record,nickname,w,editing=false){
   try{return plan(w,[{...spec(prefix,record,nickname),known:true}],editing)}catch(e){alert(e.message);return null}
  }
- function parseMetadata(p){
+ // `w`가 있으면 제목과 같은 규칙으로 `[구단명]`까지 읽는다. 없으면 `[인물: ...]`·`[IP: ...]`만 읽고 `[구단명]`은 남겨 둔다.
+ function parseMetadata(p,w=null){
   if(p.platform!=='cm')return p;
   const fields={};
   const metadata=p.cmMetaLines||[];delete p.cmMetaLines;
@@ -174,23 +225,48 @@ const cmIdentity=(()=>{
   });
   if(fields['인물 ID']!==undefined){if(!/^[a-zA-Z0-9_-]{1,80}$/.test(fields['인물 ID']))throw Error('인물 ID는 영문·숫자·하이픈·밑줄 1~80자로 입력하세요.');p.cmPersonHint='text:'+fields['인물 ID'];}
   if(fields['가상 IP']!==undefined){if(!validIp(fields['가상 IP']))throw Error('가상 IP 형식을 확인하세요. 예: 223.38');p.cmIpHint=fields['가상 IP'];}
+  if(w){
+   // `작성자 | **닉네임** [구단명]`: 이름에서 떼어 내 작성자 구단으로 쓴다.
+   const who=authorTokens(w,p.author);
+   if(who.club){p.cmAuthorClub=who.club;p.author=who.t}
+  }
   for(const c of p.comments){
-   let text=c.t,match;
-   const seen=new Set();
-   while(match=text.match(/^\s*\[(인물|IP):\s*([^\]]+)\]\s*/)){
-    if(seen.has(match[1]))throw Error('댓글의 인물·IP 항목이 중복되었습니다.');seen.add(match[1]);
-    if(match[1]==='인물'){if(!/^[a-zA-Z0-9_-]{1,80}$/.test(match[2]))throw Error('댓글 인물 ID 형식을 확인하세요.');c.cmPersonHint='text:'+match[2]}
-    else{if(!validIp(match[2]))throw Error('댓글 가상 IP 형식을 확인하세요.');c.cmIpHint=match[2]}
-    text=text.slice(match[0].length);
-   }
-   c.t=text;
+   const meta=metaTokens(w,c.t);
+   if(meta.person)c.cmPersonHint=meta.person;
+   if(meta.ip)c.cmIpHint=meta.ip;
+   if(meta.club)c.cmClubHint=meta.club;
+   // 표기를 읽었을 때만 본문을 바꾼다(줄바꿈만 있는 본문은 그대로 둔다).
+   if(meta.person||meta.ip||meta.club)c.t=meta.t;
   }
   return p;
  }
- function importPlan(w,p,author=null){return plan(w,[{record:p,nick:p.author,person:author?.person||p.cmPersonHint,ip:author?.ip||p.cmIpHint,club:author?.club},...p.comments.map(c=>({record:c,nick:c.a,person:c.cmPersonHint,ip:c.cmIpHint}))]);}
- function importCommit(w,p,planned){commit(w,planned);for(const record of [p,...p.comments]){delete record.cmPersonHint;delete record.cmIpHint}}
+ function importPlan(w,p,author=null){
+  const comments=p.comments.map(c=>{
+   // `parseMetadata`를 거치지 않은 댓글도 `[구단명]`(그 뒤에 온 `[인물: ...]`·`[IP: ...]` 포함)을 여기서 마저 읽고 본문에서 지운다.
+   const meta=metaTokens(w,c.t);
+   if(meta.person||meta.ip||meta.club)c.t=meta.t;
+   if(c.cmPersonHint&&meta.person&&c.cmPersonHint!==meta.person)throw Error('댓글의 인물·IP 항목이 중복되었습니다.');
+   if(c.cmIpHint&&meta.ip&&c.cmIpHint!==meta.ip)throw Error('댓글의 인물·IP 항목이 중복되었습니다.');
+   const spec={record:c,nick:c.a,person:c.cmPersonHint||meta.person,ip:c.cmIpHint||meta.ip};
+   const club=meta.club||c.cmClubHint;
+   if(club)spec.club=club;
+   return spec;
+  });
+  // 작성자 구단: 화면에서 고른 구단 → `작성자 | **닉네임** [구단명]` → 제목 말머리 구단 순.
+  const who=authorTokens(w,p.author);
+  if(who.club)p.author=who.t;
+  const chosen=author&&author.club!==undefined;
+  let club=chosen?String(author.club):String(p.cmAuthorClub||who.club||'');
+  if(!club){
+   // 별도 지정이 없을 때만 제목의 `[팀명]`을 작성자 색으로 빌려 온다. 이미 구단이 있는 인물은 그대로 둔다.
+   const id=author?.person||p.cmPersonHint||'',old=id?get(w,id):null;
+   if(!old||!old.club)club=(titleClub(w,p.title)||{}).name||'';
+  }
+  return plan(w,[{record:p,nick:p.author,person:author?.person||p.cmPersonHint,ip:author?.ip||p.cmIpHint,club:chosen?club:club||undefined},...comments]);
+ }
+ function importCommit(w,p,planned){commit(w,planned);for(const record of [p,...p.comments]){delete record.cmPersonHint;delete record.cmIpHint;delete record.cmClubHint}delete p.cmAuthorClub}
  function editPlan(w,p,g){
   try{return plan(w,[spec('e',p,g('e_a').value.trim()||p.author,g),...p.comments.map((c,i)=>spec('ec_'+i,c,g('e_ca'+i)?.value.trim()||c.a,g))],true)}catch(e){alert(e.message);return null}
  }
- return {validIp,tone,toneStyle,clubOf,clubName,titleClub,tag,paintNick,clubField,prepare,plan,commit,get,ip,name,fields,select,refreshComposers,spec,read,parseMetadata,importPlan,importCommit,editPlan};
+ return {validIp,tone,toneStyle,clubOf,clubName,titleClub,metaTokens,tag,paintNick,clubField,prepare,plan,commit,get,ip,name,fields,select,refreshComposers,spec,read,parseMetadata,importPlan,importCommit,editPlan};
 })();

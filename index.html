@@ -532,6 +532,8 @@ function parseCommentAdd(head,lines,raw){
  if(body.error)return {bad:'댓글 형식 오류: '+body.error,raw};
  return {raw,platform:'ca',target:plat,query,comments:body.comments,likes:0,views:0,rt:0,up:0,lk:[]};
 }
+// 복붙 해석은 예시 데이터 만들기처럼 세계관이 아직 정해지지 않은 순간에도 돈다. 그때는 구단 표기를 읽지 않고 넘긴다.
+function worldNow(){try{return W()||null}catch(e){return null}}
 function parse(b){
  const story=parseStory(b);
  if(story)return story;
@@ -575,7 +577,7 @@ function parse(b){
   if(s=replyTools.header(l)){const parent=replyStack[s.depth-1];if(parent==null)return{bad:'대댓글의 상위 댓글이 없습니다. ㄴ 개수를 확인하세요.',raw:b};cur={a:s.a,t:s.t,re:parent};p.comments.push(cur);replyStack.length=s.depth+1;replyStack[s.depth]=p.comments.length-1}
   else if(s=l.match(/^\s*\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[1].replace(/^@/,''),t:s[2],re:-1};p.comments.push(cur);top=p.comments.length-1;replyStack.length=1;replyStack[0]=top}
   else if(cur&&l.trim())cur.t+='\n'+l.trim()}
- if(p.platform==='cm'){try{cmIdentity.parseMetadata(p)}catch(e){return{bad:e.message,raw:b}}}
+ if(p.platform==='cm'){try{cmIdentity.parseMetadata(p,worldNow())}catch(e){return{bad:e.message,raw:b}}}
  if(p.platform==='eta'){
   // 에타는 기본 익명이다. `[인물: id]`가 같은 사람을 묶고, 없으면 댓글마다 새 익명 번호를 붙인다.
   const person=v=>String(v||'').replace(/\[인물\s*:\s*([^\]]*)\]/g,(m,id)=>{if(id.trim())p.etaPerson=p.etaPerson||id.trim();return ''});
@@ -1814,32 +1816,10 @@ function bulkCommentParse(text,platform=''){
  }
  return {comments};
 }
-// 커뮤니티 댓글 앞의 `[구단명]`·`[인물: id]`·`[IP: 1.2]`를 읽어 낸다(본문에서는 지운다).
+// 커뮤니티 댓글 앞의 `[구단명]`·`[인물: id]`·`[IP: 1.2]`를 읽어 낸다(본문에서는 지운다). 새 글 일괄 등록과 같은 규칙을 쓴다.
 function bulkCmMeta(text,w){
- let t=String(text??''),club='',person='',ip='';
- const seen=new Set();
- for(let guard=0;guard<20;guard++){
-  const m=t.match(/^\s*\[([^\[\]]+)\]\s*/);
-  if(!m)break;
-  const inner=m[1].trim(),md=inner.match(/^(인물|IP)\s*:\s*(.*)$/i);
-  if(md){
-   const kind=/^ip$/i.test(md[1])?'IP':'인물',value=md[2].trim();
-   if(seen.has(kind))throw Error('댓글의 인물·IP 항목이 중복되었습니다.');
-   seen.add(kind);
-   if(kind==='인물'){
-    if(!/^[a-zA-Z0-9_-]{1,80}$/.test(value))throw Error('댓글 인물 ID는 영문·숫자·하이픈·밑줄 1~80자로 입력하세요.');
-    person='text:'+value;
-   }else{
-    if(!cmIdentity.validIp(value))throw Error('댓글 가상 IP는 223.38처럼 0~255의 숫자 두 개로 입력하세요.');
-    ip=value;
-   }
-   t=t.slice(m[0].length);continue;
-  }
-  const c=cmIdentity.titleClub(w,'['+inner+']');
-  if(!c)break;
-  club=c.name;t=t.slice(m[0].length);
- }
- return {t:t.replace(/^\s+/,''),club,person,ip};
+ const meta=cmIdentity.metaTokens(w,text);
+ return {t:meta.t,club:meta.club,person:meta.person,ip:meta.ip};
 }
 // 기존 `p.comments` 뒤에 이어 붙인다. `re`는 기존 댓글 수만큼 밀어 실제 인덱스로 저장한다.
 // `tag`를 주면 이번 배치로 들어간 댓글 표시가 붙어 나중에 그것만 골라 되돌릴 수 있다.
@@ -2204,12 +2184,14 @@ async function copyUp(id,btn){
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
 function adminView(w){let h=`<div class=top><span class=g>관리</span><button class=l onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme=='dark'?'light':'dark'">${I('moon',20)}</button></div>`;
- h+=`<div class=sec><b>텍스트 일괄 업로드</b><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더, 이야기는 EP.01 | 제목)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}<details><summary>커뮤니티 인물 지정</summary><p class=mut>같은 사람으로 지정하려면 같은 인물 ID를 사용하세요. 닉네임만 같은 사람은 서로 연결하지 않습니다. 예전 배치의 <b>가상 IP</b> 줄과 [IP: ...] 표기는 계속 읽어 들이지만 화면에는 표시하지 않습니다.</p><pre class=pw>**인물 ID** aren-fan-1
+ h+=`<div class=sec><b>텍스트 일괄 업로드</b><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더, 이야기는 EP.01 | 제목)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}<details><summary>커뮤니티 인물 지정</summary><p class=mut>같은 사람으로 지정하려면 같은 인물 ID를 사용하세요. 닉네임만 같은 사람은 서로 연결하지 않습니다. 댓글 앞에 <b>[구단명]</b>(예: <code>[오션]</code>)을 넣으면 그 댓글 작성자가 그 구단 색으로 표시되고, 표기는 본문에서 지워집니다(<code>[인물: ...]</code>과 순서가 섞여도 됩니다). 구단이 아닌 <code>[후기]</code> 같은 말머리는 그대로 본문에 남습니다. 작성자도 <code>작성자 | **닉네임** [구단명]</code>처럼 구단을 적으면 닉네임에서 떨어져 작성자 색이 되고, 작성자 구단을 적지 않으면 제목 <code>[팀명]</code>의 구단으로 색을 칠합니다(제목 말머리는 게시판 분류로 그대로 남습니다). 예전 배치의 <b>가상 IP</b> 줄과 [IP: ...] 표기는 계속 읽어 들이지만 화면에는 표시하지 않습니다.</p><pre class=pw>**인물 ID** aren-fan-1
 **가상 IP** 223.38
 
 **댓글**
 **아렌팬** [인물: aren-fan-1] 작성자입니다.
-**아렌팬** [인물: aren-fan-2] [IP: 118.235] 다른 사람입니다.</pre><p class=mut>제목과 본문은 기존 형식대로 적습니다. 인물을 생략하면 별개 인물로 자동 구분됩니다. 직접 작성·수정 화면에서도 인물을 고를 수 있습니다.</p></details><details><summary>에브리타임(에타) 글 형식</summary><p class=mut><code>@: 에타 | 게시판명</code>으로 시작합니다(<code>에브리타임</code>·<code>eta</code>도 같은 뜻, 게시판을 생략하면 자유게시판). 제목은 첫 줄 <b>**제목**</b>, 작성자는 <code>작성자 | 익명</code>(생략 시 익명), 본문에는 <code>[이미지 1: 설명]</code>을 쓰면 사진 자리가 생깁니다. <code>**공감** 12 | **스크랩** 3</code>은 공감·스크랩 수이고, 댓글은 <code>**댓글**</code> 아래에 <code>**익명** 내용</code>·<code>ㄴ **익명** 내용</code>으로 적습니다. <code>[인물: id]</code>가 같은 댓글은 같은 익명 번호로 묶이고, 작성자와 같은 id면 글쓴이 배지가 됩니다.</p><pre class=pw>@: 에타 | 자유게시판
+**아렌팬** [인물: aren-fan-2] [IP: 118.235] 다른 사람입니다.
+**오션팬** [인물: ocean-fan-1] [오션] 저는 오늘 처음 왔어요.
+**숲지기** [후기] 병원인데 경기 못 봤습니다.</pre><p class=mut>제목과 본문은 기존 형식대로 적습니다. 인물을 생략하면 별개 인물로 자동 구분됩니다. 직접 작성·수정 화면에서도 인물을 고를 수 있습니다.</p></details><details><summary>에브리타임(에타) 글 형식</summary><p class=mut><code>@: 에타 | 게시판명</code>으로 시작합니다(<code>에브리타임</code>·<code>eta</code>도 같은 뜻, 게시판을 생략하면 자유게시판). 제목은 첫 줄 <b>**제목**</b>, 작성자는 <code>작성자 | 익명</code>(생략 시 익명), 본문에는 <code>[이미지 1: 설명]</code>을 쓰면 사진 자리가 생깁니다. <code>**공감** 12 | **스크랩** 3</code>은 공감·스크랩 수이고, 댓글은 <code>**댓글**</code> 아래에 <code>**익명** 내용</code>·<code>ㄴ **익명** 내용</code>으로 적습니다. <code>[인물: id]</code>가 같은 댓글은 같은 익명 번호로 묶이고, 작성자와 같은 id면 글쓴이 배지가 됩니다.</p><pre class=pw>@: 에타 | 자유게시판
 
 **중간고사 기간 도서관 자리**
 
