@@ -29,6 +29,11 @@ render=()=>{rendered.push(1)};ui.tab='ig';ui.view=null;ui.story=null;`);
  return {run};
 }
 const order=run=>run(`JSON.stringify(igStoryAuthors(W(),vis(W(),'igs')))`);
+// 스토리 오버레이의 탭: 좌표가 있는 포인터 클릭만 위치로 나뉜다.
+function tap(run,{clientX,detail,left=0,width=300}={}){
+ const ev={};if(clientX!==undefined)ev.clientX=clientX;if(detail!==undefined)ev.detail=detail;
+ return run(`igStoryTap(${JSON.stringify(ev)},{getBoundingClientRect:()=>({left:${left},width:${width}})})`);
+}
 test('안 읽은 스토리가 있는 계정이 앞, 다 읽은 계정은 뒤(묶음 안 순서는 유지)',()=>{
  const {run}=fixture({seen:`{s5:1}`});
  // 스토리 바 원래 순서는 최신 계정부터(a3,a2,a1). a3만 다 읽었으니 뒤로 간다.
@@ -89,6 +94,61 @@ test('다음 스토리로 넘어가면 그 스토리도 읽음이 되고, 끝나
  run('igNextStory()');
  assert.equal(run('ui.story'),null);
  assert.equal(run('saved.length'),2);
+});
+test('스토리 왼쪽을 탭하면 이전 스토리로, 오른쪽을 탭하면 다음 스토리로 간다',()=>{
+ const {run}=fixture();
+ run(`igOpenStory('a1')`);
+ assert.equal(run('ui.story.i'),0);
+ tap(run,{clientX:290,detail:1}); // 오른쪽
+ assert.equal(run('ui.story.i'),1);
+ assert.match(run('storyOv(W())'),/가 두 번째/);
+ tap(run,{clientX:30,detail:1}); // 왼쪽 35% 안
+ assert.equal(run('ui.story.i'),0);
+ assert.match(run('storyOv(W())'),/가 첫 스토리/);
+});
+test('첫 번째 스토리에서 왼쪽을 탭해도 닫히지 않고 그 스토리에 머문다',()=>{
+ const {run}=fixture();
+ run(`igOpenStory('a1')`);
+ tap(run,{clientX:20,detail:1});
+ assert.equal(run('ui.story.a'),'a1');
+ assert.equal(run('ui.story.i'),0);
+ assert.equal(run('igAccSeen(W(),"a1")'),false); // s2는 아직 안 읽음
+ tap(run,{clientX:20,detail:1});
+ assert.equal(run('ui.story.i'),0);
+});
+test('왼쪽 경계 35%는 다음 스토리 쪽이고, 그보다 왼쪽만 이전이다',()=>{
+ const {run}=fixture();
+ run('ui.story={a:"a1",i:1}');
+ tap(run,{clientX:104,detail:1}); // 300*0.35=105보다 왼쪽
+ assert.equal(run('ui.story.i'),0);
+ run('ui.story={a:"a1",i:0}');
+ tap(run,{clientX:105,detail:1}); // 경계는 다음
+ assert.equal(run('ui.story.i'),1);
+});
+test('이전 스토리로 돌아가도 읽음은 그대로이고, 끝에서 왼쪽을 탭하면 그 자리에 머문다',()=>{
+ const {run}=fixture();
+ run(`igOpenStory('a3')`);
+ assert.equal(run('saved.length'),1); // s5 읽음
+ tap(run,{clientX:10,detail:1});
+ assert.equal(run('ui.story.a'),'a3'); // 한 개뿐인 계정도 닫히지 않는다
+ assert.equal(run('ui.story.i'),0);
+ assert.equal(run('saved.length'),1);
+});
+test('좌표가 없는 키보드 조작·단순 클릭(detail 0)은 다음 스토리로 간다',()=>{
+ const {run}=fixture();
+ run(`igOpenStory('a1')`);
+ tap(run,{clientX:0,detail:0}); // .click()이나 Enter: clientX 0, detail 0
+ assert.equal(run('ui.story.i'),1);
+ tap(run,{}); // 좌표 자체가 없는 호출
+ assert.equal(run('ui.story'),null); // 마지막 스토리였으니 닫힌다
+});
+test('스토리 화면은 오버레이 탭으로 이전/다음을 가르고, 닫기·하단 버튼은 이동을 막는다',()=>{
+ const {run}=fixture();
+ run('ui.story={a:"a1",i:0}');
+ const box=run('storyOv(W())');
+ assert.match(box,/<div class=ov onclick="igStoryTap\(event,this\)">/);
+ assert.match(box,/onclick="event\.stopPropagation\(\);ui\.story=null;render\(\)"/); // 닫기
+ assert.match(box,/<div style="padding:10px 16px 18px;text-align:center" onclick="event\.stopPropagation\(\)">/); // 좋아요·사진·수정 영역
 });
 test('화면을 다시 그리는 것만으로는 저장하지 않는다(무한 저장 루프 방지)',()=>{
  const {run}=fixture();

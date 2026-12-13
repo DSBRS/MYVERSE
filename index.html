@@ -1473,6 +1473,26 @@ function igNextStory(){
  if(igSeenMark(w,ss[i]))save();
  render();
 }
+function igPrevStory(){
+ if(!ui.story)return;
+ const w=W(),ss=igStories(w,ui.story.a),cur=ui.story.i||0;
+ if(cur<=0){render();return} // 첫 스토리에서는 닫지 않고 그대로 머문다
+ const i=cur-1;
+ ui.story.i=i;
+ if(igSeenMark(w,ss[i]))save();
+ render();
+}
+// 스토리 오버레이 클릭·탭: 화면 왼쪽 35%는 이전 스토리, 나머지는 다음 스토리.
+// 좌표가 없는 키보드 조작·단순 .click()(detail 0)은 다음 스토리로 간다.
+function igStoryTap(ev,el){
+ if(ev&&ev.stopPropagation)ev.stopPropagation();
+ let left=false;
+ const rect=el&&el.getBoundingClientRect?el.getBoundingClientRect():null;
+ const x=ev&&typeof ev.clientX==='number'?ev.clientX:NaN;
+ const byPointer=!!(ev&&ev.detail!==0); // 키보드·프로그램 클릭은 detail 0
+ if(byPointer&&rect&&rect.width>0&&Number.isFinite(x))left=x-rect.left<rect.width*0.35;
+ return left?igPrevStory():igNextStory();
+}
 /* ---------- views ---------- */
 function igView(w){
  if(ui.view){
@@ -2914,7 +2934,7 @@ function epPasted(){
 }
 /* ---------- shell ---------- */
 function storyOv(w){const ss=igStories(w,ui.story.a),s=ss[ui.story.i];if(!s){ui.story=null;return''}const a=acc(w,ui.story.a);
- return `<div class=ov onclick="igNextStory()"><div class=row style="padding:12px">${av(a,32)}<b>${esc(a.id)}</b><span style="opacity:.6">${ago(s.time,w)}</span><span style="flex:1"></span><button class=l style="color:#fff" onclick="event.stopPropagation();ui.story=null;render()">${I('close',24)}</button></div>${sti(s)}</div>`}
+ return `<div class=ov onclick="igStoryTap(event,this)"><div class=row style="padding:12px">${av(a,32)}<b>${esc(a.id)}</b><span style="opacity:.6">${ago(s.time,w)}</span><span style="flex:1"></span><button class=l style="color:#fff" onclick="event.stopPropagation();ui.story=null;render()">${I('close',24)}</button></div>${sti(s)}</div>`}
 function navHtml(){
  const tabs=[['ig','cam','인스타'],['x','x','X'],['cm','board','커뮤니티'],['eta','eta','에타'],['yt','play','유튜브'],['ms','news','M스포츠'],['story','book','이야기'],['ad','gear','관리']];
  // Choosing a tab by hand ends any story return, so back never jumps to an old episode.
