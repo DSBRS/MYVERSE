@@ -700,3 +700,12 @@ test('저장값이 없어도 본문의 오른쪽 지시를 따라 말풍선과 �
  assert.equal(run('epById(W(),"e3").rightSpeaker'),'');
  assert.doesNotMatch(run('epView(W(),epById(W(),"e3"))'),/ep-chat-right/);
 });
+test('말풍선 보기 나레이션은 기울임 없이 본문색 15px로 읽힌다',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+ const rule=html.match(/\.ep-chat-narr\{[^}]*\}/)[0];
+ assert.match(rule,/color:var\(--fg\)/);
+ assert.match(rule,/font-style:normal/);
+ assert.doesNotMatch(rule,/italic/);
+ assert.match(rule,/font-size:15px/);
+ assert.match(rule,/line-height:1\.75/);
+});

@@ -200,3 +200,10 @@ test('회색 링은 라이트·다크 모드 모두에서 정의된다',()=>{
  assert.match(html,/prefers-color-scheme:dark\)\{:root:not\(\[data-theme=light\]\) \.ring\.seen\{background:linear-gradient\(45deg,#4a4a4a,#353535\)\}\}/);
  assert.match(html,/:root\[data-theme=dark\] \.ring\.seen\{background:linear-gradient\(45deg,#4a4a4a,#353535\)\}/);
 });
+test('스토리 화면 아래에는 하트 버튼만 있고 좋아요 숫자는 보이지 않는다',()=>{
+ const {run}=fixture();
+ run('ui.story={a:"a1",i:0}');
+ const box=run('storyOv(W())');
+ assert.match(box,/tgl\('s1'\)/); // 좋아요 토글은 그대로
+ assert.doesNotMatch(box,/ui\.lkl/); // 숫자를 여는 클릭 영역은 없다
+});
