@@ -190,6 +190,56 @@ test('이야기 연동: [에타: 제목]·[에브리타임: 글 ID] 카드, 삽�
  assert.equal(run('ui.epBack.ep'),run('W().episodes[0].id'));
  assert.match(run('etaView(W())'),/중간고사 기간 도서관 자리/);
 });
+test('에타 새 글: 등록하면 안 읽은 글·댓글 N 배지가 뜨고, 글을 열면 사라진다',()=>{
+ const {run}=fixture();
+ run(`reg(W(),[${JSON.stringify(BLOCK)}],postNow(W()),'t')`);
+ const id=run('W().posts[0].id');
+ assert.equal(run('W().posts[0].unread'),true);
+ assert.deepEqual(JSON.parse(run('JSON.stringify(W().posts[0].comments.map(c=>!!c.unread))')),[true,true,true,true,true]);
+ const list=run('etaView(W())');
+ assert.ok(list.includes('<div class=eta-t><span class=cm-unread title="읽지 않은 글 또는 댓글" aria-label="읽지 않은 글 또는 댓글">N</span>중간고사 기간 도서관 자리'),list);
+ assert.equal((list.match(/class=cm-unread/g)||[]).length,1);
+ run(`openEtaPost('${id}')`);
+ assert.equal(run('W().posts[0].unread'),undefined);
+ assert.equal(run('W().posts[0].comments.some(c=>c.unread)'),false);
+ run('ui.view=null');
+ const after=run('etaView(W())');
+ assert.doesNotMatch(after,/cm-unread/);
+ assert.ok(after.includes('<div class=eta-t>중간고사 기간 도서관 자리</div>'),after);
+});
+test('에타 기존 글: 댓글 일괄 추가·상세 일괄 추가에서 N 배지가 다시 뜨고 열면 사라진다',()=>{
+ const {run}=fixture();
+ run(`reg(W(),[${JSON.stringify(BLOCK)}],postNow(W()),'t')`);
+ const id=run('W().posts[0].id');
+ run(`openEtaPost('${id}')`);run('ui.view=null');
+ assert.doesNotMatch(run('etaView(W())'),/cm-unread/);
+ // 관리 탭 `@: 댓글 추가 | 에타 | 제목` 경로
+ const add=`@: 댓글 추가 | 에타 | 중간고사 기간 도서관 자리\n**익명** 덧붙임\nㄴ **익명2** 답글`;
+ const res=JSON.parse(run(`JSON.stringify(reg(W(),[${JSON.stringify(add)}],postNow(W()),'ca'))`));
+ assert.equal(res.errors,undefined);
+ const flags=JSON.parse(run('JSON.stringify(W().posts[0].comments.map(c=>!!c.unread))'));
+ assert.deepEqual(flags,[false,false,false,false,false,true,true]);
+ assert.equal(run('W().posts[0].unread'),undefined);
+ assert.equal((run('etaView(W())').match(/class=cm-unread/g)||[]).length,1);
+ run(`openEtaPost('${id}')`);run('ui.view=null');
+ assert.doesNotMatch(run('etaView(W())'),/cm-unread/);
+ // 상세 모달 `+ 댓글 일괄 추가`와 같은 bulkCommentCommit 경로
+ assert.equal(run(`bulkCommentCommit(W(),W().posts[0],[{a:'익명',t:'모달에서 추가',re:-1}])`),1);
+ assert.equal(run('W().posts[0].comments.slice(-1)[0].unread'),true);
+ assert.match(run('etaView(W())'),/cm-unread/);
+ run(`openEtaPost('${id}')`);run('ui.view=null');
+ assert.doesNotMatch(run('etaView(W())'),/cm-unread/);
+});
+test('에타: 예시 데이터와 직접 쓴 글은 N 배지를 달지 않는다',()=>{
+ const {run,field}=fixture();
+ run(`reg(W(),[${JSON.stringify(BLOCK)}],postNow(W()),'예시 데이터',true)`);
+ assert.equal(run('W().posts[0].unread'),undefined);
+ assert.equal(run('W().posts[0].comments.some(c=>c.unread)'),false);
+ for(const [id,value] of Object.entries({n_pl:'eta',n_enick:'',n_eboard:'연애게시판',n_title:'직접 쓴 에타 글',n_body:'본문',n_tm:'2023-05-15T14:30'}))field(id,value);
+ run('ui.np={};npSave()');
+ assert.equal(run('W().posts[1].unread'),undefined);
+ assert.doesNotMatch(run('etaView(W())'),/cm-unread/);
+});
 test('새 게시물 작성의 에타 선택과 관리 탭 에타 이름, 하단 8개 탭',()=>{
  const {run,field}=fixture();
  for(const [id,value] of Object.entries({n_pl:'eta',n_enick:'',n_eboard:'연애게시판',n_title:'새 에타 글',n_body:'본문',n_tm:'2023-05-15T14:30'}))field(id,value);

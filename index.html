@@ -62,7 +62,7 @@ main.eta-detail~button.fab{display:none}
 .eta-row{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid var(--eta-line);align-items:flex-start;cursor:pointer}
 .eta-main{flex:1;min-width:0}
 .eta-b{font-size:11px;font-weight:700;color:var(--eta-ac);margin-bottom:2px}
-.eta-t{font-weight:700;font-size:15px;line-height:1.35;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.eta-t{font-weight:700;font-size:15px;line-height:1.35;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.eta-t .cm-unread{margin:0 5px 0 0}
 .eta-p{color:var(--mut);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .eta-m{color:var(--mut);font-size:11px;margin-top:5px}
 .eta-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:11px;color:var(--mut);min-width:38px;text-align:right}
@@ -1320,6 +1320,8 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
    // 에타는 계정 없이 익명으로만 남기고, 게시판·공감·스크랩 기본값을 채운다.
    p.board=String(p.board||'').trim()||'자유게시판';p.author=String(p.author||'익명').trim()||'익명';
    p.likes=Math.max(0,+p.likes||0);p.scrap=Math.max(0,+p.scrap||0);
+   // 새로 올린 에타 글은 아직 열어보지 않은 글이고, 댓글도 아직 안 읽은 것으로 표시한다(커뮤니티와 동일).
+   if(!commentsRead){p.unread=true;p.comments.forEach(c=>{c.unread=true})}
   }else {
    cmIdentity.importCommit(w,p,identityPlan);
    p.club=(cmIdentity.titleClub(w,p.title)||{}).name||cmIdentity.clubName(w,p)||(clubOf(p.author,w)||{}).name||'';
@@ -1806,7 +1808,7 @@ function bulkCommentCommit(w,p,list,parent=-1,tag=''){
   if(tag)c.addedBy=tag;
   if(p.platform==='ms'){c.up=src.up||0;c.down=src.down||0}
   else if(p.platform==='yt'||p.platform==='ytc'){c.likes=src.likes||0;if(src.heart)c.heart=true;if(src.pin&&c.re<0)c.pin=true}
-  else if(p.platform==='cm')c.unread=true;
+  else if(p.platform==='cm'||p.platform==='eta')c.unread=true;
   // 마지막 댓글에서 7분씩 이어 가되 지금(Math.max(p.time, postNow))을 넘지 않는다.
   at=Math.min(at+42e4,cap);c.time=at;
   added.push(c);
@@ -1904,7 +1906,7 @@ if(ref)blk+='\n기사 | '+ref;
 blk=blk.replace(/\n/,'\n**작성일** '+msDateField(time)+'\n');
 if(parse(blk).bad){alert(parse(blk).bad);return}
 const authorSpec=pl==='cm'?cmIdentity.spec('n',null,parse(blk).author):null;if(authorSpec){try{cmIdentity.plan(w,[authorSpec])}catch(e){alert(e.message);return}}
-w.hashes=w.hashes.filter(h=>h!==hash(blk));const result=reg(w,[blk],time,'직접 작성',false,authorSpec);if(result.errors?.length){alert(result.errors.join('\n'));return}if(qpost&&result.ids.length){const np=w.posts.find(x=>x.id===result.ids[0]);if(np)setQuote(w,np,qpost.id)}if(pl==='cm'&&result.ids.length)LS(w).cm={club:g('n_club'),nick:parse(blk).author,person:w.posts.find(p=>p.id===result.ids[0]).cmPerson};if(pl==='eta'&&result.ids.length)LS(w).eta={board:g('n_eboard'),nick:parse(blk).author};ui.np=null;ui.tab=pl=='igs'?'ig':pl;ui.view=null;save();render()}
+w.hashes=w.hashes.filter(h=>h!==hash(blk));const result=reg(w,[blk],time,'직접 작성',false,authorSpec);if(result.errors?.length){alert(result.errors.join('\n'));return}if(qpost&&result.ids.length){const np=w.posts.find(x=>x.id===result.ids[0]);if(np)setQuote(w,np,qpost.id)}if(pl==='cm'&&result.ids.length)LS(w).cm={club:g('n_club'),nick:parse(blk).author,person:w.posts.find(p=>p.id===result.ids[0]).cmPerson};if(pl==='eta'&&result.ids.length){const own=w.posts.find(x=>x.id===result.ids[0]);if(own){delete own.unread;own.comments.forEach(c=>{delete c.unread})}LS(w).eta={board:g('n_eboard'),nick:parse(blk).author}};ui.np=null;ui.tab=pl=='igs'?'ig':pl;ui.view=null;save();render()}
 const me=w=>w.last?.me||w.last?.ig||(w.accounts[0]||{}).id,lkd=(w,p)=>(p.lk||[]).includes(me(w))||!!w.liked[p.id];
 function igLk(w,p){const L=p.lk||[],t=lk(w,p);return L.length?`<b>${esc(L[0])}</b>님${t>1?' 외 <b>'+n(t-1)+'명</b>이':'이'} 좋아합니다.`:`<b>좋아요 ${n(t)}개</b>`}
 function tgl(pid){const w=W(),p=FP(pid),m=me(w);if(!m)return;p.lk=p.lk||[];const i=p.lk.indexOf(m),k=p.platform=='cm'&&!p.likes?'up':'likes';if(w.liked[pid]&&i<0){delete w.liked[pid]}else if(i>=0){p.lk.splice(i,1);p[k]=Math.max(0,(p[k]||0)-1)}else{p.lk.push(m);p[k]=(p[k]||0)+1}save();render()}
@@ -2052,13 +2054,18 @@ function etaLabels(p){
 }
 function openEtaPost(id){
  const p=FP(id);if(!p||p.platform!=='eta')return;
- if(p.comments.some(c=>c.unread)){p.comments.forEach(c=>{delete c.unread});save()}
+ // 글을 열어보면 안 읽은 글·댓글 표시를 함께 지운다.
+ let dirty=!!p.unread;
+ if(p.unread)delete p.unread;
+ if((p.comments||[]).some(c=>c.unread)){p.comments.forEach(c=>{delete c.unread});dirty=true}
+ if(dirty)save();
  ui.view={id};render();
 }
 function etaRow(w,p){
  const preview=String(p.body||'').replace(/\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\]/g,' ').replace(/\s+/g,' ').trim();
+ const hasUnread=!!p.unread||(p.comments||[]).some(c=>c.unread);
  return `<div class=eta-row data-scroll-key="post:${esc(p.id)}" onclick="openEtaPost('${eventString(p.id)}')">
- <div class=eta-main><div class=eta-b>${esc(etaBoard(p))}${etaHot(p)?'<span class=eta-hot>HOT</span>':''}</div><div class=eta-t>${esc(p.title||'제목 없음')}</div>${preview?`<div class=eta-p>${esc(preview)}</div>`:''}<div class=eta-m>${ago(p.time,w)} · ${esc(p.author||'익명')} · 조회 ${n(p.views)}</div></div>
+ <div class=eta-main><div class=eta-b>${esc(etaBoard(p))}${etaHot(p)?'<span class=eta-hot>HOT</span>':''}</div><div class=eta-t>${hasUnread?'<span class=cm-unread title="읽지 않은 글 또는 댓글" aria-label="읽지 않은 글 또는 댓글">N</span>':''}${esc(p.title||'제목 없음')}</div>${preview?`<div class=eta-p>${esc(preview)}</div>`:''}<div class=eta-m>${ago(p.time,w)} · ${esc(p.author||'익명')} · 조회 ${n(p.views)}</div></div>
  <div class=eta-side><span class=lk>${I('up',13)} ${n(etaLikes(w,p))}</span><span>${I('chat',13)} ${n((p.comments||[]).length)}</span><span>${I('star',13)} ${n(etaScraps(w,p))}</span>${(p.imgs||[]).length?`<span>${I('cam',13)}</span>`:''}</div></div>`;
 }
 function etaComments(p,w){
