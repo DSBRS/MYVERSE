@@ -394,6 +394,27 @@ test('유튜브 매칭: 제목 정확 일치가 부분 일치·최신순보다 �
  run('reg(W(),[c],postNow(W()),"chan")');
  assert.match(run(`W().episodes.find(e=>e.no==='15').body`),/\[유튜브 커뮤니티: 브루인스 TV\]/);
 });
+// --- 제목 자체에 `|`가 든 영상 ---
+test('제목에 |가 든 유튜브 영상도 [유튜브: 제목]·[채널 | 제목]으로 연결',()=>{
+ const {run,context}=fixture();
+ run(`W().channels=[{id:'ch0',name:'W!N BEHIND',handle:'@wn',subs:1}];
+ W().posts.push({id:'pipe',platform:'yt',ch:'ch0',chn:'W!N BEHIND',title:'태윤이의 시즌 12호 홈런! 기분 좋은 일요일의 승리 🐻 | W!N BEHIND',len:'10:12',views:1234,imgs:[],comments:[],body:'오늘 경기 하이라이트',time:postNow(W()),seq:888});`);
+ const hit=q=>JSON.parse(run(`JSON.stringify(epLinkVideo(W(),${JSON.stringify(q)},[]))`));
+ // 제목 전체를 그대로 적은 경우
+ assert.equal(hit('태윤이의 시즌 12호 홈런! 기분 좋은 일요일의 승리 🐻 | W!N BEHIND').id,'pipe');
+ // 제목 앞부분에 `|`가 들어 있어도 `채널 | 제목`으로 읽힌다.
+ assert.equal(hit('W!N BEHIND | 시즌 12호 홈런').id,'pipe');
+ // `제목 앞부분 | 채널` 순서로 적어도 찾는다.
+ assert.equal(hit('시즌 12호 홈런 | W!N BEHIND').id,'pipe');
+ context.text='EP.18 | 제목에 |가 든 영상\n2027년 12월 13일 · 서울\n\n@: 본문\n[유튜브: 태윤이의 시즌 12호 홈런! 기분 좋은 일요일의 승리 🐻 | W!N BEHIND]';
+ run('reg(W(),[text],postNow(W()),"pipe")');
+ assert.match(run(`W().episodes.find(e=>e.no==='18').body`),/\{\{yt:pipe\}\}/);
+});
+test('| 앞이 작성자가 아니면 전체 문자열로 본문을 다시 찾음',()=>{
+ const {run}=fixture();
+ run(`W().posts.push({id:'igpipe',platform:'ig',author:'seoa',body:'W!N BEHIND | 시즌 12호 홈런 영상 공개',imgs:[],comments:[],time:postNow(W()),seq:889,likes:0,views:0});`);
+ assert.equal(run(`epLinkPost(W(),'ig','W!N BEHIND | 시즌 12호 홈런',[])?.id`),'igpipe');
+});
 // --- 태그 안의 대괄호: `[유튜브: [하이라이트] 제목]` ---
 test('대괄호 제목 태그: [유튜브: [하이라이트] …]·[유튜브 커뮤니티: [구단캠] …]·[커뮤니티: [잡담] …]를 마지막 ]까지 연결',()=>{
  const {run,context}=fixture();
