@@ -28,7 +28,7 @@ nav button span{white-space:nowrap;letter-spacing:-.3px;max-width:100%;overflow:
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input,.row select{min-width:0}button.l{display:inline-flex;align-items:center}.ab{display:inline-flex;align-items:center;gap:4px}.mut{color:var(--mut);font-size:12px}.pw{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
 .vf{color:#1d9bf0;font-size:11px}.sec{padding:12px 16px;border-bottom:1px solid var(--ln)}
 .stories{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:10px 16px;border-bottom:1px solid var(--ln)}.stories::-webkit-scrollbar{display:none}
-.st{text-align:center;font-size:11px;width:62px;flex:none}.ring{padding:2px;border-radius:50%;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);display:inline-block}.ring .av{border:2px solid var(--bg)}
+.st{text-align:center;font-size:11px;width:62px;flex:none}.ring{padding:2px;border-radius:50%;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);display:inline-block}.ring .av{border:2px solid var(--bg)}.ring.seen{background:linear-gradient(45deg,#d6d6d6,#bfbfbf)}.ring.seen .av{border-color:var(--bg)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ring.seen{background:linear-gradient(45deg,#4a4a4a,#353535)}}:root[data-theme=dark] .ring.seen{background:linear-gradient(45deg,#4a4a4a,#353535)}:root[data-theme=light] .ring.seen{background:linear-gradient(45deg,#d6d6d6,#bfbfbf)}
 .ac{display:flex;flex-direction:column;align-items:center;flex:none}.vl{flex:1;width:2px;background:var(--ln);margin-top:4px;min-height:12px}.mn{color:#1d9bf0;cursor:pointer}.slot{position:relative;background:var(--sub);overflow:hidden}.slot img{width:100%;display:block;object-fit:cover}.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mut);text-align:center;padding:16px;font-size:13px;min-height:120px}.ctl{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;padding:6px;background:rgba(0,0,0,.5)}.ctl button{font-size:12px;padding:3px 10px}.igm{position:relative}.sl{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.sl::-webkit-scrollbar{display:none}.sq{flex:0 0 100%;aspect-ratio:1/1;scroll-snap-align:start}.sq img,.sq .ph{height:100%}.cnt{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px}.xg{display:grid;gap:2px;border-radius:14px;overflow:hidden;margin-top:8px;border:1px solid var(--ln)}.xg.n2,.xg.n3,.xg.n4{grid-template-columns:1fr 1fr}.cmi{margin:8px 0;border-radius:4px}.c2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ov2{position:fixed;inset:0;background:var(--bg);color:var(--fg);z-index:30;overflow-y:auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}.fab{position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;z-index:7;opacity:.9}.fab.on{background:var(--ac);color:#fff;border:0}.f2{bottom:calc(112px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg)}.cpz{padding:10px 16px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}.thw{position:relative}.th{aspect-ratio:16/9;flex:0 0 100%;scroll-snap-align:start}.th img,.th .ph{height:100%;width:100%}.dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;padding:1px 6px;border-radius:4px;z-index:2}.ban{height:90px;background:var(--sub) center/cover}.opn{background:var(--sub);padding:0 6px;border-radius:10px}.pl{position:relative;border:1px solid var(--ln);border-radius:20px;padding:8px 14px;margin:4px 0;display:flex;justify-content:space-between;overflow:hidden}.plb{position:absolute;left:0;top:0;bottom:0;background:var(--sub)}.pl span,.pl b{position:relative}.cm1{padding:14px 16px;border-bottom:1px solid var(--ln)}.nk{font-weight:700;font-size:14px;margin-bottom:3px}.tx{font-size:14px;line-height:1.55}.mt{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:12px;margin-top:6px}.rp{display:flex;gap:8px;margin-top:12px}.arr{color:var(--mut);padding-top:10px;flex:none}.rb{flex:1;min-width:0;background:var(--sub);border-radius:6px}.ri{padding:10px 12px}.ri+.ri{border-top:1px solid var(--ln)}.qt{border:1px solid var(--ln);border-radius:12px;padding:8px 12px;margin-top:8px}.cap{padding:2px 16px}.cc{padding:10px 16px;border-bottom:1px solid var(--ln);font-size:14px;line-height:1.5}.cc.re{background:var(--sub);padding-left:32px}.cc b{font-weight:700}
 .ig-frame{position:relative}
 .ig-frame .sl{overscroll-behavior-x:contain}
@@ -1417,7 +1417,7 @@ const SAMPLE=`@: **커뮤니티**
 
 **ocean_17** 부럽습니다...
 ㄴ **wings_daily** 행복합니다.^^`;
-function mkWorld(name,seed){const w={id:uid(),name,clubs:mkClubs(),accounts:[],posts:[],uploads:[],hashes:[],liked:{},scrapped:{},etaName:'에브리타임',channels:[],subs:[],pv:{},episodes:[],lore:''};return w}
+function mkWorld(name,seed){const w={id:uid(),name,clubs:mkClubs(),accounts:[],posts:[],uploads:[],hashes:[],liked:{},scrapped:{},etaName:'에브리타임',channels:[],subs:[],pv:{},episodes:[],lore:'',seen:{}};return w}
 function seed(){
  const a=mkWorld('세계관 A'),b=mkWorld('세계관 B');
  a.accounts.push({id:'chadoyoon31',nick:'차도윤',emoji:'⚾',bio:'아렌 브루인스 #31 CF',type:'선수',verified:true,club:'아렌 브루인스',followers:182000,following:12},{id:'seoa.daily',nick:'윤서아',emoji:'🌷',bio:'일상·뷰티·패션',type:'인플루언서',verified:true,club:'',followers:240000,following:88});
@@ -1446,6 +1446,33 @@ function cmts(p,w,mode){return p.comments.map((c,i)=>{const par=c.re>=0?p.commen
  const nm=mode=='cm'?nick(c.a,w):`<b>${mode=='x'?'@':''}${esc(c.a)}</b>`;
  const pre=par?`<span class=mut>↳ ${esc(par.a)} </span>`:'';
  return `<div class="cc${par?' re':''}">${nm} ${pre}<span class=pw>${fmt(c.t)}</span></div>`}).join('')}
+/* ---------- 인스타그램 스토리 읽음 ---------- */
+// 읽은 스토리 ID는 세계관 `w.seen`에 남긴다: 새로고침·동기화 뒤에도 그대로다.
+// `w.seen`이 없는 예전 세계관은 읽기에서 만들지 않고, 실제로 읽을 때만 만든다.
+const igSeen=(w,id)=>!!(w&&w.seen&&w.seen[id]);
+const igStories=(w,author)=>vis(w,'igs').filter(s=>s.author==author).reverse(); // 화면과 같은 순서: 예전 스토리부터
+const igAccSeen=(w,author)=>{const ss=igStories(w,author);return !!ss.length&&ss.every(s=>igSeen(w,s.id))};
+const igFirstUnread=(w,author)=>{const i=igStories(w,author).findIndex(s=>!igSeen(w,s.id));return i<0?0:i};
+// 스토리 바: 안 읽은 게 있는 계정이 앞, 다 읽은 계정이 뒤. 각 묶음 안의 순서는 그대로 둔다.
+const igStoryAuthors=(w,ss)=>{const by={};ss.forEach(s=>(by[s.author]=by[s.author]||[]).push(s));
+ return Object.keys(by).sort((a,b)=>Number(igAccSeen(w,a))-Number(igAccSeen(w,b)))}
+// 스토리를 실제로 볼 때만 읽음으로 남기고, 새로 추가될 때만 저장한다(render() 중 저장 루프 방지).
+function igSeenMark(w,s){if(!s||igSeen(w,s.id))return false;(w.seen||(w.seen={}))[s.id]=1;return true}
+function igOpenStory(author,index){
+ const w=W(),ss=igStories(w,author);if(!ss.length)return;
+ const i=index==null?igFirstUnread(w,author):Math.max(0,Math.min(index,ss.length-1));
+ ui.story={a:author,i};
+ if(igSeenMark(w,ss[i]))save();
+ render();
+}
+function igNextStory(){
+ if(!ui.story)return;
+ const w=W(),ss=igStories(w,ui.story.a),i=(ui.story.i||0)+1;
+ if(i>=ss.length){ui.story=null;render();return}
+ ui.story.i=i;
+ if(igSeenMark(w,ss[i]))save();
+ render();
+}
 /* ---------- views ---------- */
 function igView(w){
  if(ui.view){
@@ -1454,8 +1481,8 @@ function igView(w){
   if(ui.view.t=='dm')return dmView(w);
   return '';
  }
- const ps=vis(w,'ig'),ss=vis(w,'igs'),by={};ss.forEach(s=>(by[s.author]=by[s.author]||[]).push(s));
- let h=`<div class=top><span class=g>Instagram</span><button class=l aria-label="다이렉트 메시지" onclick="dmListOpen()">${I('dm',22)}</button></div><div class=stories>`+Object.keys(by).map(k=>{const a=acc(w,k);return `<div class=st onclick="ui.story={a:'${eventString(k)}',i:0};render()"><span class=ring>${av(a,54)}</span><div>${esc(a.id.slice(0,10))}</div></div>`}).join('')+`</div>`;
+ const ps=vis(w,'ig'),ss=vis(w,'igs');
+ let h=`<div class=top><span class=g>Instagram</span><button class=l aria-label="다이렉트 메시지" onclick="dmListOpen()">${I('dm',22)}</button></div><div class=stories>`+igStoryAuthors(w,ss).map(k=>{const a=acc(w,k),seen=igAccSeen(w,k);return `<div class=st onclick="igOpenStory('${eventString(k)}')"><span class="ring${seen?' seen':''}">${av(a,54)}</span><div>${esc(a.id.slice(0,10))}</div></div>`}).join('')+`</div>`;
  h+=ps.map(p=>{const a=acc(w,p.author),open=ui.view&&0;return `<div data-scroll-key="post:${esc(p.id)}" style="border-bottom:1px solid var(--ln);padding-bottom:8px"><div class=row style="padding:8px 16px" onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,32)}<b>${esc(a.id)}</b>${vf(a)}</div>
  ${igm(w,p)}
  <div class=row style="padding:6px 12px;gap:12px"><button class=l onclick="tgl('${eventString(p.id)}')">${hi(w,p,24)}</button><button class=l onclick="ui.sc=ui.sc=='${eventString(p.id)}'?0:'${eventString(p.id)}';render()">${I('chat',24)}</button></div>
@@ -2798,9 +2825,11 @@ function epGoIg(id){const p=FP(id);if(!p||p.platform!=='ig')return;epRememberBac
 // so closing it lands back on the same episode and scroll position.
 function epGoIgs(id){
  const p=FP(id);if(!p||p.platform!=='igs')return;
- const ss=vis(W(),'igs').filter(s=>s.author==p.author).reverse(),i=ss.findIndex(s=>s.id==id);
+ const w=W(),ss=igStories(w,p.author),i=ss.findIndex(s=>s.id==id);
  if(i<0)return;
- ui.ex=null;ui.sc=0;ui.lkl=null;ui.msBack=null;ui.arm='';ui.story={a:p.author,i};render();
+ ui.ex=null;ui.sc=0;ui.lkl=null;ui.msBack=null;ui.arm='';ui.story={a:p.author,i};
+ if(igSeenMark(w,ss[i]))save();
+ render();
 }
 function epGoYt(id){
  const p=FP(id);if(!p||p.platform!=='yt')return;
@@ -2884,8 +2913,8 @@ function epPasted(){
  },0);
 }
 /* ---------- shell ---------- */
-function storyOv(w){const ss=vis(w,'igs').filter(s=>s.author==ui.story.a).reverse(),s=ss[ui.story.i];if(!s){ui.story=null;return''}const a=acc(w,ui.story.a);
- return `<div class=ov onclick="ui.story.i++;render()"><div class=row style="padding:12px">${av(a,32)}<b>${esc(a.id)}</b><span style="opacity:.6">${ago(s.time,w)}</span><span style="flex:1"></span><button class=l style="color:#fff" onclick="event.stopPropagation();ui.story=null;render()">${I('close',24)}</button></div>${sti(s)}</div>`}
+function storyOv(w){const ss=igStories(w,ui.story.a),s=ss[ui.story.i];if(!s){ui.story=null;return''}const a=acc(w,ui.story.a);
+ return `<div class=ov onclick="igNextStory()"><div class=row style="padding:12px">${av(a,32)}<b>${esc(a.id)}</b><span style="opacity:.6">${ago(s.time,w)}</span><span style="flex:1"></span><button class=l style="color:#fff" onclick="event.stopPropagation();ui.story=null;render()">${I('close',24)}</button></div>${sti(s)}</div>`}
 function navHtml(){
  const tabs=[['ig','cam','인스타'],['x','x','X'],['cm','board','커뮤니티'],['eta','eta','에타'],['yt','play','유튜브'],['ms','news','M스포츠'],['story','book','이야기'],['ad','gear','관리']];
  // Choosing a tab by hand ends any story return, so back never jumps to an old episode.
