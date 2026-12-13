@@ -70,7 +70,7 @@ const viewState=(()=>{
  }
  function before(){
   cancelAnimationFrame(recordFrame);recordFrame=0;remember();rememberDrafts();stop();observer?.disconnect();
-  if(current&&key(route())!==current){ui.rt=null;ui.msReply=null;ui.ce=null;ui.bc=null;}
+  if(current&&key(route())!==current){ui.rt=null;ui.msReply=null;ui.ce=null;ui.bc=null;ui.dmEd=null;}
   return Array.from(root()?.querySelectorAll('.ov2')||[],el=>({top:el.scrollTop,id:el.querySelector('input,textarea,form')?.id||''}));
  }
  function after(overlays=[]){
@@ -94,7 +94,7 @@ const viewState=(()=>{
    return;
   }
   if(epFallback())return;
-  ui.view=null;render();
+  ui.view=null;ui.dmEd=null;render();
  }
  // Reading a story is never lost: with no browser history to return to, reopen the
  // episode and put its card back under the top bar.
@@ -104,7 +104,7 @@ const viewState=(()=>{
   const world=S.worlds.find(w=>w.id===S.cur),ep=world&&(world.episodes||[]).find(e=>e.id===target.ep);
   if(!ep)return false;
   ui.epBack=null;ui.tab='story';ui.view={t:'ep',id:ep.id};
-  ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.bc=null;
+  ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.bc=null;ui.dmEd=null;
   render();
   if(target.card)reveal('epcard:'+target.card);
   return true;
@@ -124,7 +124,7 @@ const viewState=(()=>{
   const view=keep?r.view:null;
   fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;ui.epBack=null;
   ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;
-  ui.dmNew=0;ui.dmDel=0;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';ui.bc=null;
+  ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';ui.bc=null;
   render();
  }
  function clearComposer(){

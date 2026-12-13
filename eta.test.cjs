@@ -259,3 +259,62 @@ test('새 게시물 작성의 에타 선택과 관리 탭 에타 이름, 하단 
  assert.match(nav,/에타/);
  assert.match(nav,/>에</);
 });
+
+test('에타 글 수정: 제목·게시판·작성자·공감/스크랩을 edHtml에서 고쳐 저장',()=>{
+ const {run,field}=fixture();
+ run(`reg(W(),[${JSON.stringify(BLOCK)}],postNow(W()),'t')`);
+ const id=run('W().posts[0].id');
+ const tm=run('msDateField(W().posts[0].time)');
+ const before=JSON.parse(run('JSON.stringify(W().posts[0])'));
+ run(`ui.ed='${id}'`);
+ const html=run('edHtml(W())');
+ assert.match(html,/<span class=g>게시물 수정<\/span>/);
+ // 제목·게시판·작성자 칸이 있다(예전엔 커뮤니티·유튜브에만 제목 칸이 있었다)
+ assert.match(html,/id=e_t value="중간고사 기간 도서관 자리"/);
+ assert.match(html,/<label class=mut for=e_board>게시판<\/label>/);
+ assert.match(html,/<select id=e_board><option selected>자유게시판<\/option>/);
+ assert.match(html,/id=e_board_new placeholder="새 게시판 직접 입력\(선택\)"/);
+ assert.match(html,/id=e_a value="익명"/);
+ assert.match(html,/작성자를 비우면 익명으로 저장됩니다/);
+ assert.match(html,/id=e_s value="3"/);
+ // 고쳐서 저장
+ field('e_t','고친 제목');
+ field('e_a','');
+ field('e_b','고친 본문');
+ field('e_l','21');
+ field('e_s','9');
+ field('e_board','연애게시판');
+ field('e_board_new','');
+ field('e_tm',tm);
+ run('saveEd()');
+ const p=JSON.parse(run('JSON.stringify(W().posts[0])'));
+ assert.equal(p.title,'고친 제목');
+ assert.equal(p.board,'연애게시판');
+ assert.equal(p.author,'익명','비운 작성자는 익명으로');
+ assert.equal(p.likes,21);
+ assert.equal(p.scrap,9);
+ assert.equal(p.body,'고친 본문');
+ assert.equal(p.time,before.time,'시간을 건드리지 않으면 그대로');
+ assert.equal(run('W().accounts.length'),0,'에타 익명 작성자로 계정을 만들지 않는다');
+ assert.equal(run('ui.ed'),null);
+ // 목록·상세에도 새 제목·게시판
+ run('ui.view=null');
+ assert.match(run('etaView(W())'),/고친 제목/);
+ run(`ui.view={id:'${id}'}`);
+ assert.match(run('etaView(W())'),/고친 제목/);
+ // 목록에 없는 새 게시판은 직접 입력해 바꾼다
+ run(`ui.ed='${id}'`);
+ field('e_t','졸업생 글');
+ field('e_a','하늘');
+ field('e_b','본문2');
+ field('e_l','3');
+ field('e_s','0');
+ field('e_board','자유게시판');
+ field('e_board_new','졸업생게시판');
+ field('e_tm',tm);
+ run('saveEd()');
+ assert.equal(run('W().posts[0].board'),'졸업생게시판');
+ assert.equal(run('W().posts[0].author'),'하늘');
+ assert.equal(run('W().accounts.length'),0);
+ assert.ok(JSON.parse(run('JSON.stringify(etaBoards(W()))')).includes('졸업생게시판'));
+});

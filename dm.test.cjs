@@ -390,3 +390,101 @@ test('render: 인스타 상단 비행기 버튼과 DM 화면이 실제 렌더 �
  assert.equal(app.classList.contains('dm-on'),false);
  assert.match(app.innerHTML,/<nav>/);
 });
+
+test('DM 편집 모드: 연필을 켜면 메시지마다 수정·삭제 버튼이 함께 뜨고, 끄면 사라진다',()=>{
+ const {run}=fixture();
+ run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[{id:'a1',from:'alice',text:'하나',time:${T}},{id:'b1',from:'bob',text:'둘',time:${T+60000}}]}];ui.view={t:'dm',id:'t1'};ui.dmDel=0;`);
+ const plain=run(`dmThreadView(W())`);
+ assert.doesNotMatch(plain,/aria-label="메시지 수정"/);
+ assert.doesNotMatch(plain,/aria-label="메시지 삭제"/);
+ // 헤더의 연필은 편집 모드 토글
+ assert.match(plain,/aria-label="메시지 편집"[^>]*aria-pressed="false"/);
+ run('ui.dmDel=1');
+ const html=run(`dmThreadView(W())`);
+ assert.equal((html.match(/aria-label="메시지 수정"/g)||[]).length,2);
+ assert.equal((html.match(/aria-label="메시지 삭제"/g)||[]).length,2);
+ assert.match(html,/class=dm-ctl><button class=dm-e type=button aria-label="메시지 수정" title="메시지 수정" onclick="dmEditOpen\('t1','a1'\)"/);
+ assert.match(html,/onclick="dmDel\('t1','a1'\)">✕<\/button><\/span>/);
+ assert.match(html,/aria-label="메시지 편집"[^>]*aria-pressed="true"/);
+ // 두 버튼은 한 묶음(dm-ctl)이라 말풍선이 받는 여백이 한 칸뿐이다
+ assert.match(file,/\.dm-ctl\{[^}]*display:inline-flex/);
+ assert.match(file,/\.dm-e\{[^}]*min-width:22px;min-height:26px/);
+});
+
+test('메시지 수정 모달: 보낸 사람·내용·시간을 고쳐 저장하고 시간순으로 다시 정렬',()=>{
+ const {run,json,elements}=fixture();
+ const set=(id,value)=>elements[id]={value,setCustomValidity(){},reportValidity(){}};
+ run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[
+  {id:'m1',from:'alice',text:'하나 [이미지 1: 사진]',media:{'1':{cap:'사진',video:false,img:'imgA'}},time:${T}},
+  {id:'m2',from:'bob',text:'둘',time:${T+60000}},
+  {id:'m3',from:'alice',text:'셋',time:${T+120000}}
+ ]}];ui.view={t:'dm',id:'t1'};ui.dmDel=1;dmEditOpen('t1','m1');`);
+ assert.equal(run('ui.dmEd.tid'),'t1');
+ assert.equal(run('ui.dmEd.mid'),'m1');
+ const modal=run(`dmEdHtml(W())`);
+ assert.match(modal,/<div class=ov2>/);
+ assert.match(modal,/<span class=g>메시지 수정<\/span>/);
+ assert.match(modal,/onclick="ui.dmEd=null;ui.arm='';render\(\)"/);
+ assert.match(modal,/onclick="dmEditSave\(\)"/);
+ // 보낸 사람은 대화방 참가자 중에서 고른다
+ assert.match(modal,/id=dm_ef/);
+ assert.match(modal,/<option value="alice" selected>@alice<\/option>/);
+ assert.match(modal,/value="bob"[^>]*>@bob/);
+ // 내용은 줄바꿈 그대로, 날짜·시간은 지금 값으로 시작
+ assert.match(modal,/id=dm_et style="min-height:120px">하나 \[이미지 1: 사진\]<\/textarea>/);
+ assert.match(modal,new RegExp(`id="dm_etm" type=datetime-local required value="${run(`msDateField(${T})`)}"`));
+ set('dm_ef','bob');
+ set('dm_et','하나 [이미지 1: 새 사진]\n둘째 줄');
+ set('dm_etm','2026-12-12T21:33');
+ run('dmEditSave()');
+ const msgs=json('W().dms[0].msgs');
+ assert.deepEqual(msgs.map(m=>m.id),['m2','m3','m1'],'시간을 뒤로 옮기면 뒤로 정렬');
+ const m=msgs[2];
+ assert.equal(m.from,'bob');
+ assert.equal(m.text,'하나 [이미지 1: 새 사진]\n둘째 줄');
+ assert.equal(m.time,new Date(2026,11,12,21,33).getTime());
+ // 슬롯 번호가 그대로면 올려 둔 사진 ID는 보존되고 설명만 새 본문을 따른다
+ assert.equal(m.media['1'].img,'imgA');
+ assert.equal(m.media['1'].cap,'새 사진');
+ assert.equal(run('ui.dmEd'),null);
+ assert.equal(run('ui.arm'),'');
+});
+
+test('참가자가 아닌 보낸 사람은 무시하고, 같은 시각이 되는 수정은 원래 순서를 지킨다',()=>{
+ const {run,elements}=fixture();
+ const set=(id,value)=>elements[id]={value,setCustomValidity(){},reportValidity(){}};
+ run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[
+  {id:'m1',from:'alice',text:'하나',time:${T}},
+  {id:'m2',from:'bob',text:'둘',time:${T+60000}},
+  {id:'m3',from:'alice',text:'셋',time:${T+120000}}
+ ]}];ui.view={t:'dm',id:'t1'};dmEditOpen('t1','m3');`);
+ set('dm_ef','carol');
+ set('dm_et','셋');
+ set('dm_etm','2026-12-12T21:31');
+ run('dmEditSave()');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(W().dms[0].msgs.map(m=>m.id))')),['m1','m2','m3'],'같은 시각이면 기존 인덱스 순서');
+ assert.equal(run(`W().dms[0].msgs.find(m=>m.id=='m3').from`),'alice','참가자가 아니면 그대로');
+ // 빈 내용은 저장하지 않고 모달도 열어 둔다
+ run(`dmEditOpen('t1','m2')`);
+ set('dm_et','   ');
+ run('dmEditSave()');
+ assert.equal(run(`W().dms[0].msgs.find(m=>m.id=='m2').text`),'둘');
+ assert.equal(run('ui.dmEd.mid'),'m2');
+});
+
+test('메시지 수정 모달의 삭제는 두 번 눌러 확인하고 모달을 닫는다',()=>{
+ const {run,json}=fixture();
+ run(`W().dms=[{id:'t1',members:['alice','bob'],msgs:[{id:'a1',from:'alice',text:'하나',time:${T}},{id:'b1',from:'bob',text:'둘',time:${T+60000}}]}];ui.view={t:'dm',id:'t1'};ui.dmDel=1;dmEditOpen('t1','b1');`);
+ assert.match(run(`dmEdHtml(W())`),/>메시지 삭제<\/button>/);
+ run('dmEdDrop()');
+ assert.equal(run('W().dms[0].msgs.length'),2,'첫 탭은 확인만');
+ assert.match(run(`dmEdHtml(W())`),/>정말 삭제<\/button>/);
+ run('dmEdDrop()');
+ assert.deepEqual(json('W().dms[0].msgs.map(m=>m.id)'),['a1']);
+ assert.equal(run('ui.dmEd'),null);
+ assert.equal(run('ui.arm'),'');
+ // 방을 나가면(뒤로 가기·다른 대화 열기) 수정 모달은 닫힌다
+ run(`W().dms[0].msgs.push({id:'b2',from:'bob',text:'셋',time:${T+120000}});dmEditOpen('t1','b2')`);
+ run(`dmOpen('t1')`);
+ assert.equal(run('ui.dmEd'),null);
+});
