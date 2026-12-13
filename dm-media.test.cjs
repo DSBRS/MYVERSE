@@ -60,9 +60,12 @@ test('DM 말풍선: 빈 슬롯은 탭해서 올리고, 슬롯만 있는 메시�
  assert.match(html,/ep-media-empty-t>경기장/);
  assert.match(html,/dm-b dm-b-media/);
  assert.doesNotMatch(html,/\[이미지 1|\[사진 1|\[영상 1/);
- // 슬롯만 있는 메시지에는 글 상자를 만들지 않는다.
+ // 슬롯만 있는 메시지에는 글 상자를 만들지 않고, 말풍선에 사진을 꽉 채운다.
  const bubble1=html.slice(html.indexOf('data-msg="m1"'),html.indexOf('data-msg="m2"'));
  assert.doesNotMatch(bubble1,/dm-b-text/);
+ assert.match(bubble1,/dm-b dm-b-media dm-b-only/);
+ // 글과 슬롯이 함께 있으면 여백 있는 말풍선.
+ assert.doesNotMatch(html.slice(html.indexOf('data-msg="m2"'),html.indexOf('data-msg="m3"')),/dm-b-only/);
  // 영상 슬롯 안내
  assert.match(html,/탭하여 장면 사진 올리기/);
  // 글과 슬롯이 함께 있으면 글도 그대로 보인다.
