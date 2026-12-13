@@ -1197,7 +1197,7 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
   if(p.platform==='ca'){
    const target=caFind(w,p,batch);
    if(!target){(up.errors ||= []).push(`댓글 대상 글을 찾지 못했습니다: ${p.query}`);up.commentFails=(up.commentFails||0)+1;continue}
-   let added;try{added=bulkCommentCommit(w,target,p.comments)}catch(e){(up.errors ||= []).push(e.message);up.commentFails=(up.commentFails||0)+1;continue}
+   let added;try{added=bulkCommentCommit(w,target,p.comments,-1,up.id)}catch(e){(up.errors ||= []).push(e.message);up.commentFails=(up.commentFails||0)+1;continue}
    (up.commentAdds ||= []).push({postId:target.id,count:added});continue;
   }
   const h=hash(b);if(w.hashes.includes(h)||(p.platform==='ms'&&p.msKey&&msByKey(w,p.msKey))){up.skip++;continue}
@@ -1656,13 +1656,15 @@ function bulkCmMeta(text,w){
  return {t:t.replace(/^\s+/,''),club,person,ip};
 }
 // 기존 `p.comments` 뒤에 이어 붙인다. `re`는 기존 댓글 수만큼 밀어 실제 인덱스로 저장한다.
-function bulkCommentCommit(w,p,list,parent=-1){
+// `tag`를 주면 이번 배치로 들어간 댓글 표시가 붙어 나중에 그것만 골라 되돌릴 수 있다.
+function bulkCommentCommit(w,p,list,parent=-1,tag=''){
  if(!p||!Array.isArray(list)||!list.length)return 0;
  const base=p.comments.length,cap=Math.max(p.time??0,postNow(w));
  let at=base?ct(p,base-1,w):(p.time??0);
  const added=[];
  for(const src of list){
   const c={a:src.a,t:src.t,re:src.re>=0?base+src.re:(parent>=0&&parent<base?parent:-1)};
+  if(tag)c.addedBy=tag;
   if(p.platform==='ms'){c.up=src.up||0;c.down=src.down||0}
   else if(p.platform==='yt'||p.platform==='ytc'){c.likes=src.likes||0;if(src.heart)c.heart=true;if(src.pin&&c.re<0)c.pin=true}
   else if(p.platform==='cm')c.unread=true;
@@ -1963,8 +1965,17 @@ function rd(el,cb){const f=el.files[0];if(!f)return;const r=new FileReader();r.o
 async function restore(t){try{await mv.restore(JSON.parse(t))}catch(e){ui.msg='복원 실패 · MYVERSE JSON 백업을 선택하세요.';render()}}
 function arm(k,f){if(ui.arm==k){ui.arm='';f();save();render()}else{ui.arm=k;render()}}
 function undo(id){if(ui.arm!='u'+id){ui.arm='u'+id;return render()}const w=W(),u=w.uploads.find(x=>x.id==id);
- // 이 배치로 이어 붙인 댓글만 뒤에서부터 정확히 지운다(기존 댓글은 그대로).
- if(u&&u.commentAdds){const cut=new Map();for(const a of u.commentAdds)cut.set(a.postId,(cut.get(a.postId)||0)+a.count);for(const [pid,count] of cut){const p=w.posts.find(x=>x.id==pid);if(!p||!count)continue;p.comments.splice(Math.max(0,p.comments.length-count),Math.min(count,p.comments.length))}}
+ // 이 배치로 이어 붙인 댓글만 지운다. 나중에 달린 댓글이 있어도 표시(addedBy)로 골라내고,
+ // 남은 댓글의 re 인덱스를 다시 매긴다. 표시가 없는 예전 기록은 끝에서 개수만큼 지운다.
+ if(u&&u.commentAdds){const cut=new Map();for(const a of u.commentAdds)cut.set(a.postId,(cut.get(a.postId)||0)+a.count);
+  for(const [pid,count] of cut){const p=w.posts.find(x=>x.id==pid);if(!p||!p.comments.length)continue;
+   if(p.comments.some(c=>c.addedBy===id)){
+    const keep=p.comments.filter(c=>c.addedBy!==id),index=new Map();
+    p.comments.forEach((c,i)=>{if(c.addedBy!==id)index.set(i,index.size)});
+    for(const c of keep)if(c.re>=0)c.re=index.has(c.re)?index.get(c.re):-1;
+    p.comments=keep;
+   }else if(count)p.comments.splice(Math.max(0,p.comments.length-count),Math.min(count,p.comments.length));
+  }}
  if(u&&u.dms)for(const g of u.dms){const box=dmBox(w),k=box.findIndex(x=>x.id==g.t);if(k<0)continue;const t=box[k];t.msgs=t.msgs.filter(m=>!g.ids.includes(m.id));if(g.created&&!t.msgs.length)box.splice(k,1)}w.posts=w.posts.filter(p=>p.upl!=id);w.episodes=epList(w).filter(e=>e.upl!=id);w.hashes=w.hashes.filter(h=>w.posts.some(p=>p.h==h)||epList(w).some(e=>e.h==h));w.uploads=w.uploads.filter(x=>x.id!=id);ui.arm='';save();render()}
 function addW(){const v=document.getElementById('wn').value.trim();if(!v)return;const x=mkWorld(v);S.worlds.push(x);S.cur=x.id;ui.view=null;save();render()}
 function addClubs(){const w=W();document.getElementById('ct').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s.trim());if(!p[0])return;const c=w.clubs.find(x=>x.name==p[0])||(w.clubs.push({name:p[0],short:p[0].split(' ')[0],sub:'#999'}),w.clubs[w.clubs.length-1]);c.en=p[1]||c.en||'';c.emoji=p[2]||c.emoji||'⚾';c.color=/^#[0-9a-f]{3,8}$/i.test(p[3]||'')?p[3]:c.color||'#333';c.short=p[0].split(' ')[0]});save();render()}

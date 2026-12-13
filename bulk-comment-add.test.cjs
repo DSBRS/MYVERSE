@@ -171,6 +171,16 @@ test('일괄 취소: 이번 배치로 추가한 댓글만 지우고 기존 댓�
  assert.equal(run('W().uploads.length'),0);
 });
 
+test('일괄 취소: 나중에 달린 댓글이 있어도 이번 배치 댓글만 지우고 re를 다시 매긴다',()=>{
+ const {run}=fixture();
+ const up=registered(run,'@: 댓글 추가 | X | @ballpark | 역전\n**서아** 첫 댓글\nㄴ **차도윤** 대댓글');
+ assert.deepEqual(post(run)('x1').comments.map(c=>[c.a,c.addedBy]),[['서아',up.id],['차도윤',up.id]]);
+ // 사용자가 나중에 일괄 댓글 아래에 답글을 하나 더 달았다.
+ run(`FP('x1').comments.push({a:'손님',t:'나중 댓글',re:0,time:9000})`);
+ run(`undo(${JSON.stringify(up.id)})`);run(`undo(${JSON.stringify(up.id)})`);
+ assert.deepEqual(post(run)('x1').comments.map(c=>[c.a,c.t,c.re]),[['손님','나중 댓글',-1]]);
+});
+
 test('일괄 취소: 같은 배치가 다른 글에도 댓글을 붙였으면 그 글에서만 그 개수만큼 지운다',()=>{
  const {run}=fixture();
  const up=registered(run,'@: 댓글 추가 | 커뮤니티 | 9회 역전승 후기\n**아렌팬** 하나\n\n---\n\n@: 댓글 추가 | 커뮤니티 | 주말 직관 후기\n**오션팬** 둘');
