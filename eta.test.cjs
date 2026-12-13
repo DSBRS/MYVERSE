@@ -75,6 +75,50 @@ test('에타 댓글은 익명 번호와 글쓴이 배지로 표시',()=>{
  assert.match(html,/댓글 일괄 추가/);
  assert.match(html,/익명으로 올라갑니다/);
 });
+test('작성자를 글쓴이라고 적은 에타 댓글·대댓글은 [인물] 없이도 빨간 글쓴이 배지',()=>{
+ const {run}=fixture();
+ const src='@: 에타 | 자유게시판\n\n**글쓴이 표시**\n\n작성자 | **익명**\n\n본문\n\n**댓글**\n**익명** 첫 댓글\n**글쓴이** 내가 쓴 댓글\nㄴ **글쓴이** 내가 쓴 대댓글\nㄴ **익명2** 남의 대댓글';
+ run(`reg(W(),[${JSON.stringify(src)}],postNow(W()),'t')`);
+ const labels=JSON.parse(run('JSON.stringify(etaLabels(W().posts[0]))'));
+ assert.deepEqual(labels.map(l=>l.label),['익명1','글쓴이','글쓴이','익명2']);
+ assert.deepEqual(labels.map(l=>l.op),[false,true,true,false]);
+ // 저장 단계에서도 op가 남아, 나중에 수정·합쳐도 배지가 유지된다.
+ assert.deepEqual(JSON.parse(run('JSON.stringify(W().posts[0].comments.map(c=>!!c.op))')),[false,true,true,false]);
+ run(`ui.view={id:W().posts[0].id}`);
+ const html=run('etaView(W())');
+ assert.equal((html.match(/<span class="op">글쓴이<\/span>/g)||[]).length,2);
+ assert.doesNotMatch(html,/class="who">글쓴이/);
+});
+test('에타 댓글 일괄 추가에서도 글쓴이 작성자는 글쓴이 배지로 저장',()=>{
+ const {run}=fixture();
+ run(`reg(W(),[${JSON.stringify(BLOCK)}],postNow(W()),'t')`);
+ const add='@: 댓글 추가 | 에타 | 중간고사 기간 도서관 자리\n**글쓴이** 글쓴이가 덧붙임\nㄴ **글쓴이** 대댓글도';
+ const res=JSON.parse(run(`JSON.stringify(reg(W(),[${JSON.stringify(add)}],postNow(W()),'ca'))`));
+ assert.equal(res.errors,undefined);
+ const tail=JSON.parse(run('JSON.stringify(W().posts[0].comments.slice(-2).map(c=>[c.a,!!c.op]))'));
+ assert.deepEqual(tail,[['글쓴이',true],['글쓴이',true]]);
+ const labels=JSON.parse(run('JSON.stringify(etaLabels(W().posts[0]))'));
+ assert.deepEqual(labels.slice(-2).map(l=>[l.label,l.op]),[['글쓴이',true],['글쓴이',true]]);
+});
+test('에타 상세: 상단 수정 버튼으로 수정 모드를 켜고, 하단 플로팅 +·✎는 숨긴다',()=>{
+ const {run}=fixture();
+ // 목록 화면의 플로팅 버튼은 그대로 두고, 에타 상세에서만 CSS로 숨긴다.
+ assert.match(fs.readFileSync(path.join(__dirname,'index.html'),'utf8'),/main\.eta-detail~button\.fab\{display:none\}/);
+ run(`reg(W(),[${JSON.stringify(BLOCK)}],postNow(W()),'t')`);
+ assert.doesNotMatch(run('etaView(W())'),/eta-detail/);
+ run(`ui.view={id:W().posts[0].id}`);
+ const html=run('etaView(W())');
+ assert.match(html,/^<main class="eta eta-detail">/);
+ assert.match(html,/aria-label=수정 aria-pressed="false"/);
+ assert.match(html,/onclick="ui.edit=!ui.edit;render\(\)"/);
+ assert.match(html,/댓글 일괄 추가/);
+ assert.match(html,/익명으로 올라갑니다/);
+ assert.match(html,/등록<\/button>/);
+ assert.match(html,/<\/main>$/);
+ run('ui.edit=1');
+ assert.match(run('etaView(W())'),/aria-label=수정 aria-pressed="true" style="color:var\(--eta-ac\)"/);
+ run('ui.edit=0');
+});
 test('에타 탭: 전체+7개 기본 게시판과 커스텀 게시판, 핫게시판 필터',()=>{
  const {run}=fixture();
  const a=`@: 에타 | 졸업생게시판\n\n**졸업생 글**\n\n작성자 | **익명**\n\n본문`;

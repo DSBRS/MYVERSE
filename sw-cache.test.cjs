@@ -64,5 +64,5 @@ test('활성화하면 이전 버전 캐시만 지우고 현재 버전은 남긴 
  assert.equal(w.calls.claimed,1);assert.match(w.run('cacheName'),/^myverse-cloud-shell-v\d+$/);
 });
 test('캐시 버전은 v26',()=>{
- assert.equal(fixture().run('cacheName'),'myverse-cloud-shell-v26');
+ assert.equal(fixture().run('cacheName'),'myverse-cloud-shell-v27');
 });

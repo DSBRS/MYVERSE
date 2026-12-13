@@ -51,6 +51,8 @@ nav button span{white-space:nowrap;letter-spacing:-.3px;max-width:100%;overflow:
 :root[data-theme=dark] .eta{--eta-ac:#F05242;--eta-soft:#2a1512;--eta-line:#241a18}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .eta{--eta-ac:#F05242;--eta-soft:#2a1512;--eta-line:#241a18}}
 .eta .top{border-bottom:1px solid var(--eta-line)}
+/* 에타 상세에서는 하단 플로팅 +·✎가 댓글 등록 버튼을 덮지 않도록 숨기고, 수정은 상단 바에서 켠다. */
+main.eta-detail~button.fab{display:none}
 .eta-logo{display:inline-flex;align-items:center;gap:6px;font-weight:900;letter-spacing:-.03em;color:var(--eta-ac);font-size:18px}
 .eta-logo i{display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:var(--eta-ac);color:#fff;font-style:normal;font-size:13px;font-weight:800;line-height:1}
 .eta-tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--eta-line);scrollbar-width:none}
@@ -580,6 +582,7 @@ function parse(b){
   p.comments.forEach(c=>{
    c.t=String(c.t||'').replace(/\[인물\s*:\s*([^\]]*)\]/g,(m,id)=>{if(id.trim())c.etaPerson=id.trim();return ''}).replace(/^\s+/,'');
    c.a=String(c.a||'익명').replace(/\[인물\s*:[^\]]*\]/g,'').trim()||'익명';
+   if(etaOpName(c.a))c.op=true;
   });
  }
  if(!p.author||((p.platform=='cm'||p.platform=='eta')&&!p.title))p.warn='작성자/제목을 인식하지 못했습니다';
@@ -1824,6 +1827,7 @@ function bulkCommentCommit(w,p,list,parent=-1,tag=''){
   for(const c of added){delete c.cmPersonHint;delete c.cmIpHint;delete c.clubHint}
  }else{
   if(p.platform==='ig'||p.platform==='x')added.forEach(c=>ensure(w,c.a));
+  else if(p.platform==='eta')added.forEach(c=>{if(etaOpName(c.a))c.op=true});
   else if(p.platform==='yt'||p.platform==='ytc')added.forEach(c=>{const ch=findCh(w,c.a);if(ch&&ch.id==p.ch)c.op=1;else ensure(w,c.a)});
   p.comments.push(...added);
  }
@@ -2028,6 +2032,8 @@ const etaScraps=(w,p)=>Math.max(0,(p.scrap||0)+(w.scrapped&&w.scrapped[p.id]?1:0
 function etaLike(pid){const w=W();w.liked||(w.liked={});if(w.liked[pid])delete w.liked[pid];else w.liked[pid]=true;save();render()}
 function etaScrap(pid){const w=W();w.scrapped||(w.scrapped={});if(w.scrapped[pid])delete w.scrapped[pid];else w.scrapped[pid]=true;save();render()}
 function etaTagName(c){return String(c.a||'익명').replace(/\s*\[인물\s*:[^\]]*\]/g,'').trim()||'익명'}
+// 댓글 작성자를 `글쓴이`라고 직접 적었으면 `[인물: id]`나 작성자 별칭이 없어도 원글 작성자로 본다.
+function etaOpName(v){return String(v||'').replace(/\[인물\s*:[^\]]*\]/g,'').replace(/\s+/g,'')==='글쓴이'}
 // 에타 댓글은 익명1·익명2…로 부르고, 글쓴이와 같은 `[인물: id]`는 글쓴이 배지가 된다.
 function etaLabels(p){
  const opKey=p.etaPerson||((p.author&&p.author!=='익명')?p.author:'');
@@ -2036,7 +2042,7 @@ function etaLabels(p){
   const raw=etaTagName(c),id=c.etaPerson||'';
   const explicit=raw.match(/^익명\s*(\d+)$/);
   if(explicit)used.add(+explicit[1]);
-  const isOp=!!c.op||(!!opKey&&(id?id===opKey:raw===opKey));
+  const isOp=!!c.op||etaOpName(raw)||(!!opKey&&(id?id===opKey:raw===opKey));
   if(isOp)return{label:'글쓴이',op:true};
   if(explicit)return{label:'익명'+explicit[1],op:false};
   const key=id||('anon:'+i);
@@ -2068,11 +2074,11 @@ function etaComments(p,w){
 }
 function etaPostView(w,p){
  const b=etaBoard(p),liked=!!(w.liked&&w.liked[p.id]),scrapped=!!(w.scrapped&&w.scrapped[p.id]);
- return `<div class=eta><div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(etaName(w))}</span><span class=mut>${esc(b)}</span></div>
+ return `<main class="eta eta-detail"><div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(etaName(w))}</span><span class=mut>${esc(b)}</span><button class=l aria-label=수정 aria-pressed="${!!ui.edit}" style="${ui.edit?'color:var(--eta-ac)':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button></div>
  <div class=sec><div class=eta-head>${av({},32)}<div style="min-width:0"><b>${esc(p.author||'익명')}</b><div class=mut>${esc(b)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div></div>
  <h1 class=eta-title>${esc(p.title||'제목 없음')}</h1><div>${cmb(p)}</div>
  <div class=eta-acts><button type=button class="eta-like${liked?' on':''}" aria-pressed="${liked}" onclick="etaLike('${eventString(p.id)}')">${I('up',16,liked)} 공감 ${n(etaLikes(w,p))}</button><button type=button class="eta-like${scrapped?' on':''}" aria-pressed="${scrapped}" onclick="etaScrap('${eventString(p.id)}')">${I('star',16,scrapped)} 스크랩 ${n(etaScraps(w,p))}</button></div>${etb(p)}</div>
- <div class="sec" style="font-weight:700;font-size:15px">댓글 ${n((p.comments||[]).length)}</div>${etaComments(p,w)}${bcBar(p)}${cmpz(p,w,'eta')}${epBacklinks(w,p)}</div>`;
+ <div class="sec" style="font-weight:700;font-size:15px">댓글 ${n((p.comments||[]).length)}</div>${etaComments(p,w)}${bcBar(p)}${cmpz(p,w,'eta')}${epBacklinks(w,p)}</main>`;
 }
 function etaView(w){
  if(ui.view){const p=FP(ui.view.id);if(!p||p.platform!=='eta'){ui.view=null;return etaView(w)}return etaPostView(w,p)}
@@ -2846,7 +2852,7 @@ function navHtml(){
 }
 function render(){if(!window.mv?.canRender())return;const overlays=viewState.before(),w=W();cmIdentity.prepare(w);let v=ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='eta'?etaView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):ui.tab=='story'?storyView(w):adminView(w);
  const app=document.getElementById('app');
- app.innerHTML=v+(ui.story?storyOv(w):'')+(ui.bc?bcHtml(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+(ui.epDraft?epEditor(w):'')+(ui.epPicker?epPickerHtml(w):'')+(ui.dmNew?dmNewHtml(w):'')+`<button class="fab f2" onclick="if(ui.tab=='story'){epNew();return}if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:['cm','x','eta'].includes(ui.tab)?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden>${navHtml()}<div class=mv-dock>${mv.badge()}</div>`;
+ app.innerHTML=v+(ui.story?storyOv(w):'')+(ui.bc?bcHtml(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+(ui.epDraft?epEditor(w):'')+(ui.epPicker?epPickerHtml(w):'')+(ui.dmNew?dmNewHtml(w):'')+`<button class="fab f2" onclick="if(ui.tab=='story'){epNew();return}if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:['cm','x','eta'].includes(ui.tab)?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button><input type=file id=fi accept="image/*" hidden>${navHtml()}${ui.tab=='ad'?`<div class=mv-dock>${mv.badge()}</div>`:''}`;
  if(app.classList){const dm=!!(ui.tab=='ig'&&ui.view&&ui.view.t=='dm');app.classList.toggle('dm-on',dm);app.classList.toggle('dm-thread',!!(dm&&ui.view.id))}
  restoreIgSlides();mv.bindPhotos();
  viewState.after(overlays)}
