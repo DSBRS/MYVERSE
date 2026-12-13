@@ -2150,7 +2150,14 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
 function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),posts=good.filter(b=>parse(b).platform!=='ca'),base=postNow(w)-Math.max(0,posts.length-1)*180000;
  const u=reg(w,good,base,'붙여넣기/TXT'),added=(u.commentAdds||[]).reduce((s,x)=>s+x.count,0);
- ui.msg=`등록 ${u.ids.length}개, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`+(added?` · 기존 글에 댓글 ${added}개 추가`:'')+(u.commentFails?` · 댓글 추가 실패 ${u.commentFails}개`:'')+(u.errors?.length?' · 오류: '+u.errors.join(' / '):'');ui.pv=null;save();render()}
+ ui.msg=`등록 ${u.ids.length}개, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`+(added?` · 기존 글에 댓글 ${added}개 추가`:'')+(u.commentFails?` · 댓글 추가 실패 ${u.commentFails}개`:'')+(u.errors?.length?' · 오류: '+u.errors.join(' / '):'');ui.pv=null;save();render();scrollTopAfterReg()}
+// 일괄 등록 뒤에는 결과 메시지가 있는 맨 위로: viewState가 기억한 위치(미리보기 아래)를 0으로 바꿔야
+// render() 직후 복원·이미지 로딩 보정에 다시 끌려 내려가지 않는다. viewState가 없으면 직접 스크롤.
+function scrollTopAfterReg(){
+ if(typeof viewState!=='undefined'&&viewState&&typeof viewState.top==='function'){viewState.top();return}
+ if(typeof window==='undefined'||!window.scrollTo)return;
+ try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(e){window.scrollTo(0,0)}
+}
 /* ---------- upload records ---------- */
 const UP_PLAT={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠',story:'이야기',dm:'DM'};
 const upCodeOf=u=>u&&typeof u.code==='string'?u.code:'';

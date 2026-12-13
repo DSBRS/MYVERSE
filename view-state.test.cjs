@@ -36,6 +36,13 @@ test('목록 → 상세는 최상단, 뒤로 가기는 기존 목록의 정확�
 test('같은 상세 화면을 다시 그려도 댓글 위치 유지',()=>{
  const f=fixture();f.run('ui.view={id:"one"}');f.render();f.win.scrollY=450;f.render();f.flush();assert.equal(f.win.scrollY,450);
 });
+test('viewState.top()은 맨 위로 가고 다시 그리거나 이미지가 늦게 로드돼도 맨 위 유지',()=>{
+ const f=fixture();f.run('ui.tab="ad"');f.render();f.win.scrollY=860;f.event('touchstart');
+ f.render();f.flush();assert.equal(f.win.scrollY,860);
+ f.run('viewState.top()');assert.equal(f.win.scrollY,0);
+ f.render();f.flush();assert.equal(f.win.scrollY,0);
+ f.root.children[1].position+=300;f.resize();f.flush();assert.equal(f.win.scrollY,0);
+});
 test('탭과 세계관별 위치 분리',()=>{
  const f=fixture();f.win.scrollY=820;f.run('ui.tab="ig"');f.render();assert.equal(f.win.scrollY,0);
  f.win.scrollY=420;f.run('S.cur="B"');f.render();assert.equal(f.win.scrollY,0);
