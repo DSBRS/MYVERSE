@@ -44,8 +44,8 @@ nav button span{white-space:nowrap;letter-spacing:-.3px;max-width:100%;overflow:
 .ig-dots button::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .ig-dots button[aria-current=true]{color:var(--ac)}
 .ig-dots button[aria-current=true]::before{width:8px;height:8px}
-.ig-cap{padding:6px 16px 0;font-size:13px;line-height:1.45;color:var(--mut)}
-.ig-cap[hidden]{display:none}
+.ig-body-line[hidden]{display:none}
+.ig-more[hidden]{display:none}
 .cm-unread{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;background:#c62828;color:#fff;font-size:10px;line-height:14px;vertical-align:1px}
 .cmrow{padding:12px 16px;border-bottom:1px solid var(--ln)}.cmrow b.t{display:block;font-size:17px;line-height:1.35;margin-bottom:3px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;scrollbar-width:none}.chips button{white-space:nowrap;font-size:13px;border-radius:16px;padding:5px 10px}.chips button.on{background:var(--fg);color:var(--bg)}
@@ -1512,10 +1512,10 @@ function igView(w){
  }
  const ps=vis(w,'ig'),ss=vis(w,'igs');
  let h=`<div class=top><span class=g>Instagram</span><button class=l aria-label="다이렉트 메시지" onclick="dmListOpen()">${I('dm',22)}</button></div><div class=stories>`+igStoryAuthors(w,ss).map(k=>{const a=acc(w,k),seen=igAccSeen(w,k);return `<div class=st onclick="igOpenStory('${eventString(k)}')"><span class="ring${seen?' seen':''}">${av(a,54)}</span><div>${esc(a.id.slice(0,10))}</div></div>`}).join('')+`</div>`;
- h+=ps.map(p=>{const a=acc(w,p.author),open=ui.view&&0;return `<div data-scroll-key="post:${esc(p.id)}" style="border-bottom:1px solid var(--ln);padding-bottom:8px"><div class=row style="padding:8px 16px" onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,32)}<b>${esc(a.id)}</b>${vf(a)}</div>
+ h+=ps.map(p=>{const a=acc(w,p.author),open=ui.view&&0;return `<div data-ig-post="${esc(p.id)}" data-scroll-key="post:${esc(p.id)}" style="border-bottom:1px solid var(--ln);padding-bottom:8px"><div class=row style="padding:8px 16px" onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,32)}<b>${esc(a.id)}</b>${vf(a)}</div>
  ${igm(w,p)}
  <div class=row style="padding:6px 12px;gap:12px"><button class=l onclick="tgl('${eventString(p.id)}')">${hi(w,p,24)}</button><button class=l onclick="ui.sc=ui.sc=='${eventString(p.id)}'?0:'${eventString(p.id)}';render()">${I('chat',24)}</button></div>
- <div class=cap style="cursor:pointer" onclick="ui.lkl='${eventString(p.id)}';render()">${igLk(w,p)}</div>${p.body?`<div class=cap><b>${esc(a.id)}</b> <span class="pw${ui.ex==p.id?'':' c2'}">${fmtx(p.body)}</span>${p.body.length>90||p.body.split('\n').length>2?(ui.ex==p.id?'':`<span class=mut onclick="ui.ex='${eventString(p.id)}';render()"> 더 보기</span>`):''}</div>`:''}
+ <div class=cap style="cursor:pointer" onclick="ui.lkl='${eventString(p.id)}';render()">${igLk(w,p)}</div>${igBodyLine(w,p,a,{truncate:true,expanded:ui.ex==p.id})}
  <div class="cap mut" onclick="ui.sc='${eventString(p.id)}';render()">댓글 ${p.comments.length}개 모두 보기</div>${ui.sc==p.id?icm(p,w)+bcBar(p)+cmpz(p,w,'ig'):''}<div class="cap mut" style="font-size:11px">${ago(p.time,w)}</div>${etb(p)}</div>`}).join('')||'<div class=sec mut>게시물이 없습니다. 관리 → 업로드에서 등록하세요.</div>';
  return h}
 // One post opened from a story card: the same controls as the feed, plus a way back to the story.
@@ -1524,10 +1524,12 @@ function igPostView(w,p){
  const a=acc(w,p.author),place=p.location?`<div class="cap mut" style="font-size:11px">${esc(p.location)}</div>`:'';
  return `<div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>게시물</span></div>`+
   `<div class=row style="padding:8px 16px" onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,32)}<b>${esc(a.id)}</b>${vf(a)}<span style="flex:1"></span><span class=mut>프로필</span></div>`+
+  `<div data-ig-post="${esc(p.id)}">`+
   igm(w,p)+
   `<div class=row style="padding:6px 12px;gap:12px"><button type=button class=l aria-label=좋아요 aria-pressed="${lkd(w,p)?'true':'false'}" onclick="tgl('${eventString(p.id)}')">${hi(w,p,24)}</button><button type=button class=l aria-label="댓글 쓰기" onclick="viewState.focusReply()">${I('chat',24)}</button><span style="flex:1"></span></div>`+
   `<div class=cap onclick="ui.lkl='${eventString(p.id)}';render()">${igLk(w,p)}</div>`+
-  (p.body?`<div class=cap><b>${esc(a.id)}</b> <span class=pw>${fmtx(p.body)}</span></div>`:'')+
+  igBodyLine(w,p,a)+
+  `</div>`+
   `<div class="cap mut" style="font-size:11px">${ago(p.time,w)}</div>`+place+etb(p)+
   `<div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>`+
   (p.comments.length?icm(p,w):'<div class="mut" style="padding:0 16px 10px">아직 댓글이 없습니다.</div>')+bcBar(p)+cmpz(p,w,'ig');
@@ -1734,23 +1736,47 @@ const igSlides=new Map(),igWidths=new WeakMap();
 const igResize=new ResizeObserver(entries=>{
  for(const {target} of entries)fitIgSlide(target);
 });
-// 사진 캡션: 슬롯의 캡션(s.cap)이 비어 있지 않으면 사진이 있든 없든(회색 박스 .ph 포함) 사진 아래에 한 줄로 보여 준다.
-// 장면 묘사(s.desc)는 회색 박스에서만 쓰고 캡션 자리에는 절대 올리지 않는다.
+// 사진 캡션: 슬라이드의 캡션(s.cap)이 비어 있지 않으면 하트·좋아요 아래 본문(p.body) 자리에 그 캡션을,
+// 없으면 원래 게시물 본문을 보여 준다. 장면 묘사(s.desc)는 회색 박스에서만 쓰고 본문 자리에는 절대 올리지 않는다.
 const igCapText=s=>String(s&&s.cap||'').trim();
-const igCapHtml=s=>igCapText(s)?`<div class="ig-cap pw">${fmtx(igCapText(s))}</div>`:'';
-function igCapFill(box,slide){
- if(!box)return;
- const cap=String(slide&&slide.dataset?slide.dataset.cap||'':'').trim();
- box.innerHTML=cap?fmtx(cap):'';
- box.hidden=!cap;
+const igSlideCap=slide=>String(slide&&slide.dataset?slide.dataset.cap||'':'').trim();
+const igKey=(w,p)=>JSON.stringify([w.id,p.id]);
+const igIndex=(w,p)=>{const n=p.imgs?p.imgs.length:0;return n?Math.max(0,Math.min(igSlides.get(igKey(w,p))??0,n-1)):0};
+const igBodyText=(w,p)=>igCapText(p.imgs&&p.imgs[igIndex(w,p)])||String(p.body||'').trim();
+const igLong=t=>t.length>90||t.split('\n').length>2;
+function igBodyFill(line,text,{truncate=false,expanded=false}={}){
+ const span=line.querySelector('.ig-body');
+ if(!span)return;
+ const cut=truncate&&igLong(text)&&!expanded;
+ span.innerHTML=fmtx(text);
+ span.className='pw ig-body'+(cut?' c2':'');
+ const more=line.querySelector('.ig-more');
+ if(more)more.hidden=!cut;
+ line.hidden=!String(text||'').trim();
+}
+// 본문 자리: 아이디 + 지금 사진의 캡션(없으면 게시물 본문). 피드에서는 기존처럼 길면 두 줄로 접는다.
+function igBodyLine(w,p,a,{truncate=false,expanded=false}={}){
+ const text=igBodyText(w,p),cut=truncate&&igLong(text)&&!expanded;
+ return `<div class="cap ig-body-line"${truncate?' data-truncate=1':''}${text?'':' hidden'}><b>${esc(a.id)}</b> <span class="pw ig-body${cut?' c2':''}">${fmtx(text)}</span>${truncate?`<span class="mut ig-more" onclick="ui.ex='${eventString(p.id)}';render()"${cut?'':' hidden'}> 더 보기</span>`:''}</div>`;
+}
+// 슬라이드를 넘길 때: 캐러셀이 속한 게시물의 본문 자리를 그 사진의 `data-cap`(없으면 게시물 본문)으로 바꿔 단다.
+function igBodySync(carousel,slide){
+ const post=carousel&&carousel.closest?carousel.closest('[data-ig-post]'):null;
+ const line=post&&post.querySelector?post.querySelector('.ig-body-line'):null;
+ if(!line)return;
+ const p=FP(post.dataset.igPost);
+ igBodyFill(line,igSlideCap(slide)||String(p&&p.body||'').trim(),{
+  truncate:line.dataset.truncate==='1',
+  expanded:typeof ui!=='undefined'&&!!ui&&ui.ex==post.dataset.igPost
+ });
 }
 function igm(w,p){
  const count=p.imgs.length;
  if(!count)return '';
- if(count===1)return `<div class=igm><div class=sl>${slot(p,0,'sq')}</div>${igCapHtml(p.imgs[0])}</div>`;
+ if(count===1)return `<div class=igm><div class=sl>${slot(p,0,'sq')}</div></div>`;
  const slides=p.imgs.map((s,k)=>slot(p,k,'sq',` data-cap="${esc(s.cap||'')}"`)).join('');
- const key=JSON.stringify([w.id,p.id]);
- const index=Math.min(igSlides.get(key)??0,count-1);
+ const key=igKey(w,p);
+ const index=igIndex(w,p);
  const arrow=(step,label,disabled)=>`<button type=button class=ig-arrow data-step="${step}" aria-label="${label}" ${disabled?'disabled':''} onclick="moveIgSlide(this,${step},true)">${I('back',22)}</button>`;
  return `<div class=igm data-carousel="${esc(key)}" data-index="${index}">
   <div class=ig-frame>
@@ -1760,7 +1786,6 @@ function igm(w,p){
    ${arrow(1,'다음 사진',index===count-1)}
   </div>
   <div class=ig-dots aria-label="사진 선택">${p.imgs.map((s,k)=>`<button type=button aria-label="${k+1}번 사진" ${k===index?'aria-current=true':''} onclick="moveIgSlide(this,${k})"></button>`).join('')}</div>
-  ${igCapHtml(p.imgs[index])||'<div class=ig-cap hidden></div>'}
  </div>`;
 }
 
@@ -1780,7 +1805,7 @@ function syncIgSlide(track){
  const dots=carousel.querySelector('.ig-dots').children;
  dots[previous].removeAttribute('aria-current');
  dots[index].setAttribute('aria-current','true');
- igCapFill(carousel.querySelector('.ig-cap'),track.children[index]);
+ igBodySync(carousel,track.children[index]);
 }
 
 function moveIgSlide(button,index,relative=false){
