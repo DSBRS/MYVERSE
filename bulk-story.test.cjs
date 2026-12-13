@@ -139,6 +139,52 @@ test('이야기 본문의 [커뮤니티: 제목] 은 같은 배치의 커뮤니�
  run('reg(W(),[solo],postNow(W()),"solo")');
  assert.match(run(`W().episodes.find(e=>e.no==='05').body`),/\[커뮤니티: 있지 않은 글\]/);
 });
+test('커뮤니티 연결 완화: [두산] 말머리·띄어쓰기·부분 제목도 잡고, 같은 글이 여럿이면 최신',()=>{
+ const {run,context}=fixture();
+ context.text=`@: **KBO 공식 팬 커뮤니티**
+
+**[두산] 하연이 첫 출근**
+
+작성자 | **아렌팬**
+
+오늘 아침에 봤는데 인사하더라.
+
+---
+
+@: **KBO 공식 팬 커뮤니티**
+
+**주말 직관 후기**
+
+작성자 | **오션팬**
+
+바다가 보이는 구장.
+
+---
+
+EP.20 | 말머리 연결
+2027년 12월 13일 · 서울
+
+@: 말머리가 붙은 글, 띄어쓰기가 다른 부분 제목, 대괄호 분류로도 연결한다.
+[커뮤니티: 하연이 첫 출근]
+[커뮤니티: [잡담] 직관 후기]
+[커뮤니티: 첫출근]
+[커뮤니티: 없는 글]`;
+ run('reg(W(),splitBlocks(text),postNow(W()),"relax")');
+ const id=t=>run(`W().posts.find(p=>p.title===${JSON.stringify(t)}).id`);
+ const ep=run(`W().episodes.find(e=>e.no==='20').body`);
+ assert.ok(ep.includes('{{cm:'+id('[두산] 하연이 첫 출근')+'}}'),ep);
+ assert.ok(ep.includes('{{cm:'+id('주말 직관 후기')+'}}'),ep);
+ assert.doesNotMatch(ep,/\[커뮤니티: 하연이 첫 출근\]/);
+ assert.doesNotMatch(ep,/\[커뮤니티: \[잡담\] 직관 후기\]/);
+ assert.doesNotMatch(ep,/\[커뮤니티: 첫출근\]/);
+ assert.match(ep,/\[커뮤니티: 없는 글\]/);
+ // 같은 제목의 글이 여럿이면 전체에서 최신 글을 고른다(예전엔 목록 첫 글 = 가장 오래된 글).
+ run(`W().posts.push({id:'dupOld',platform:'cm',author:'아렌팬',title:'연습 경기 후기',body:'예전 글',comments:[],club:'',time:1,seq:1});
+ W().posts.push({id:'dupNew',platform:'cm',author:'아렌팬',title:'연습 경기 후기',body:'새 글',comments:[],club:'',time:2,seq:2});`);
+ context.dup='EP.21 | 같은 제목\n\n@: 본문\n[커뮤니티: 연습 경기 후기]';
+ run('reg(W(),[dup],postNow(W()),"dup")');
+ assert.match(run(`W().episodes.find(e=>e.no==='21').body`),/\{\{cm:dupNew\}\}/);
+});
 test('일괄 취소(undo): 이번 업로드로 만든 이야기와 해시를 함께 되돌린다',()=>{
  const {run,context}=fixture();context.text=MIXED;
  run('reg(W(),splitBlocks(text),postNow(W()),"first")');

@@ -1076,6 +1076,47 @@ function epLinkVideo(w,query,batch){
  for(const tier of tiers){const hit=epPickBest(tier,batch);if(hit)return hit}
  return null;
 }
+// `[커뮤니티: 글 제목]`: 제목 앞 말머리(`[두산] 제목`)와 띄어쓰기 차이를 봐주고,
+// 같은 배치의 글을 먼저, 없으면 전체에서 최신 순으로 고른다(각 묶음 안에서도 최신 순).
+function epTitleNorm(v){return String(v??'').replace(/\s+/g,' ').trim().toLowerCase()}
+function epTitleBare(v){return epTitleNorm(v).replace(/^\[[^\]]+\]\s*/,'')}
+function epCmHit(w,name,batch){
+ const want=epTitleNorm(name);if(!want)return null;
+ const seen=new Set(),pool=[];
+ for(const p of [...(batch||[]).slice().sort(postNewest),...w.posts.slice().sort(postNewest)]){
+  if(!p||p.platform!=='cm'||seen.has(p.id))continue;
+  seen.add(p.id);pool.push(p);
+ }
+ const wantBare=epTitleBare(want);
+ const tight=v=>epTitleNorm(v).replace(/\s+/g,'');
+ const forms=v=>[...new Set([epTitleNorm(v),epTitleBare(v)])].filter(Boolean);
+ const tiers=[
+  t=>epTitleNorm(t.title)===want,
+  t=>epTitleBare(t.title)===want||epTitleNorm(t.title)===wantBare,
+  t=>{
+   for(const x of forms(t.title))for(const y of forms(name)){
+    if(x.length<2||y.length<2)continue;
+    if(x.includes(y)||y.includes(x))return true;
+    const tx=tight(x),ty=tight(y);
+    if(tx.length>=3&&ty.length>=3&&tx.includes(ty))return true;
+   }
+   return false;
+  }
+ ];
+ for(const tier of tiers){const hit=pool.find(tier);if(hit)return hit}
+ return null;
+}
+// 이야기 본문의 5종 태그를 이 세계관 게시물의 카드 토큰으로 바꾼다. 매칭되는 글이 없으면 적은 그대로 둔다.
+function resolveEpTags(w,body,batch=[]){
+ const link=(plan,platform)=>text=>epTagScan(text,plan,(all,q)=>{const hit=epLinkPost(w,platform,q,batch);return hit?epTokenOf(hit.id,platform):null});
+ let out=String(body??'');
+ out=epTagScan(out,'cm',(all,name)=>{const hit=epCmHit(w,name,batch);return hit?epTokenOf(hit.id,'cm'):null});
+ out=link('igs','igs')(out);
+ out=link('ig','ig')(out);
+ out=link('ytc','ytc')(out);
+ out=epTagScan(out,'yt',(all,q)=>{const hit=epLinkVideo(w,q,batch);return hit?epTokenOf(hit.id,'yt'):null});
+ return out;
+}
 function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
  cmIdentity.prepare(w);
  const up={id:uid(),time:Date.now(),label,ids:[],skip:0,code:(blocks||[]).join('\n\n---\n\n')};let i=0;const fresh=[];
@@ -1099,24 +1140,8 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
  // `[인스스: 검색어]` become the card tokens of this world's posts.
  if(fresh.length){
   const batch=up.ids.map(id=>w.posts.find(x=>x.id==id)).filter(Boolean);
-  const titleIs=x=>String(x.title||'').trim().toLowerCase();
   for(const p of fresh){
-   const cm=name=>{
-    const want=name.trim().toLowerCase();
-    const hit=batch.find(x=>x.platform==='cm'&&titleIs(x)===want)||w.posts.find(x=>x.platform==='cm'&&titleIs(x)===want);
-    return hit?epTokenOf(hit.id,'cm'):null;
-   };
-   const link=(plan,platform)=>body=>epTagScan(body,plan,(all,q)=>{const hit=epLinkPost(w,platform,q,batch);return hit?epTokenOf(hit.id,platform):null});
-   const linkStory=link('igs','igs');
-   const linkInsta=link('ig','ig');
-   const linkYtc=link('ytc','ytc');
-   const linkYt=body=>epTagScan(body,'yt',(all,q)=>{const hit=epLinkVideo(w,q,batch);return hit?epTokenOf(hit.id,'yt'):null});
-   let body=String(p.body||'');
-   body=epTagScan(body,'cm',(all,name)=>cm(name));
-   body=linkStory(body);
-   body=linkInsta(body);
-   body=linkYtc(body);
-   body=linkYt(body);
+   const body=resolveEpTags(w,p.body,batch);
    if(body!==p.body){p.body=body;const ep=epList(w).find(e=>e.id==p.id);if(ep)ep.body=body}
   }
  }
@@ -2026,8 +2051,11 @@ function epEdit(id){
 function epClose(){epStoreDraft(ui.epDraft);ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;render()}
 function epCommit(){
  const d=ui.epDraft;if(!d)return;
- const w=S.worlds.find(x=>x.id==d.world)||W(),body=String(d.body??'');
- const h=epSplit(body).head;
+ const w=S.worlds.find(x=>x.id==d.world)||W(),raw=String(d.body??'');
+ // 직접 작성·수정에서도 `[커뮤니티: 글 제목]`·`[인스타: ...]`·`[인스스: ...]`·`[유튜브: ...]`를
+ // 카드 토큰으로 바꿔 저장한다(관리 탭 일괄 등록과 같은 규칙).
+ const body=resolveEpTags(w,raw);
+ const h=epSplit(raw).head;
  const title=String(d.title||'').trim()||h.title||'제목 없음';
  const no=String(d.no||'').trim()||h.no||epNextNo(w);
  const date=String(d.date||'').trim()||h.date||'';

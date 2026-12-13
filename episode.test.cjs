@@ -111,6 +111,30 @@ test('세계관별 저장: 다른 세계관의 이야기는 섞이지 않음',()
  assert.equal(run('storyView(W()).includes("B의 이야기")'),true);
  assert.equal(run('storyView(W()).includes("A의 이야기")'),false);
 });
+test('이야기 탭 직접 작성·수정(epCommit): 5종 태그를 카드 토큰으로 저장',()=>{
+ const {run}=fixture();
+ run(`W().posts.push(
+  {id:'yt1',platform:'yt',author:'bruins',title:'홈 개막전 하이라이트',body:'개막전 장면',ch:'ch1',comments:[],likes:0,views:5,time:5,seq:5},
+  {id:'yc1',platform:'ytc',author:'bruins',title:'다음 경기 투표',body:'다음 경기 어떻게 될까요?',ch:'ch1',comments:[],likes:2,time:6,seq:6},
+  {id:'st1',platform:'igs',author:'seoa.daily',body:'꽃을 두었어요',imgs:[],comments:[],time:7,seq:7}
+ )`);
+ const raw='EP.20 | 직접 작성\n2027년 12월 13일 · 서울\n\n@: 본문\n[커뮤니티: 어제 경기 후기]\n[인스타: 인스타 게시물]\n[인스스: 꽃]\n[유튜브: 홈 개막전 하이라이트]\n[유튜브 커뮤니티: 다음 경기]\n[커뮤니티: 없는 글]';
+ run(`ui.epDraft={world:'w',id:null,no:'20',title:'직접 작성',date:'',place:'',body:${JSON.stringify(raw)}}`);
+ run('epCommit()');
+ const ep=JSON.parse(run('JSON.stringify(epList(W())[0])'));
+ assert.ok(ep.body.includes('{{cm:cm1}}'),ep.body);
+ assert.ok(ep.body.includes('{{ig:ig1}}'),ep.body);
+ assert.ok(ep.body.includes('{{igs:st1}}'),ep.body);
+ assert.ok(ep.body.includes('{{yt:yt1}}'),ep.body);
+ assert.ok(ep.body.includes('{{ytc:yc1}}'),ep.body);
+ assert.doesNotMatch(ep.body,/\[커뮤니티: 어제 경기 후기\]/);
+ assert.doesNotMatch(ep.body,/\[유튜브: 홈 개막전 하이라이트\]/);
+ assert.match(ep.body,/\[커뮤니티: 없는 글\]/);
+ // 제목 앞 말머리가 붙은 글도 말머리 없이 적으면 연결된다.
+ run(`W().posts.push({id:'cm9',platform:'cm',author:'아렌팬',title:'[두산] 오늘 경기 요약',body:'역전승',comments:[],club:'',time:8,seq:8})`);
+ run(`epEdit('${ep.id}');ui.epDraft.body+='\\n[커뮤니티: 오늘 경기 요약]';epCommit()`);
+ assert.match(run(`epById(W(),'${ep.id}').body`),/\{\{cm:cm9\}\}/);
+});
 test('작성·수정·삭제: 번호 자동, 원문 보존, 삭제는 두 번 눌러야 실행',()=>{
  const {run}=fixture();
  run('ui.epDraft={world:"w",id:null,no:"",title:"",date:"",place:"",body:"EP.03 | 세 번째 이야기\\n2027년 11월 20일 · 서울\\n\\n@: 본문"}');
