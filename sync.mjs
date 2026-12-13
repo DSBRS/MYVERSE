@@ -583,7 +583,7 @@ function resume(){
 
 function bindPhotos(){
   if(ui.edit)return;
-  for(const image of document.querySelectorAll('#app .slot img,#app .ms-figure img,#app .bd img')){
+  for(const image of document.querySelectorAll('#app .slot img,#app .ms-figure img,#app .bd img,#app .ep-media img')){
     if(image.closest('.ov2'))continue;
     image.tabIndex=0;
     image.setAttribute('role','button');
