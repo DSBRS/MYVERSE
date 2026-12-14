@@ -1202,6 +1202,9 @@ function epPickBest(hits,batch){
  return hits.slice().sort((a,b)=>(inBatch.has(b.id)?1:0)-(inBatch.has(a.id)?1:0)||postNewest(a,b))[0];
 }
 function epChannelNames(w,p){const ch=(CH(w)||[]).find(c=>c.id==p.ch);return [ch&&ch.name,ch&&ch.id,p.chn].filter(Boolean).map(v=>String(v).replace(/^@/,'').trim().toLowerCase())}
+// `2029-01-23 09:18`·`2029.01.23`·`2029년 1월 23일`·`09:18`처럼 날짜·시간만 적힌 파트인지 본다.
+// 이런 파트는 본문이 아니라 언제의 글인지를 적은 메모이므로 본문 검색어에서 뺀다.
+const epWhenPart=v=>{const s=String(v??'').trim();return !!s&&/\d/.test(s)&&/^(?:\d{2,4}\s*[-./년]\s*\d{1,2}\s*[-./월]\s*\d{1,2}\s*일?)?\s*(?:\d{1,2}\s*:\s*\d{2})?$/.test(s)};
 function epLinkPost(w,platform,query,batch){
  const raw=String(query||'').trim();if(!raw)return null;
  const strip=v=>String(v||'').replace(/^@/,'').trim().toLowerCase();
@@ -1210,10 +1213,19 @@ function epLinkPost(w,platform,query,batch){
  const authorIs=(p,who)=>{const v=strip(who);if(!v)return false;if(strip(p.author)===v)return true;if(epChannelNames(w,p).includes(v))return true;const a=w.accounts.find(x=>x.id==p.author);return !!a&&(strip(a.id)===v||strip(a.nick)===v)};
  const parts=raw.split(/\s*[|｜]\s*/);
  let hits;
- if(parts.length>1){const who=parts[0],key=norm(parts.slice(1).join(' '));hits=w.posts.filter(p=>p.platform===platform&&authorIs(p,who)&&(!key||hay(p).includes(key)))}
+ if(parts.length>1){const who=parts[0],key=norm(parts.slice(1).filter(x=>!epWhenPart(x)).join(' '));hits=w.posts.filter(p=>p.platform===platform&&authorIs(p,who)&&(!key||hay(p).includes(key)))}
  else{const term=norm(strip(raw));hits=w.posts.filter(p=>p.platform===platform&&(authorIs(p,raw)||(!!term&&hay(p).includes(term))))}
  // `|` 앞이 작성자·채널이 아니고 글 내용에 `|`가 들어 있으면 전체 문자열로 본문을 다시 찾는다.
  if(!hits.length&&parts.length>1){const term=norm(raw);hits=w.posts.filter(p=>p.platform===platform&&!!term&&hay(p).includes(term))}
+ // 중간에 낀 날짜·시간 파트를 빼고 다시 찾고, 그래도 없으면 작성자의 글에서 본문 단어로 폴백한다.
+ if(!hits.length&&parts.length>1){
+  const who=parts[0],tail=parts.slice(1).filter(x=>!epWhenPart(x)).map(norm).filter(Boolean);
+  const mine=w.posts.filter(p=>p.platform===platform&&authorIs(p,who));
+  const words=tail.flatMap(t=>t.split(/[\s,·…]+/)).filter(t=>t.length>=2);
+  for(const tier of [p=>tail.some(t=>t.length>=2&&hay(p).includes(t)),p=>words.some(t=>hay(p).includes(t))]){
+   const hit=epPickBest(mine.filter(tier),batch);if(hit)return hit;
+  }
+ }
  return epPickBest(hits,batch);
 }
 // `[유튜브: 검색어]` finds a video: title (exact, then partial) before caption, channel `|` title inside.
@@ -2355,7 +2367,10 @@ const EP_TOKEN_STALE=/^\{\{(cm|eta|igs|ig|ytc|yt):([^{}\s]+)\}\}\s+[^\n]*\]$/;
 const epTokenMatch=line=>{const t=String(line??'').trim();return t.match(EP_TOKEN)||t.match(EP_TOKEN_STALE)};
 // `[유튜브: [하이라이트] 제목]`처럼 제목 안에 대괄호가 있어도 첫 `]`에서 끊지 않고,
 // 같은 줄 안에서 대괄호 깊이(depth)를 세어 짝이 맞는 마지막 `]`까지를 한 태그로 읽는다.
-const EP_TAG_ALIAS={cm:'커뮤니티',eta:'에브리타임|에타|everytime|eta',igs:'인스스|인스타\\s*스토리|스토리|igs',ig:'인스타그램|인스타|ig',ytc:'유튜브\\s*커뮤니티|유튜브\\s*커뮤|ytc',yt:'유튜브|YouTube|yt'};
+const EP_TAG_ALIAS={cm:'커뮤니티',eta:'에브리타임|에타|everytime|eta',igs:'instagram\\s*story|인스스|인스타\\s*스토리|스토리|igs',ig:'instagram|인스타그램|인스타|ig',ytc:'유튜브\\s*커뮤니티|유튜브\\s*커뮤|ytc',yt:'유튜브|YouTube|yt'};
+// 대괄호 없이 줄 전체(앞뒤 공백 무시)를 `플랫폼 | 내용` 또는 `플랫폼: 내용`으로 적은 태그.
+// 줄이 플랫폼명으로 시작해야 하므로 `@:` 나레이션·`@인물:` 대사·일반 문장은 걸리지 않는다.
+function epTagLineRe(plan){return new RegExp('^[ \\t]*(?:'+(EP_TAG_ALIAS[plan]||plan)+')\\s*[|｜:：]\\s*(.*)$','i')}
 function epTagScan(body,plan,cb){
  const text=String(body??'');
  const re=new RegExp('\\[\\s*(?:'+(EP_TAG_ALIAS[plan]||plan)+')\\s*:\\s*','gi');
@@ -2375,7 +2390,18 @@ function epTagScan(body,plan,cb){
   out+=text.slice(at,start)+(rep==null?raw:rep);
   at=close+1;re.lastIndex=at;
  }
- return at?out+text.slice(at):text;
+ const rest=at?out+text.slice(at):text;
+ // 한 줄 태그도 같은 cb로 넘기고, 연결되는 글이 없으면 원래 줄을 그대로 둔다.
+ const lineRe=epTagLineRe(plan);
+ return rest.split('\n').map(line=>{
+  if(!line.trim()||line.includes('{{'))return line;
+  const hit=line.match(lineRe);
+  if(!hit)return line;
+  const inner=hit[1].trim();
+  if(!inner)return line;
+  const rep=cb(line,inner);
+  return rep==null?line:rep;
+ }).join('\n');
 }
 const EP_PLAT={cm:'커뮤니티',eta:'에타',ig:'인스타',igs:'스토리',yt:'유튜브',ytc:'유튜브 커뮤'};
 const EP_GONE={cm:'삭제된 게시글입니다',eta:'삭제된 에타 글입니다',ig:'삭제된 인스타 게시물입니다',igs:'삭제된 스토리입니다',yt:'삭제된 유튜브 영상입니다',ytc:'삭제된 유튜브 커뮤니티 글입니다'};
@@ -2939,6 +2965,9 @@ function epSetRight(name){
  if(d.right===v)return;
  d.right=v;epStoreDraft(d);render();
 }
+// 저장 전부터 본문에 남아 있던 대괄호 없는 태그 줄도 읽기 화면에서는 카드로 보이게 한다. 저장된 본문은
+// 건드리지 않고 그릴 때만 연결하므로, 수정 화면에는 적은 그대로의 줄이 남아 있고 저장할 때 토큰이 된다.
+const epShownBody=(w,body)=>resolveEpTags(w,body);
 function epView(w,ep){
  if(!ep){ui.view=null;return storyView(w)}
  const order=epList(w).slice().sort((a,b)=>epNum(a)-epNum(b)||(a.createdAt||0)-(b.createdAt||0));
@@ -2950,7 +2979,7 @@ function epView(w,ep){
  const declared=epSplit(ep.body).head.right;
  const right=ep.rightSpeaker===undefined?(declared!==undefined?String(declared):(speakers[0]||'')):String(ep.rightSpeaker||'');
  const toggle=`<div class=ep-style role=group aria-label="보기 방식"><button type=button class="${chat?'on':''}" aria-pressed="${chat}" onclick="epSetStyle('chat')">말풍선</button><button type=button class="${!chat?'on':''}" aria-pressed="${!chat}" onclick="epSetStyle('prose')">줄글</button></div>`;
- return `<div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(epLabel(ep))}</span>${toggle}<button class=l aria-label=수정 onclick="epEdit('${eventString(ep.id)}')">${I('pen',20)}</button></div><main class="ep ep-reading"><div class=ep-read><header class=ep-art-head><span class=ep-art-no>${esc(epLabel(ep))}</span><h1 class=ep-art-title>${esc(ep.title||'제목 없음')}</h1><div class=ep-meta>${esc(meta)}${meta&&ep.updatedAt?' · ':''}${ep.updatedAt?'최근 수정 '+ago(ep.updatedAt,w):''}</div></header><article class="ep-body${chat?' ep-body-chat':''}">${epRender(ep.body,(id,pl)=>epCard(w,id,false,pl),{style:chat?'chat':'prose',right,w,media:ep.media||{},mediaHost:ep.id})||'<p class=ep-meta>본문이 비어 있습니다.</p>'}</article><div class=ep-nav>${prev?`<button onclick="epGo('${eventString(prev.id)}')">‹ ${esc(epLabel(prev))}</button>`:'<span></span>'}${next?`<button onclick="epGo('${eventString(next.id)}')">${esc(epLabel(next))} ›</button>`:'<span></span>'}</div><div class=ep-tools><button type=button onclick="epCopy('${eventString(ep.id)}',this)">원문 복사</button><button type=button onclick="epEdit('${eventString(ep.id)}')">수정</button><button type=button onclick="epDelete('${eventString(ep.id)}')">${ui.arm==='epd'+ep.id?'삭제 확인':'삭제'}</button></div></div></main>`;
+ return `<div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(epLabel(ep))}</span>${toggle}<button class=l aria-label=수정 onclick="epEdit('${eventString(ep.id)}')">${I('pen',20)}</button></div><main class="ep ep-reading"><div class=ep-read><header class=ep-art-head><span class=ep-art-no>${esc(epLabel(ep))}</span><h1 class=ep-art-title>${esc(ep.title||'제목 없음')}</h1><div class=ep-meta>${esc(meta)}${meta&&ep.updatedAt?' · ':''}${ep.updatedAt?'최근 수정 '+ago(ep.updatedAt,w):''}</div></header><article class="ep-body${chat?' ep-body-chat':''}">${epRender(epShownBody(w,ep.body),(id,pl)=>epCard(w,id,false,pl),{style:chat?'chat':'prose',right,w,media:ep.media||{},mediaHost:ep.id})||'<p class=ep-meta>본문이 비어 있습니다.</p>'}</article><div class=ep-nav>${prev?`<button onclick="epGo('${eventString(prev.id)}')">‹ ${esc(epLabel(prev))}</button>`:'<span></span>'}${next?`<button onclick="epGo('${eventString(next.id)}')">${esc(epLabel(next))} ›</button>`:'<span></span>'}</div><div class=ep-tools><button type=button onclick="epCopy('${eventString(ep.id)}',this)">원문 복사</button><button type=button onclick="epEdit('${eventString(ep.id)}')">수정</button><button type=button onclick="epDelete('${eventString(ep.id)}')">${ui.arm==='epd'+ep.id?'삭제 확인':'삭제'}</button></div></div></main>`;
 }
 function epEditor(w){
  const d=ui.epDraft;if(!d)return '';

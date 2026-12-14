@@ -709,3 +709,111 @@ test('말풍선 보기 나레이션은 기울임 없이 본문색 15px로 읽힌
  assert.match(rule,/font-size:15px/);
  assert.match(rule,/line-height:1\.75/);
 });
+/* ---------- 대괄호 없는 한 줄 태그 · 영문 플랫폼명 · 중간 날짜·시간 ---------- */
+function tagFixture(){
+ const {run,context}=fixture();
+ run(`
+ W().accounts=[{id:'ha_yxxn',nick:'하연',emoji:'🌙',bio:'',type:'일반 팬',verified:false,club:'',followers:0,following:0}];
+ W().hashes=[];W().uploads=[];W().channels=[{id:'ch0',name:'브루인스 TV',handle:'@bruins',subs:1}];
+ W().posts.push(
+  {id:'st1',platform:'igs',author:'ha_yxxn',body:'요즘 아침 루틴: 창문 열고 커피 내리기',imgs:[],comments:[],time:postNow(W())-3*36e5,seq:701},
+  {id:'st2',platform:'igs',author:'ha_yxxn',body:'아빠보다 잘함',imgs:[],comments:[],time:postNow(W())-2*36e5,seq:702},
+  {id:'st3',platform:'igs',author:'seoa.daily',body:'요즘 아침',imgs:[],comments:[],time:postNow(W())-36e5,seq:703},
+  {id:'g1',platform:'ig',author:'ha_yxxn',body:'2029-01-23 아침 산책',imgs:[],comments:[],likes:0,views:0,time:postNow(W())-4*36e5,seq:704},
+  {id:'apology',platform:'cm',author:'아렌팬',title:'강현우 사과 깎은 거 봐ㅋㅋㅋㅋㅋㅋ',body:'진짜 웃기다',views:3,comments:[],club:'아렌 브루인스',time:postNow(W())-5*36e5,seq:705},
+  {id:'eta1',platform:'eta',author:'익명',board:'자유게시판',title:'도서관 자리',body:'오늘 사람 많음',likes:0,scrap:0,comments:[],time:postNow(W())-6*36e5,seq:706},
+  {id:'vid1',platform:'yt',ch:'ch0',chn:'브루인스 TV',title:'홈 개막전 하이라이트',len:'9:58',views:1,imgs:[],comments:[],body:'',time:postNow(W())-7*36e5,seq:707}
+ );`);
+ return {run,context};
+}
+test('한 줄 태그: 플랫폼 | 내용에서 내용 전체를 검색어로, 나레이션·대사 줄은 건드리지 않음',()=>{
+ const {run}=tagFixture();
+ const scan=JSON.parse(run(`JSON.stringify([
+  epTagScan('Instagram Story | ha_yxxn | 2029-01-23 09:18 | 요즘 아침','igs',(all,inner)=>'<'+inner+'>'),
+  epTagScan('커뮤니티 | [아렌] 강현우 사과 깎은 거 봐ㅋㅋㅋㅋㅋㅋ','cm',(all,inner)=>'<'+inner+'>'),
+  epTagScan('  에타 | 3f9a2c  ','eta',(all,inner)=>'<'+inner+'>'),
+  epTagScan('유튜브: 홈 개막전','yt',(all,inner)=>'<'+inner+'>'),
+  epTagScan('youtube | 홈 개막전','yt',(all,inner)=>'<'+inner+'>'),
+  epTagScan('@: 오늘 커뮤니티 | 아렌 이야기','cm',(all,inner)=>'<'+inner+'>'),
+  epTagScan('@차도윤: 오늘 경기는','cm',(all,inner)=>'<'+inner+'>'),
+  epTagScan('커뮤니티 | ','cm',(all,inner)=>'<'+inner+'>')
+ ])`));
+ assert.deepEqual(scan,[
+  '<ha_yxxn | 2029-01-23 09:18 | 요즘 아침>',
+  '<[아렌] 강현우 사과 깎은 거 봐ㅋㅋㅋㅋㅋㅋ>',
+  '<3f9a2c>',
+  '<홈 개막전>',
+  '<홈 개막전>',
+  '@: 오늘 커뮤니티 | 아렌 이야기',
+  '@차도윤: 오늘 경기는',
+  '커뮤니티 | '
+ ]);
+});
+test('EP.07 본문의 대괄호 없는 태그 줄이 카드 토큰으로 바뀐다',()=>{
+ const {run}=tagFixture();
+ const body=['@: 하연이의 하루',
+  'Instagram Story | ha_yxxn | 2029-01-23 09:18 | 요즘 아침',
+  '커뮤니티 | [아렌] 강현우 사과 깎은 거 봐ㅋㅋㅋㅋㅋㅋ',
+  'Instagram Story | ha_yxxn | 2029-01-23 13:14 | 아빠보다 잘함',
+  '에타 | eta1',
+  '유튜브 | 홈 개막전 하이라이트',
+  'Instagram Story | ha_yxxn | 2029-01-23 19:02 | 없는 이야기'].join('\n');
+ const out=run(`resolveEpTags(W(),${JSON.stringify(body)})`);
+ assert.deepEqual(out.split('\n'),[
+  '@: 하연이의 하루','{{igs:st1}}','{{cm:apology}}','{{igs:st2}}','{{eta:eta1}}','{{yt:vid1}}',
+  'Instagram Story | ha_yxxn | 2029-01-23 19:02 | 없는 이야기'
+ ]);
+ // 같은 본문을 다시 돌려도 토큰은 그대로다(중복 치환 없음).
+ assert.equal(run(`resolveEpTags(W(),${JSON.stringify(out)})`),out);
+});
+test('중간 날짜·시간 파트는 빼고 본문으로 찾고, 안 되면 작성자 글의 단어로 폴백',()=>{
+ const {run}=tagFixture();
+ const hit=q=>run(`epLinkPost(W(),'igs',${JSON.stringify(q)},[])?.id`);
+ assert.equal(hit('ha_yxxn | 2029-01-23 09:18 | 요즘 아침'),'st1');
+ assert.equal(hit('ha_yxxn | 2029.01.23 | 커피 내리기'),'st1');
+ assert.equal(hit('ha_yxxn | 13:14 | 아빠보다'),'st2');
+ // 다른 사람의 같은 문구(st3)는 작성자 조건 때문에 고르지 않는다.
+ assert.equal(hit('ha_yxxn | 2029-01-23 09:18 | 요즘 아침'),'st1');
+ assert.equal(hit('ha_yxxn | 2029-01-23 19:02 | 없는 이야기'),undefined);
+ assert.equal(run(`epLinkPost(W(),'ig','ha_yxxn | 2029-01-23 09:18 | 아침 산책',[])?.id`),'g1');
+ assert.equal(run(`JSON.stringify(epWhenPart('09:18'))`),'true');
+ assert.equal(run(`JSON.stringify(epWhenPart('2029년 1월 23일 09:18'))`),'true');
+ assert.equal(run(`JSON.stringify([epWhenPart('요즘 아침'),epWhenPart('2029-01-23 아침'),epWhenPart('')])`),'[false,false,false]');
+});
+test('이야기 직접 저장(epCommit)에서도 한 줄 태그가 연결된다',()=>{
+ const {run}=tagFixture();
+ const body=['@: 아침','Instagram Story | ha_yxxn | 2029-01-23 09:18 | 요즘 아침','커뮤니티 | [아렌] 강현우 사과 깎은 거 봐ㅋㅋㅋㅋㅋㅋ'].join('\n');
+ run(`ui.epDraft={world:'w',id:null,no:'07',title:'별거 아닌 하루',date:'',place:'',body:${JSON.stringify('EP.07 | 별거 아닌 하루\n'+body)},media:{}}`);
+ run('epCommit()');
+ const saved=run(`epList(W()).find(e=>e.no==='07').body`);
+ assert.match(saved,/\{\{igs:st1\}\}/);
+ assert.match(saved,/\{\{cm:apology\}\}/);
+ assert.doesNotMatch(saved,/Instagram Story \|/);
+});
+test('관리 탭 일괄 등록(reg)에서도 한 줄 태그가 연결된다',()=>{
+ const {run}=tagFixture();
+ const text=['EP.08 | 한 줄 태그','2029-01-24 · 서울','','@: 하루가 시작됐다.',
+  'Instagram Story | ha_yxxn | 2029-01-23 13:14 | 아빠보다 잘함',
+  '에타 | eta1','유튜브 | 홈 개막전 하이라이트'].join('\n');
+ const res=JSON.parse(run(`JSON.stringify(reg(W(),[${JSON.stringify(text)}],postNow(W()),'테스트'))`));
+ assert.equal(res.ids.length,1);
+ const body=run(`epList(W()).find(e=>e.no==='08').body`);
+ assert.match(body,/\{\{igs:st2\}\}/);
+ assert.match(body,/\{\{eta:eta1\}\}/);
+ assert.match(body,/\{\{yt:vid1\}\}/);
+ assert.match(body,/@: 하루가 시작됐다\./);
+});
+test('이미 저장된 화의 한 줄 태그도 읽기 화면에서는 카드로 보이고 저장 본문은 그대로',()=>{
+ const {run}=tagFixture();
+ const body=['EP.07 | 별거 아닌 하루','2029-01-23 · 서울','','@: 하연이의 하루',
+  'Instagram Story | ha_yxxn | 2029-01-23 09:18 | 요즘 아침',
+  '커뮤니티 | [아렌] 강현우 사과 깎은 거 봐ㅋㅋㅋㅋㅋㅋ'].join('\n');
+ run(`W().episodes=[{id:'e7',no:'07',title:'별거 아닌 하루',body:${JSON.stringify(body)},createdAt:1,updatedAt:1}];ui.view={t:'ep',id:'e7'};ui.epStyle='prose';`);
+ const html=run(`epView(W(),epById(W(),'e7'))`);
+ assert.match(html,/ep-card/);
+ assert.match(html,/인스타 스토리 · @ha_yxxn/);
+ assert.match(html,/강현우 사과 깎은 거/);
+ assert.doesNotMatch(html,/Instagram Story \|/);
+ assert.doesNotMatch(html,/커뮤니티 \| /);
+ assert.equal(run(`epById(W(),'e7').body`),body);
+});
