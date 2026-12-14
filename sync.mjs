@@ -4,7 +4,7 @@ import {assetTypes,bytesOf,counts,dataUrl,decode,delta,describeImages,encode,fra
 const syncStatus={message:'로그인 필요',kind:'idle'};
 const dbVersion=2;
 const io=new TextEncoder();
-let database, session, metadata={rev:0,base:[],pending:null}, legacy, migrationFile;
+let database, session, savedCode, metadata={rev:0,base:[],pending:null}, legacy, migrationFile;
 let active=false, busy=false, changed=0, timer, failures=0, conflict, choices={}, backedUp=false;
 let mode='locked', initialized=false, migrationReport;
 let conflictHistory=[],recoveryBackupKey;
@@ -434,6 +434,22 @@ async function gate(){
   else await acceptCloud();
 }
 
+// Remember the code that just worked so this device can sign in again in one tap.
+async function rememberCode(code){
+  savedCode=code;
+  try{await transact(['kv'],tx=>tx.objectStore('kv').put(code,'last-code'));}catch(e){report(e);}
+}
+async function forgetCode(){
+  savedCode=undefined;
+  try{await transact(['kv'],tx=>tx.objectStore('kv').delete('last-code'));}catch(e){report(e);}
+}
+async function signIn(code){
+  session=await api('/login',{method:'POST',body:{code},token:null});
+  await saveSession();
+  await rememberCode(code);
+  busy=false;
+  await gate();
+}
 async function login(event){
   event.preventDefault();
   if(busy||!initialized)return;
@@ -441,12 +457,25 @@ async function login(event){
   busy=true;
   status('로그인 중','pending');
   try{
-    session=await api('/login',{method:'POST',body:{code},token:null});
-    await saveSession();
+    await signIn(code);
     form.reset();
-    busy=false;
-    await gate();
-  }catch(e){report(e);}
+  }catch(e){
+    if(e.message==='invalid_credentials'&&savedCode===code)await forgetCode();
+    report(e);
+  }
+  finally{busy=false;if(!active)authScreen();}
+}
+async function loginSaved(event){
+  event?.preventDefault?.();
+  if(busy||!initialized||!savedCode)return;
+  const code=savedCode;
+  busy=true;
+  status('로그인 중','pending');
+  try{await signIn(code);}
+  catch(e){
+    if(e.message==='invalid_credentials'||e.status===401)await forgetCode();
+    report(e);
+  }
   finally{busy=false;if(!active)authScreen();}
 }
 async function lock(revoke=true){
@@ -454,13 +483,18 @@ async function lock(revoke=true){
   const token=currentToken();
   // Hide private content synchronously, including the session-expiry path.
   active=false;mode='locked';clearTimeout(timer);session=null;
+  // An explicit logout also forgets the saved code; a mere expiry keeps it for one-tap sign-in.
+  if(revoke)savedCode=undefined;
   document.getElementById('mv-panel')?.remove();
   document.getElementById('mv-photo')?.remove();
   ui={tab:'ig',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:''};
   status('로그인 필요');
   authScreen();
-  try{await saveSession();if(revoke&&token&&navigator.onLine)await api('/logout',{method:'POST',token});}
-  catch(e){report(e);}
+  try{
+    await saveSession();
+    if(revoke)await transact(['kv'],tx=>tx.objectStore('kv').delete('last-code'));
+    if(revoke&&token&&navigator.onLine)await api('/logout',{method:'POST',token});
+  }catch(e){report(e);}
 }
 
 async function loadFile(input){
@@ -500,6 +534,7 @@ function authScreen(){
   else content=`<h1>로그인</h1><form class=mv-form onsubmit="mv.login(event)">
       <label>개인 로그인 코드<input name=code type=password autocomplete=current-password required minlength=64 maxlength=64></label>
       <button class=p ${busy?'disabled':''}>로그인</button></form>
+      ${savedCode?`<button class=p onclick="mv.loginSaved()" ${busy?'disabled':''}>이전 로그인 코드로 계속하기</button>`:''}
       ${!apiBase?'<p>Worker 주소를 설정하면 로그인할 수 있습니다.</p>':''}
       ${session?'<button onclick="mv.retryGate()">저장된 로그인으로 다시 연결</button>':''}`;
   app().innerHTML=`<main class=mv-auth>${banner}${content}${info}</main>`;
@@ -553,7 +588,7 @@ async function setup(){
     const data=await readDb(db);
     S=data.S;Object.assign(IMG,data.imgs);
     const tx=db.transaction('kv'),kv=tx.objectStore('kv');
-    [session,metadata,conflictHistory,recoveryBackupKey]=await Promise.all([request(kv.get('session')),request(kv.get('sync')),request(kv.get('conflicts')),request(kv.get('reply-recovery-latest'))]);
+    [session,savedCode,metadata,conflictHistory,recoveryBackupKey]=await Promise.all([request(kv.get('session')),request(kv.get('last-code')),request(kv.get('sync')),request(kv.get('conflicts')),request(kv.get('reply-recovery-latest'))]);
     conflictHistory ||= [];
     metadata ||= {rev:0,base:[],pending:null};
     initialized=true;
@@ -605,7 +640,7 @@ function bindPhotos(){
 }
 
 window.mv={
-  open,touch,writeState,writeImage,lock,login,showPanel,resolve,acceptCloud,migrate,loadFile,emptyWorld,backupForMigration,
+  open,touch,writeState,writeImage,lock,login,loginSaved,showPanel,resolve,acceptCloud,migrate,loadFile,emptyWorld,backupForMigration,
   canRender:isView,
   bindPhotos,
   manual(){
@@ -653,13 +688,56 @@ function keyboard(){
 viewport?.addEventListener('resize',keyboard);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
-if(navigator.locks){
-  navigator.locks.request('myverse-cloud-writer',{ifAvailable:true},async lock=>{
-    if(!lock){status('다른 MYVERSE 탭에서 사용 중입니다. 해당 탭을 닫고 새로고침하세요.','error');authScreen();return;}
-    await setup();
-    await new Promise(()=>{});
-  }).catch(e=>{report(e);authScreen();});
-}else{
-  status('이 브라우저에서는 안전한 저장을 시작할 수 없습니다. 최신 Safari 또는 Chrome에서 열어 주세요.','error');
-  authScreen();
+/* writer-lock:start · 중복 탭 잠금은 편집 충돌을 줄이는 보조 장치일 뿐, 화면을 막지 않는다. */
+const writerLockName='myverse-cloud-writer';
+let writerHeld=false, releaseWriter=null;
+// 한 번의 비차단 시도: 잡히면 이 탭이 잠금을 계속 쥐고, 다른 탭이 쥐고 있으면 false.
+function claimWriterLock(){
+  return new Promise(resolve=>{
+    let settled=false;
+    const settle=value=>{if(!settled){settled=true;resolve(value);}};
+    let request;
+    try{
+      request=navigator.locks.request(writerLockName,{ifAvailable:true},lock=>{
+        if(!lock){settle(false);return;}
+        writerHeld=true;settle(true);
+        return new Promise(done=>{releaseWriter=done;});
+      });
+    }catch(e){settle(false);return;}
+    try{request?.catch?.(()=>settle(false));}catch(e){settle(false);}
+  });
 }
+// 새로고침 직후 이전 페이지가 아직 놓지 않은 잠금은 잠시 기다리면 풀린다.
+async function acquireWriterLock(wait=1500,step=250){
+  const deadline=Date.now()+wait;
+  for(;;){
+    if(await claimWriterLock())return true;
+    if(Date.now()>=deadline)return false;
+    await new Promise(done=>setTimeout(done,Math.min(step,Math.max(20,deadline-Date.now()))));
+  }
+}
+// 다른 탭이 열려 있어도, 그 탭이 닫히면 이 탭이 조용히 바통을 이어받는다.
+function queueWriterLock(){
+  if(writerHeld)return;
+  try{
+    navigator.locks.request(writerLockName,lock=>{
+      if(!lock)return;
+      writerHeld=true;
+      return new Promise(done=>{releaseWriter=done;});
+    })?.catch?.(()=>{});
+  }catch(e){}
+}
+async function start(wait){
+  if(!navigator.locks){await setup();return;}
+  const exclusive=await acquireWriterLock(wait);
+  if(!exclusive){
+    // 두 번째 탭이거나, 새로고침 전 페이지가 잠금을 놓는 중이다. 로그인 화면으로 튕기지 않고 그대로 연다.
+    status('다른 MYVERSE 탭도 열려 있습니다. 이 탭에서도 그대로 사용할 수 있습니다.','idle');
+    queueWriterLock();
+  }
+  await setup();
+}
+// 진짜로 닫히는 페이지는 잠금을 바로 놓아 다음 탭·새로고침이 기다리지 않게 한다(뒤로 가기 캐시는 유지).
+addEventListener('pagehide',event=>{if(event?.persisted)return;try{releaseWriter?.();}catch(e){}});
+/* writer-lock:end */
+start().catch(e=>{report(e);authScreen();});
