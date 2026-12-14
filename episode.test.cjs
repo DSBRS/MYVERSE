@@ -782,12 +782,13 @@ test('중간 날짜·시간 파트는 빼고 본문으로 찾고, 안 되면 작
 });
 test('이야기 직접 저장(epCommit)에서도 한 줄 태그가 연결된다',()=>{
  const {run}=tagFixture();
- const body=['@: 아침','Instagram Story | ha_yxxn | 2029-01-23 09:18 | 요즘 아침','커뮤니티 | [아렌] 강현우 사과 깎은 거 봐ㅋㅋㅋㅋㅋㅋ'].join('\n');
+ const body=['@: 아침','Instagram Story | ha_yxxn | 2029-01-23 09:18 | 요즘 아침','커뮤니티 | [아렌] 강현우 사과 깎은 거 봐ㅋㅋㅋㅋㅋㅋ','[에타: 도서관 자리]'].join('\n');
  run(`ui.epDraft={world:'w',id:null,no:'07',title:'별거 아닌 하루',date:'',place:'',body:${JSON.stringify('EP.07 | 별거 아닌 하루\n'+body)},media:{}}`);
  run('epCommit()');
  const saved=run(`epList(W()).find(e=>e.no==='07').body`);
  assert.match(saved,/\{\{igs:st1\}\}/);
  assert.match(saved,/\{\{cm:apology\}\}/);
+ assert.match(saved,/\{\{eta:eta1\}\}/);   // 대괄호 태그도 같은 저장 경로에서 연결된다.
  assert.doesNotMatch(saved,/Instagram Story \|/);
 });
 test('관리 탭 일괄 등록(reg)에서도 한 줄 태그가 연결된다',()=>{
