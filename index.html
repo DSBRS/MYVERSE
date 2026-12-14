@@ -1205,11 +1205,17 @@ function epChannelNames(w,p){const ch=(CH(w)||[]).find(c=>c.id==p.ch);return [ch
 // `2029-01-23 09:18`·`2029.01.23`·`2029년 1월 23일`·`09:18`처럼 날짜·시간만 적힌 파트인지 본다.
 // 이런 파트는 본문이 아니라 언제의 글인지를 적은 메모이므로 본문 검색어에서 뺀다.
 const epWhenPart=v=>{const s=String(v??'').trim();return !!s&&/\d/.test(s)&&/^(?:\d{2,4}\s*[-./년]\s*\d{1,2}\s*[-./월]\s*\d{1,2}\s*일?)?\s*(?:\d{1,2}\s*:\s*\d{2})?$/.test(s)};
+// 인스타 게시물은 제목이 없고 본문(`p.body`) 없이 사진만 올린 경우가 흔하다.
+// 그때는 사진별 캡션(`p.imgs[i].cap`)을 이어 붙여 요약으로 쓰고, 둘 다 없으면 사진 수/`내용 없음`으로 돌아간다.
+const igCaps=p=>(Array.isArray(p&&p.imgs)?p.imgs:[]).map(s=>String(s&&s.cap||'').replace(/\s+/g,' ').trim()).filter(Boolean);
+function igSummary(p){const body=String(p&&p.body||'').replace(/\s+/g,' ').trim();return body||igCaps(p).join(' · ')}
+function igPostText(p){const s=igSummary(p);if(s)return s;const n=(Array.isArray(p&&p.imgs)?p.imgs:[]).length;return n?`사진 ${n}장`:'내용 없음'}
 function epLinkPost(w,platform,query,batch){
  const raw=String(query||'').trim();if(!raw)return null;
  const strip=v=>String(v||'').replace(/^@/,'').trim().toLowerCase();
  const norm=v=>String(v??'').replace(/\s+/g,' ').trim().toLowerCase();
- const hay=p=>norm([p.body,p.location].filter(Boolean).join(' '));
+ // 사진별 캡션도 본문처럼 검색 대상에 넣는다(`[인스타: @아이디 | 캡션 단어]`).
+ const hay=p=>norm([p.body,p.location,...igCaps(p)].filter(Boolean).join(' '));
  const authorIs=(p,who)=>{const v=strip(who);if(!v)return false;if(strip(p.author)===v)return true;if(epChannelNames(w,p).includes(v))return true;const a=w.accounts.find(x=>x.id==p.author);return !!a&&(strip(a.id)===v||strip(a.nick)===v)};
  const parts=raw.split(/\s*[|｜]\s*/);
  let hits;
@@ -2706,7 +2712,7 @@ function epCard(w,id,inert,platform){
   return `<div class=ep-card ${key}${act}><span class=ep-card-kicker>유튜브 커뮤니티 · ${esc(chan)}</span>${thumb}<b class=ep-card-title>${esc(title)}</b><span class=ep-card-sub>${esc(bits.join(' · '))}</span>${excerpt.length>60?`<span class=ep-card-body>${esc(excerpt.slice(0,200))}</span>`:''}<span class=ep-card-go>유튜브 커뮤니티 보러 가기 ›</span></div>`;
  }
  const author=String(p.author||''),imgs=p.imgs||[],excerpt=String(p.body||'').replace(/\s+/g,' ').trim();
- const title=excerpt?excerpt.slice(0,60):(imgs.length?`사진 ${imgs.length}장`:'내용 없음');
+ const title=igPostText(p).slice(0,60);
  const first=imgs.map(s=>s&&s.img&&IMG[s.img]).find(Boolean);
  const thumb=first?`<img class=ep-card-thumb src="${esc(first)}" alt="">`:'';
  const bits=[];
@@ -2786,14 +2792,14 @@ function epCardsHtml(w){
   if(!p)name=EP_GONE[t.platform];
   else if(t.platform==='cm'||t.platform==='yt')name=p.title||'제목 없음';
   else if(t.platform==='ytc'){const ch=(CH(w)||[]).find(x=>x.id==p.ch),ex=String(p.body||'').replace(/\s+/g,' ').trim();name=((ch&&ch.name)||p.chn||'유튜브')+(ex?' · '+ex.slice(0,40):'')}
-  else{const ex=String(p.body||'').replace(/\s+/g,' ').trim();name='@'+(p.author||'')+(ex?' · '+ex.slice(0,40):'')}
+  else name='@'+(p.author||'')+' · '+igPostText(p).slice(0,40)
   return `<div class=ep-cardrow><span class=ep-cardrow-no>${i+1}</span><span class=ep-cardrow-title><span class=tag>${EP_PLAT[t.platform]}</span>${esc(name)}</span><button class=l aria-label="카드 위로 이동" onclick="epMoveCard(${i},-1)">↑</button><button class=l aria-label="카드 아래로 이동" onclick="epMoveCard(${i},1)">↓</button><button class=l aria-label="카드 제거" onclick="epRemoveCard(${i})">✕</button></div>`
  }).join(''):'<div class=mut style="padding:4px 0">본문에 넣은 게시글이 여기에 표시됩니다.</div>'}</div>`;
 }
 function epOpenPicker(){if(!ui.epDraft)return;if(!Number.isFinite(ui.epCaret))ui.epCaret=String(ui.epDraft.body||'').length;ui.epPicker=true;ui.epQ='';ui.epPl='all';render()}
 function epClosePicker(){ui.epPicker=false;render();const t=document.getElementById('ep_body');if(t)t.focus({preventScroll:true})}
 function epPickPool(w,pl){const pls=['cm','eta','ig','igs','yt','ytc'];return (pls.includes(pl)?[pl]:pls).flatMap(x=>vis(w,x)).sort(postNewest)}
-const epMatch=q=>{const s=String(q||'').trim().toLowerCase().replace(/^@/,'');return p=>{if(!s)return true;const ch=(p.platform==='yt'||p.platform==='ytc')?(CH(W())||[]).find(x=>x.id==p.ch):null;return [p.title,p.body,p.author,p.location,p.board,ch&&ch.name,ch&&ch.id].filter(Boolean).join(' ').toLowerCase().includes(s)}}
+const epMatch=q=>{const s=String(q||'').trim().toLowerCase().replace(/^@/,'').replace(/\s+/g,' ');return p=>{if(!s)return true;const ch=(p.platform==='yt'||p.platform==='ytc')?(CH(W())||[]).find(x=>x.id==p.ch):null;const imgs=(Array.isArray(p.imgs)?p.imgs:[]).flatMap(x=>[x&&x.cap,x&&x.desc]);return [p.title,p.body,p.author,p.location,p.board,ch&&ch.name,ch&&ch.id,...imgs].filter(Boolean).join(' ').toLowerCase().includes(s)}}
 function epSearch(v){ui.epQ=v;const host=document.getElementById('ep_pick');if(host)host.innerHTML=epPickList(W(),epPickPool(W(),ui.epPl).filter(epMatch(v)))}
 function epPickTab(pl){ui.epPl=pl;const tabs=document.getElementById('ep_ptabs'),host=document.getElementById('ep_pick');if(tabs)tabs.innerHTML=epPickTabs();if(host)host.innerHTML=epPickList(W(),epPickPool(W(),ui.epPl).filter(epMatch(ui.epQ)))}
 function epPickTabs(){return [['all','전체'],['cm','커뮤니티'],['eta','에타'],['ig','인스타'],['igs','인스스'],['yt','유튜브'],['ytc','유튜브 커뮤']].map(x=>`<button class="${(ui.epPl||'all')===x[0]?'on':''}" onclick="epPickTab('${x[0]}')">${x[1]}</button>`).join('')}
@@ -2806,7 +2812,7 @@ function epPickItem(p){
   const bits=[(p.poll||[]).length?'투표':'',(p.imgs||[]).length?`사진 ${p.imgs.length}장`:'',`좋아요 ${n(lk(W(),p))}`,`댓글 ${n((p.comments||[]).length)}`].filter(Boolean).join(' · ');
   return `<button class=ep-pick onclick="epInsertCard('${eventString(p.id)}','ytc')"><b><span class=tag>유튜브 커뮤</span> ${esc(chan)}</b><span>${esc(ex.slice(0,80)||'내용 없음')}</span><span>${esc(bits)}</span></button>`;
  }
- const body=String(p.body||'').replace(/\s+/g,' ').trim(),tag=p.platform==='igs'?'스토리':'인스타';
+ const body=igPostText(p),tag=p.platform==='igs'?'스토리':'인스타';
  const sub=[tag,(p.imgs||[]).length?`사진 ${p.imgs.length}장`:'',`좋아요 ${n(p.likes)}`,`댓글 ${n((p.comments||[]).length)}`].filter(Boolean).join(' · ');
  return `<button class=ep-pick onclick="epInsertCard('${eventString(p.id)}','${p.platform}')"><b><span class=tag>${tag}</span> @${esc(p.author)}</b><span>${esc(body.slice(0,80)||'내용 없음')}</span><span>${esc(sub)}</span></button>`;
 }
