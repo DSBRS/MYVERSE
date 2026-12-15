@@ -120,6 +120,29 @@ function mergeOrdered(b,l,r){
   return merged;
 }
 
+// A registration log entry: its id when it has one, otherwise its whole content.
+const uploadKey=item=>plain(item)&&typeof item.id==='string'&&item.id?'id:'+item.id:'v:'+stable(item);
+// Upload logs keep the newest entry at the top and never block a sync: merge both sides,
+// adding each side's new entries first and keeping one copy of everything else.
+function mergeUploads(b,l,r){
+  const base=new Map(b.map(item=>[uploadKey(item),item]));
+  const left=new Map(l.map(item=>[uploadKey(item),item])),right=new Map(r.map(item=>[uploadKey(item),item]));
+  const merged=[],seen=new Set();
+  for(const list of [l,r])for(const item of list){
+    const k=uploadKey(item);
+    if(base.has(k)||seen.has(k))continue;
+    seen.add(k);merged.push(item);
+  }
+  for(const item of b){
+    const k=uploadKey(item);
+    if(seen.has(k)||!left.has(k)||!right.has(k))continue;
+    seen.add(k);
+    const here=left.get(k),there=right.get(k);
+    merged.push(eq(here,item)?there:here);
+  }
+  return merged;
+}
+
 function mergeComments(b,l,r){
   const unchangedPrefix=list=>list.length>=b.length&&b.every((comment,i)=>eq(comment,list[i]));
   if(!unchangedPrefix(l)||!unchangedPrefix(r))return null;
@@ -137,12 +160,17 @@ export function mergeDocs(base,local,remote,choices={}){
        l===b+1&&r>b)return Math.min(Number.MAX_SAFE_INTEGER,l+r-b);
     if(eq(l,b))return r;
     if(eq(r,b)||eq(l,r))return l;
+    if(field==='uploads'&&Array.isArray(l)&&Array.isArray(r)&&(b===undefined||Array.isArray(b)))
+      return mergeUploads(Array.isArray(b)?b:[],l,r);
     if(Array.isArray(b)&&Array.isArray(l)&&Array.isArray(r)){
       const allowed=mode==='order'||orderedFields.has(field);
       const m=allowed?mergeOrdered(b,l,r):field==='comments'?mergeComments(b,l,r):null;
       if(m)return m;
     }
     if(field==='seq'&&[b,l,r].every(Number.isSafeInteger)&&l>=b&&r>=b)return Math.max(l,r);
+    // The world a device is looking at is per-device view state; never let it block a sync.
+    if(path.length===2&&path[0]==='root'&&field==='cur')
+      return typeof l==='string'&&l?l:r===undefined?l:r;
     if(plain(l)&&plain(r)&&(plain(b)||b===undefined)&&mode!=='image'){
       return Object.fromEntries([...new Set([...Object.keys(l),...Object.keys(r)])].flatMap(k=>{
         const v=merge([...path,k],own(b||{},k),own(l,k),own(r,k));
@@ -205,6 +233,10 @@ export function mergeDocs(base,local,remote,choices={}){
       if(parts(k)[0]==='world'||k===worldOrder)result.set(k,value);
     }
   }
+
+  const rootDoc=result.get(key(['root'])),worldIds=result.get(worldOrder);
+  if(plain(rootDoc)&&Array.isArray(worldIds)&&worldIds.length&&!worldIds.includes(rootDoc.cur))
+    result.set(key(['root']),{...rootDoc,cur:worldIds[0]});
 
   // Preserve an image if a surviving profile, channel, or edited post still refers to its ID.
   function keepReferenced(value){

@@ -5,7 +5,7 @@ const syncStatus={message:'로그인 필요',kind:'idle'};
 const dbVersion=2;
 const io=new TextEncoder();
 let database, session, savedCode, metadata={rev:0,base:[],pending:null}, legacy, migrationFile;
-let active=false, busy=false, changed=0, timer, failures=0, conflict, choices={}, backedUp=false;
+let active=false, busy=false, changed=0, timer, failures=0, conflict, choices={}, backedUp=false, manualSync=false;
 let mode='locked', initialized=false, migrationReport;
 let conflictHistory=[],recoveryBackupKey;
 const app=()=>document.getElementById('app');
@@ -263,10 +263,11 @@ const canApply=(v,t)=>active&&isView()&&t===currentToken()&&v===changed&&!hasDra
 async function sync(){
   if(active&&!isView()){await lock(false);return;}
   if(!isView()||busy)return;
-  if(!navigator.onLine){status('오프라인 · 기기에 저장됨','pending');return;}
+  if(!navigator.onLine){manualSync=false;status('오프라인 · 기기에 저장됨','pending');return;}
   if(hasDraft()){schedule(3200);return;}
   busy=true;
-  const started=changed;
+  const started=changed, manual=manualSync;
+  manualSync=false;
   status('동기화 중','pending');
   const token=currentToken();
   try{
@@ -287,7 +288,7 @@ async function sync(){
         const committed=new Map(pending.target), nowLocal=encode(capture,available);
         const conflictKey='receipt:'+pending.id;
         const rebased=mergeDocs(join(new Map(pending.local)),nowLocal,join(committed),conflict?.rev===conflictKey?choices:{});
-        if(rebased.conflicts.length){setConflicts(conflictKey,rebased.conflicts);return;}
+        if(rebased.conflicts.length){setConflicts(conflictKey,rebased.conflicts,manual);return;}
         const state=decode(rebased.docs), images=await localImages(state.images,available);
         if(!await applyRemote(state.state,images,{rev:receipt,base:[...committed],pending:null},()=>canApply(version,token)))return;
         if(!sameMap(fragments(nowLocal),fragments(rebased.docs)))render();
@@ -302,7 +303,7 @@ async function sync(){
     const before=join(base),incoming=join(remote.rows);
     const merged=mergeDocs(before,local,incoming,conflict?.rev===remote.revision?choices:{});
     if(merged.conflicts.length){
-      setConflicts(remote.revision,merged.conflicts);
+      setConflicts(remote.revision,merged.conflicts,manual);
       return;
     }
     const target=decode(merged.docs), targetRows=fragments(merged.docs);
@@ -346,9 +347,10 @@ async function sync(){
 }
 
 function sameMap(a,b){return a.size===b.size&&[...a].every(([k,v])=>b.get(k)===v);}
-function setConflicts(rev,items){
+function setConflicts(rev,items,open){
   conflict={rev,items};choices={};status('충돌 확인 필요','error');
-  if(document.getElementById('mv-panel')?.open)showPanel();
+  // 직접 누른 동기화라면 창을 닫아 둔 상태여도 충돌 항목을 바로 보여 준다.
+  if(open||document.getElementById('mv-panel')?.open)showPanel();
 }
 
 function prepareState(source){
@@ -645,6 +647,7 @@ window.mv={
   bindPhotos,
   manual(){
     if(hasDraft()){status('작성 중인 내용을 저장하거나 닫으면 동기화합니다.','pending');return;}
+    manualSync=true;
     document.getElementById('mv-panel')?.close();schedule(0);
   },
   badge(){return `<button class=mv-sync id=mv-dot title="${esc(syncStatus.message)}" data-kind="${esc(syncStatus.kind)}" onclick="mv.showPanel()" aria-label="데이터 동기화">동기화</button>`;},
