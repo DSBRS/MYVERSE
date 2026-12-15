@@ -410,6 +410,7 @@ body:has(#app.dm-thread){padding-bottom:0}
 .pv-warn>b{display:block;font-size:12px;color:#8a5a00;margin-bottom:4px}
 .pv-warn>ul{margin:0;padding-left:16px}
 .pv-warn>ul>li{padding:1px 0;word-break:break-word}
+.pv-warn code{background:rgba(0,0,0,.07);border-radius:3px;padding:0 3px;font-size:12px}
 .pv-warn textarea{width:100%;min-height:70px;margin-top:6px;box-sizing:border-box;background:#fff;color:#3b2a00;border:1px solid #e0a100;border-radius:6px;font-size:13px}
 .pv-warn-foot{margin-top:4px;font-size:11px;color:#8a5a00}
 .pv-club{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mut);white-space:nowrap}
@@ -419,13 +420,15 @@ body:has(#app.dm-thread){padding-bottom:0}
 :root:not([data-theme=light]) .pv-warn{background:#33260a;border-color:#8a6a00;color:#ffe9b8}
 :root:not([data-theme=light]) .pv-warn>b{color:#ffcf7a}
 :root:not([data-theme=light]) .pv-warn textarea{background:#1b1404;color:#ffeec2;border-color:#8a6a00}
-:root:not([data-theme=light]) .pv-warn-foot{color:#ffcf7a}}
+:root:not([data-theme=light]) .pv-warn-foot{color:#ffcf7a}
+:root:not([data-theme=light]) .pv-warn code{background:rgba(255,255,255,.14)}}
 :root[data-theme=dark] .pv-warnsum{color:#ffc266}
 :root[data-theme=dark] .pv-block.pv-has-warn{background:#241a05}
 :root[data-theme=dark] .pv-warn{background:#33260a;border-color:#8a6a00;color:#ffe9b8}
 :root[data-theme=dark] .pv-warn>b{color:#ffcf7a}
 :root[data-theme=dark] .pv-warn textarea{background:#1b1404;color:#ffeec2;border-color:#8a6a00}
 :root[data-theme=dark] .pv-warn-foot{color:#ffcf7a}
+:root[data-theme=dark] .pv-warn code{background:rgba(255,255,255,.14)}
 .bc-bar{display:flex;justify-content:flex-end;padding:2px 16px 8px}
 .bc-btn{display:inline-flex;align-items:center;gap:5px;min-height:32px;font-size:12px;line-height:1.2;padding:6px 12px;border-radius:16px;border:1px solid var(--ln);background:var(--sub);color:var(--fg);white-space:nowrap;max-width:100%}
 .bc-btn:active{opacity:.7}
@@ -572,6 +575,8 @@ function igCapSplit(v){
 const fwClip=s=>{const t=String(s??'').replace(/\s+/g,' ').trim();return t.length>30?t.slice(0,30)+'…':t};
 const fwCode=s=>'`'+fwClip(s)+'`';
 const fwStars=s=>(String(s??'').match(/\*\*/g)||[]).length;
+// 경고 문구 안의 `…`는 화면에서 코드처럼 보이게 한다.
+const fwRich=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
 // `**조회**`·`**댓글수**`처럼 메타데이터로 보이는데 파서가 읽지 못해 본문에 남은 줄의 키워드.
 const FW_META=new Set(['조회','조회수','댓글','댓글수','추천','추천수','공감','스크랩','스크랩수','좋아요','리트윗','리포스트','날짜','작성일','인기','반응','하트','비밀','고정']);
 function fwMetaFix(platform,key){
@@ -2408,7 +2413,7 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
  // parse()가 모은 양식 경고에 세계관 대조(구단 색·연결) 경고를 더한다. 등록은 막지 않는다.
  const warns=ps.map(p=>p.bad?[]:[...(p.warns||[]),...pvWarns(w,p,pvWorld,pvBatch)]);
  let WN=0;warns.forEach(list=>{if(list.length)WN++});
- const warnBox=(i,list)=>`<div class=pv-warn role=alert><b>⚠ 양식 확인 ${list.length}</b><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value" aria-label="이 블록 고치기">${esc(bl[i])}</textarea><div class=pv-warn-foot>고친 뒤 <b>재분석</b>을 누르면 바로 다시 검사해요. 의도한 표기라면 이대로 <b>전체 등록</b>해도 됩니다.</div></div>`;
+ const warnBox=(i,list)=>`<div class=pv-warn role=alert><b>⚠ 양식 확인 ${list.length}</b><ul>${list.map(x=>`<li>${fwRich(x)}</li>`).join('')}</ul><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value" aria-label="이 블록 고치기">${esc(bl[i])}</textarea><div class=pv-warn-foot>고친 뒤 <b>재분석</b>을 누르면 바로 다시 검사해요. 의도한 표기라면 이대로 <b>전체 등록</b>해도 됩니다.</div></div>`;
  const block=(i,core)=>{const list=warns[i]||[];return list.length?`<div class="pv-block pv-has-warn">${core}${warnBox(i,list)}</div>`:`<div class=pv-block>${core}</div>`};
  const dup=i=>w.hashes.includes(hash(bl[i]))||(ps[i].msKey&&(msByKey(w,ps[i].msKey)||ps.slice(0,i).some(prev=>prev.msKey===ps[i].msKey)))?' · 이미 등록됨(건너뜀)':'';
  const LABEL={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',eta:'에타',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'};

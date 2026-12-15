@@ -158,6 +158,13 @@ test('에타 블록은 플랫폼 이름이 에타로 나오고 undefined가 없�
  assert.match(html,/<span class=tag>에타<\/span>/);
  assert.doesNotMatch(html,/undefined/);
 });
+test('경고 문구의 역따옴표 표기는 코드 모양으로 보여 줌',()=>{
+ const f=fixture();
+ const block=CM('**제목** [아렌] 아렌 브루인스가 이겼다','본문입니다.\n\n**조회** 6,827');
+ const html=f.run(`ui.pv={blocks:[${JSON.stringify(block)}]};pvHtml(W())`);
+ assert.match(html,/<li><code>\*\*조회\*\*<\/code>[^`]*<code>\*\*조회수\*\*<\/code>/);
+ assert.doesNotMatch(html,/`/);
+});
 test('경고가 있어도 전체 등록은 그대로 진행되고 저장된 글에는 경고 목록을 남기지 않음',()=>{
  const f=fixture();
  f.run(`ui.pv={blocks:[${JSON.stringify(CM('**제목** [아렌] 아렌 브루인스가 이겼다','본문입니다.\n\n**조회** 6,827'))}]}`);
