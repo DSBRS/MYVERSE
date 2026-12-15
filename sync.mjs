@@ -68,6 +68,12 @@ function report(e){
   status(message,'error');
   const info=document.getElementById('mv-message');
   if(info)info.textContent=message;
+  // 서버가 이전 버전이면 복구 버튼이 있는 동기화 창을 자동으로 열어 그 자리에서 새로 받게 한다.
+  if(active&&staleServer(e))showPanel();
+}
+// 이 기기가 서버보다 앞선 리비전을 들고 있으면 동기화가 여기서 멈춘다. 이때는 새로 받기로만 풀린다.
+function staleServer(e){
+  return e?.message==='서버가 이전 버전입니다. 먼저 서버 연결 설정을 확인해 주세요.';
 }
 function schedule(ms=1000){
   clearTimeout(timer);
@@ -421,17 +427,49 @@ async function migrate(){
 }
 
 async function acceptCloud(){
-  if(busy)return;
+  if(busy)return false;
   busy=true;authScreen();
   try{
     const cloud=await pull(new Map(),0);
-    if(!cloud.revision){mode='migration';return;}
+    if(!cloud.revision){mode='migration';return false;}
     const target=decode(join(cloud.rows)),available=await describeImages(IMG);
     const images=await localImages(target.images,available);
     await applyRemote(target.state,images,{rev:cloud.revision,base:[...cloud.rows],pending:null},()=>Boolean(session));
     active=true;mode='app';render();status('서버에서 불러왔습니다.','ok');schedule();
-  }catch(e){report(e);}
+    return true;
+  }catch(e){report(e);return false;}
   finally{busy=false;if(!active)authScreen();}
+}
+
+// 서버가 이전 버전이라는 오류로 이 기기가 멈췄을 때: 이 기기 캐시를 비우고 서버 기록을 처음부터 다시 받는다.
+async function resyncFromCloud(){
+  if(busy)return;
+  busy=true;
+  clearTimeout(timer);
+  const prior={state:S,images:{...IMG},meta:metadata,conflict,choices,history:conflictHistory};
+  try{
+    // 토큰이 만료됐으면 로그인 화면 없이 한 번 다시 받아 둔다.
+    if(!isView()&&!(await tryFreeLogin()))throw Object.assign(Error('login_required'),{status:401});
+    const {revision}=await api('/head');
+    if(!revision)throw Error('서버에 아직 기록이 없습니다. 먼저 이 기기 기록을 서버로 이전해 주세요.');
+    await transact(['kv'],tx=>{const kv=tx.objectStore('kv');kv.delete('db');kv.delete('sync');kv.delete('conflicts');});
+  }catch(e){busy=false;report(e);return;}
+  S=undefined;
+  for(const id of Object.keys(IMG))delete IMG[id];
+  metadata={rev:0,base:[],pending:null};
+  conflict=null;choices={};conflictHistory=[];failures=0;
+  status('서버 데이터를 새로 받고 있습니다.','pending');
+  busy=false;
+  // acceptCloud가 빈 rev에서 서버 기록 전체를 내려받아 저장하고 다시 그린다.
+  if(await acceptCloud()){document.getElementById('mv-panel')?.close();return;}
+  // 내려받지 못했으면 이 기기 기록을 되돌려 빈 화면에 남지 않게 한다.
+  S=prior.state;
+  for(const id of Object.keys(IMG))delete IMG[id];
+  Object.assign(IMG,prior.images);
+  metadata=prior.meta;conflict=prior.conflict;choices=prior.choices;conflictHistory=prior.history;
+  if(!S){authScreen();return;}
+  active=true;mode='app';render();
+  try{await transact(['kv'],tx=>{const kv=tx.objectStore('kv');kv.put(S,'db');kv.put(metadata,'sync');});}catch(e){report(e);}
 }
 
 async function gate(){
@@ -605,8 +643,9 @@ function showPanel(){
   panel.innerHTML=`<div class=mv-panel-head><h2>데이터 동기화</h2><button onclick="document.getElementById('mv-panel').close()">닫기</button></div>
     <p id=mv-status role=status data-kind="${esc(syncStatus.kind)}">${esc(syncStatus.message)}</p>
     ${migrationReport?`<p>이전 검증 결과 · ${esc(migrationReport)}</p>`:''}
-    <div class=mv-buttons><button class=p onclick="mv.manual()">지금 동기화</button><button onclick="mv.backup()">전체 백업</button>
+    <div class=mv-buttons><button class=p onclick="mv.manual()">지금 동기화</button><button onclick="mv.resyncFromCloud()">서버 데이터로 새로 받기</button><button onclick="mv.backup()">전체 백업</button>
     ${recoveryBackupKey?'<button onclick="mv.backupRecovery()">답글 복구 전 백업</button>':''}<button onclick="mv.backupLegacy()">이전 IndexedDB 백업</button>${conflictHistory.length?'<button onclick="mv.exportConflicts()">충돌 기록 다운로드</button>':''}<button onclick="mv.lock()">로그아웃</button></div>
+    <p>서버가 이전 버전이라고 나오면 <b>서버 데이터로 새로 받기</b>를 누르세요. 이 기기 기록을 비우고 서버 기록을 처음부터 새로 받아 옵니다.</p>
     ${conflict?`<form onsubmit="mv.resolve(event)"><h3>동시에 수정한 항목</h3>
     <p>두 버전 중 동기화할 내용을 고르세요. 선택하기 전까지 이 기기의 변경은 안전하게 보관됩니다.</p>
     ${conflict.items.map((c,i)=>`<fieldset><legend>${esc(c.path.map(x=>fieldNames[x]||x).join(' / '))}</legend>
@@ -704,7 +743,7 @@ function bindPhotos(){
 }
 
 window.mv={
-  open,touch,writeState,writeImage,lock,login,loginSaved,showPanel,resolve,acceptCloud,migrate,loadFile,emptyWorld,backupForMigration,retryConnect,
+  open,touch,writeState,writeImage,lock,login,loginSaved,showPanel,resolve,acceptCloud,resyncFromCloud,migrate,loadFile,emptyWorld,backupForMigration,retryConnect,
   canRender:isView,
   bindPhotos,
   manual(){
