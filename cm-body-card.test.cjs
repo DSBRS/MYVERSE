@@ -134,6 +134,53 @@ test('카드 클릭은 그 글로 이동하고, 뒤로 가기는 이전 화면(�
  assert.equal(run('ui.view.id'),'cm2');
 });
 
+// 실제 화면 이동·뒤로 가기를 보려면 view-state.js를 함께 올린 하네스가 필요하다(render()가 history를 쌓는다).
+const viewStateCode=fs.readFileSync(path.join(__dirname,'view-state.js'),'utf8');
+function routeFixture(){
+ const listeners={},frames=new Map();let counter=0;
+ const win={scrollY:0,addEventListener:(t,fn)=>(listeners[t]??=[]).push(fn),scrollTo:({top})=>win.scrollY=Math.max(0,top)};
+ const root={querySelector:()=>null,children:[],forms:[],images:[],querySelectorAll(sel){if(sel==='[data-scroll-key]')return this.children;if(sel==='[data-composer-key]')return this.forms;if(sel==='img')return this.images;return []}};
+ const history={state:null,scrollRestoration:'auto',entries:[],index:-1,
+  replaceState(st){this.state=st;if(this.index<0)this.index=0;this.entries[this.index]=st},
+  pushState(st){this.state=st;this.entries.splice(++this.index);this.entries[this.index]=st},
+  back(){if(this.index>0){this.state=this.entries[--this.index];for(const fn of listeners.popstate||[])fn({state:this.state})}}};
+ const store=new Map();
+ const localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+ const context=vm.createContext({console,structuredClone,localStorage,alert(){},navigator:{},ResizeObserver:class{observe(){}disconnect(){}},
+  window:win,history,setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:fn=>{frames.set(++counter,fn);return counter},cancelAnimationFrame:id=>frames.delete(id),
+  document:{getElementById:id=>id==='app'?root:null,querySelector:()=>null,createElement:()=>({style:{},remove(){}}),body:{append(){}}}});
+ vm.runInContext(code,context);
+ for(const f of ['cm-identity.js','reply-tools.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),context);
+ vm.runInContext(viewStateCode,context);
+ const run=s=>vm.runInContext(s,context);
+ const posts=[
+  {id:'cm1',platform:'cm',author:'아렌팬',title:'[루나] 앞 글',body:'[커뮤니티: [루나] 루나 팬서비스가 평소 성격과 다름]\n앞 글 본문',imgs:[],comments:[],views:1,time:1},
+  {id:'cm2',platform:'cm',author:'루나팬',title:'[루나] 루나 팬서비스가 평소 성격과 다름',body:'본문',imgs:[],comments:[],views:2,time:2},
+  {id:'e1',platform:'eta',author:'익명',title:'중간고사 기간 도서관 자리',board:'자유게시판',body:'[커뮤니티: [루나] 루나 팬서비스가 평소 성격과 다름]\n에타 본문',imgs:[],comments:[],likes:1,scrap:0,time:3}
+ ];
+ run(`S={cur:'A',worlds:[{id:'A',name:'A',posts:${JSON.stringify(posts)},accounts:[],clubs:mkClubs(),liked:{},hashes:[],uploads:[],episodes:[],dms:[],last:{}}]};
+ save=async()=>{};ui.tab='cm';ui.view=null;ui.edit=0;ui.cf='all';ui.q='';ui.sort='new';
+ render=()=>{const old=viewState.before();viewState.after(old)};`);
+ return {run,history};
+}
+test('카드로 다른 글로 이동했다가 뒤로 가면 원래 커뮤니티·에타 글로 돌아온다',()=>{
+ const {run}=routeFixture();
+ // 커뮤니티 글 → 커뮤니티 카드 → 뒤로
+ run("openCmPost('cm1')");
+ assert.equal(run('ui.view.id'),'cm1');
+ run("epGoCm('cm2')");
+ assert.equal(run('ui.tab'),'cm');assert.equal(run('ui.view.id'),'cm2');
+ run('viewState.back()');
+ assert.equal(run('ui.tab'),'cm');assert.equal(run('ui.view.id'),'cm1');
+ // 에타 글 → 커뮤니티 카드 → 뒤로(탭도 함께 돌아온다)
+ run("ui.tab='eta';ui.view=null;openEtaPost('e1')");
+ assert.equal(run('ui.view.id'),'e1');
+ run("epGoCm('cm2')");
+ assert.equal(run('ui.tab'),'cm');assert.equal(run('ui.view.id'),'cm2');
+ run('viewState.back()');
+ assert.equal(run('ui.tab'),'eta');assert.equal(run('ui.view.id'),'e1');
+});
+
 test('카드 안 제목·본문은 이스케이프되어 XSS가 실행되지 않는다',()=>{
  const {run}=fixture();
  run(`W().posts.find(p=>p.id=='cm1').title='<img src=x onerror=alert(1)>';W().posts.find(p=>p.id=='cm1').body='<script>alert(2)</script>';`);
