@@ -79,7 +79,10 @@ const cmIdentity=(()=>{
   const lum=(0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2])/255;
   const shift=(v,amount,toward)=>Math.max(0,Math.min(255,Math.round(toward==='white'?v+(255-v)*amount:v*(1-amount)))).toString(16).padStart(2,'0');
   const build=(amount,toward)=>'#'+rgb.map(v=>shift(v,amount,toward)).join('');
-  return {light:build(lum>0.52?0.4:0,'black'),dark:build(lum<0.5?0.55:0,'white')};
+  // 라이트 모드: 등록한 색을 그대로 쓴다(#D68FA5 같은 파스텔 핑크가 칙칙해지지 않게).
+  // 흰 배경에서 거의 안 보이는 아주 밝은 색(lum>0.80)만 25%만큼만 눌러 가독성을 잡는다.
+  // 다크 모드: 검은 배경에서 사라지는 어두운 색만 55% 밝힌다.
+  return {light:build(lum>0.8?0.25:0,'black'),dark:build(lum<0.5?0.55:0,'white')};
  }
  const clubOf=(w,name)=>name?(w.clubs||[]).find(c=>c.name===name)||null:null;
  const clubName=(w,record)=>get(w,record?.cmPerson)?.club||'';

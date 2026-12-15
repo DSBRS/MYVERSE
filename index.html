@@ -403,6 +403,29 @@ body:has(#app.dm-thread){padding-bottom:0}
 :root[data-theme=dark] .dm-b{background:#262626;color:#f1f1f1}
 :root[data-theme=dark] .dm-row.mine .dm-b{background:#0095F6;color:#fff}
 @media(max-width:420px){.dm-b{max-width:78%}.dm-chat{padding:6px 12px 10px}.dm-as{max-width:42%}}
+/* 미리보기 양식 경고: 다크·라이트 모두에서 눈에 띄는 주황 배너 */
+.pv-warnsum{color:#a35500;font-weight:700}
+.pv-block.pv-has-warn{border-left:3px solid #f59f00;padding-left:8px;background:#fffaf0;border-radius:4px}
+.pv-warn{margin:6px 0 4px;border:1px solid #f0b429;border-radius:8px;background:#fff6da;color:#5a3a00;padding:8px 10px;font-size:13px;line-height:1.45}
+.pv-warn>b{display:block;font-size:12px;color:#8a5a00;margin-bottom:4px}
+.pv-warn>ul{margin:0;padding-left:16px}
+.pv-warn>ul>li{padding:1px 0;word-break:break-word}
+.pv-warn textarea{width:100%;min-height:70px;margin-top:6px;box-sizing:border-box;background:#fff;color:#3b2a00;border:1px solid #e0a100;border-radius:6px;font-size:13px}
+.pv-warn-foot{margin-top:4px;font-size:11px;color:#8a5a00}
+.pv-club{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mut);white-space:nowrap}
+.pv-club>i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid rgba(128,128,128,.55)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pv-warnsum{color:#ffc266}
+:root:not([data-theme=light]) .pv-block.pv-has-warn{background:#241a05}
+:root:not([data-theme=light]) .pv-warn{background:#33260a;border-color:#8a6a00;color:#ffe9b8}
+:root:not([data-theme=light]) .pv-warn>b{color:#ffcf7a}
+:root:not([data-theme=light]) .pv-warn textarea{background:#1b1404;color:#ffeec2;border-color:#8a6a00}
+:root:not([data-theme=light]) .pv-warn-foot{color:#ffcf7a}}
+:root[data-theme=dark] .pv-warnsum{color:#ffc266}
+:root[data-theme=dark] .pv-block.pv-has-warn{background:#241a05}
+:root[data-theme=dark] .pv-warn{background:#33260a;border-color:#8a6a00;color:#ffe9b8}
+:root[data-theme=dark] .pv-warn>b{color:#ffcf7a}
+:root[data-theme=dark] .pv-warn textarea{background:#1b1404;color:#ffeec2;border-color:#8a6a00}
+:root[data-theme=dark] .pv-warn-foot{color:#ffcf7a}
 .bc-bar{display:flex;justify-content:flex-end;padding:2px 16px 8px}
 .bc-btn{display:inline-flex;align-items:center;gap:5px;min-height:32px;font-size:12px;line-height:1.2;padding:6px 12px;border-radius:16px;border:1px solid var(--ln);background:var(--sub);color:var(--fg);white-space:nowrap;max-width:100%}
 .bc-btn:active{opacity:.7}
@@ -543,9 +566,63 @@ function igCapSplit(v){
  const s=String(v??''),i=s.search(/[|｜]/);
  return i<0?{desc:s.trim(),cap:''}:{desc:s.slice(0,i).trim(),cap:s.slice(i+1).trim()};
 }
+/* ---------- 양식 경고 ---------- */
+// 치명적 오류(bad)는 아니지만 등록 뒤 화면에서 깨져 보이는 양식 실수를 모은다.
+// 등록 자체는 막지 않는다: 의도한 표기라면 그대로 올릴 수 있어야 한다.
+const fwClip=s=>{const t=String(s??'').replace(/\s+/g,' ').trim();return t.length>30?t.slice(0,30)+'…':t};
+const fwCode=s=>'`'+fwClip(s)+'`';
+const fwStars=s=>(String(s??'').match(/\*\*/g)||[]).length;
+// `**조회**`·`**댓글수**`처럼 메타데이터로 보이는데 파서가 읽지 못해 본문에 남은 줄의 키워드.
+const FW_META=new Set(['조회','조회수','댓글','댓글수','추천','추천수','공감','스크랩','스크랩수','좋아요','리트윗','리포스트','날짜','작성일','인기','반응','하트','비밀','고정']);
+function fwMetaFix(platform,key){
+ if(key==='조회')return '`**조회수**`로 적어 주세요';
+ if(key==='날짜')return '`**작성일** YYYY-MM-DD HH:mm`으로 적어 주세요';
+ if(key==='댓글'||key==='댓글수')return '댓글 수는 `**댓글**` 아래 댓글을 세어 자동으로 표시되니 이 줄은 지워 주세요';
+ if(platform!=='eta'&&(key==='공감'||key==='스크랩'||key==='스크랩수'))return '공감·스크랩은 에타 글에서만 읽어요';
+ if(key==='비밀'||key==='고정')return '이 표기는 댓글 줄에 `**비밀** 내용`처럼 붙여 주세요';
+ return '이 플랫폼에서 읽는 표기가 아니에요';
+}
+// 이야기 본문에서 `]`로 닫히지 않은 `[커뮤니티: …` 태그.
+const FW_TAG_OPEN=/\[\s*(?:커뮤니티|에타|에브리타임|everytime|인스타|인스타그램|instagram|인스스|인스타\s*스토리|스토리|유튜브\s*커뮤니티|유튜브\s*커뮤|유튜브|youtube|x|twitter|트위터|yt|ig|cm)\s*[:：]/i;
+function formWarnings(p){
+ const out=[],add=m=>{if(m&&!out.includes(m))out.push(m)},isCM=p.platform==='cm'||p.platform==='eta';
+ if(isCM&&/\*\*/.test(String(p.title||'')))add(`제목에 짝이 맞지 않은 \`**\`가 남아 있어요 — ${fwCode(p.title)} · 제목 줄은 \`**[말머리] 제목**\`처럼 한 줄 전체를 \`**\`로 감싸 주세요`);
+ if(/\*\*/.test(String(p.author||'')))add(`작성자에 \`**\`가 남아 있어요 — ${fwCode(p.author)} · \`작성자 | **닉네임**\`처럼 적어 주세요`);
+ const lines=String(p.body||'').split('\n'),broken=[];
+ lines.forEach((line,ix)=>{if(fwStars(line)%2)broken.push({ix,line})});
+ if(broken.length)add(`본문 ${broken.slice(0,3).map(b=>b.ix+1).join('·')}번째 줄에 짝이 맞지 않은 \`**\`가 있어요 — ${fwCode(broken[0].line)} · \`**\`는 한 줄 안에서 열고 닫아 주세요(지금은 글자로 보여요)`);
+ // 읽지 못하고 본문에 남은 메타데이터 줄. 일반 볼드 강조(`**중요** 내용`)를 피하려고 메타 키워드만 본다.
+ for(const line of lines){
+  const m=line.match(/^\s*\*\*\s*([^*\n]{1,10}?)\s*\*\*\s*[:：]?\s*[\d,]+/);
+  if(!m||!FW_META.has(m[1]))continue;
+  add(`\`**${m[1]}**\` 줄을 메타데이터로 읽지 못해 본문에 글자로 남아요 — ${fwCode(line)} · ${fwMetaFix(p.platform,m[1])}`);
+  break;
+ }
+ const cs=p.comments||[];
+ if(isCM){
+  const inName=cs.filter(c=>/\[[^\[\]]+\]/.test(String(c.a||'')));
+  if(inName.length)add(`댓글 작성자에 \`[구단명]\`이 들어 있어 구단 색이 적용되지 않아요 — ${fwCode('**'+inName[0].a+'**')} · \`**닉네임** [구단명] 내용\`처럼 대괄호를 \`**\` 밖으로 빼 주세요`);
+  const scored=cs.filter(c=>/\|\s*\+\s*[\d,]+\s+-\s*[\d,]+\s*$/.test(String(c.t||'')));
+  if(scored.length)add(`댓글 ${scored.length}개에 \`| +12 -1\` 추천수 표기가 글자로 남아 있어요 — ${fwCode(scored[0].t)} · 커뮤니티·에타 댓글은 \`**닉네임** 내용\`만 적어 주세요(M스포츠·유튜브 전용 표기예요)`);
+ }
+ if(p.platform==='story'){
+  const open=String(p.body||'').split('\n').find(line=>FW_TAG_OPEN.test(line)&&!line.includes(']'));
+  if(open)add(`이야기 본문의 \`[커뮤니티: …\` 대괄호가 닫히지 않아 카드로 연결되지 않아요 — ${fwCode(open)} · \`[커뮤니티: 글 제목]\`처럼 \`]\`까지 적어 주세요`);
+ }
+ // 본문에 남았다면 형식이 맞지 않아 파서가 읽지 못한 줄이다(읽힌 줄은 본문에서 빠진다).
+ if(p.platform==='x'){
+  const q=lines.find(line=>/^\s*인용\s*[|｜]/.test(line));
+  if(q)add(`\`인용\` 줄을 읽지 못했어요 — ${fwCode(q)} · \`인용 | @아이디 | 키워드\`의 아이디는 영문·숫자·밑줄로 적어 주세요`);
+ }
+ if(p.platform==='x'||p.platform==='cm'){
+  const art=lines.find(line=>/^\s*기사\s*[|｜]/.test(line));
+  if(art)add(`\`기사\` 줄을 읽지 못했어요 — ${fwCode(art)} · \`기사 | 열쇠말\`의 열쇠말은 영문 소문자·숫자·하이픈·밑줄로 적어 주세요`);
+ }
+ return out;
+}
 function parse(b){
  const story=parseStory(b);
- if(story)return story;
+ if(story){const ws=formWarnings(story);if(ws.length)story.warns=ws;return story}
  const L=b.replace(/\r/g,'').split('\n'),hi=L.findIndex(l=>/^\s*@:/.test(l));
  if(hi<0)return{bad:'@: 헤더 없음',raw:b};
  const head=L[hi].replace(/^\s*@:\s*/,'').replace(/\*\*/g,'').trim();let rest=L.slice(hi+1);
@@ -599,8 +676,13 @@ function parse(b){
    if(etaOpName(c.a))c.op=true;
   });
  }
- if(!p.author||((p.platform=='cm'||p.platform=='eta')&&!p.title))p.warn='작성자/제목을 인식하지 못했습니다';
- if(!p.body&&!p.title&&!p.imgs.length)p.warn='본문이 비어 있습니다';
+ const base=[];
+ if(!p.author||((p.platform=='cm'||p.platform=='eta')&&!p.title))base.push('작성자/제목을 인식하지 못했습니다');
+ if(!p.body&&!p.title&&!p.imgs.length)base.push('본문이 비어 있습니다');
+ const warns=formWarnings(p);
+ const lead=base.filter(w=>!warns.includes(w));
+ if(lead.length)warns.unshift(...lead);
+ if(warns.length){p.warns=warns;p.warn=warns[0]}
  return p}
 /* ---------- M SPORTS ---------- */
 const MS_REACTIONS=[['좋아요','👍'],['응원해요','❤️'],['축하해요','🎉'],['놀랐어요','😮']];
@@ -1093,6 +1175,9 @@ function parseYT(p,head,rest){const m=head.match(/^youtube(\s+community)?\s*\|\s
   else if(s=l.match(/^\s*(\[고정\]\s*)?\*\*(.+?)\*\*\s*(.*)$/)){cur={a:s[2].replace(/^@/,''),t:s[3],re:-1,likes:0,pin:!!s[1]};p.comments.push(cur);top=p.comments.length-1;replyStack.length=1;replyStack[0]=top}
   else if(cur&&l.trim())cur.t+='\n'+l.trim()}
  if(vid&&!p.title)p.warn='제목을 인식하지 못했습니다';
+ const warns=formWarnings(p);
+ if(p.warn&&!warns.includes(p.warn))warns.unshift(p.warn);
+ if(warns.length){p.warns=warns;p.warn=warns[0]}
  return p}
 const CH=w=>w.channels||(w.channels=[]),
 chById=(w,id)=>CH(w).find(c=>c.id==id)||{id,name:'(삭제된 채널)',handle:'',subs:0},
@@ -1319,16 +1404,18 @@ function caFind(w,ca,batch=[]){
  return null;
 }
 // 이야기 본문의 5종 태그를 이 세계관 게시물의 카드 토큰으로 바꾼다. 매칭되는 글이 없으면 적은 그대로 둔다.
-function resolveEpTags(w,body,batch=[]){
- const link=(plan,platform)=>text=>epTagScan(text,plan,(all,q)=>{const hit=epLinkPost(w,platform,q,batch);return hit?epTokenOf(hit.id,platform):null});
+// onMiss(원문, 플랫폼, 내용)를 넘기면 연결되지 않은 태그를 받아 미리보기 경고에 쓴다.
+function resolveEpTags(w,body,batch=[],onMiss=null){
+ const miss=(all,plan,q)=>{if(typeof onMiss==='function')onMiss(all,plan,q)};
+ const link=(plan,platform)=>text=>epTagScan(text,plan,(all,q)=>{const hit=epLinkPost(w,platform,q,batch);if(!hit)miss(all,plan,q);return hit?epTokenOf(hit.id,platform):null});
  let out=String(body??'');
- out=epTagScan(out,'cm',(all,name)=>{const hit=epCmHit(w,name,batch);return hit?epTokenOf(hit.id,'cm'):null});
+ out=epTagScan(out,'cm',(all,name)=>{const hit=epCmHit(w,name,batch);if(!hit)miss(all,'cm',name);return hit?epTokenOf(hit.id,'cm'):null});
  // `[에타: 글 제목]` 외에 글 ID를 그대로 적은 경우(`[에타: 3f9a...]`)도 바로 연결한다.
- out=epTagScan(out,'eta',(all,name)=>{const id=String(name||'').trim();const hit=w.posts.find(p=>p.id===id&&p.platform==='eta')||epCmHit(w,name,batch,'eta');return hit?epTokenOf(hit.id,'eta'):null});
+ out=epTagScan(out,'eta',(all,name)=>{const id=String(name||'').trim();const hit=w.posts.find(p=>p.id===id&&p.platform==='eta')||epCmHit(w,name,batch,'eta');if(!hit)miss(all,'eta',name);return hit?epTokenOf(hit.id,'eta'):null});
  out=link('igs','igs')(out);
  out=link('ig','ig')(out);
  out=link('ytc','ytc')(out);
- out=epTagScan(out,'yt',(all,q)=>{const hit=epLinkVideo(w,q,batch);return hit?epTokenOf(hit.id,'yt'):null});
+ out=epTagScan(out,'yt',(all,q)=>{const hit=epLinkVideo(w,q,batch);if(!hit)miss(all,'yt',q);return hit?epTokenOf(hit.id,'yt'):null});
  return out;
 }
 function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
@@ -1360,7 +1447,7 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
    if(!commentsRead)p.comments.forEach(c=>{c.unread=true});
   }
   if(p.platform!=='ms')p.comments.forEach((c,j)=>{c.time=Math.min(p.time+(j+1)*42e4,Math.max(p.time,postNow(w)))});
-  delete p.raw;(p.lk||[]).forEach(a=>ensure(w,a));w.posts.push(p);up.ids.push(p.id);batch.push(p)}
+  delete p.raw;delete p.warns;(p.lk||[]).forEach(a=>ensure(w,a));w.posts.push(p);up.ids.push(p.id);batch.push(p)}
  // Quote targets are pinned only after every X post of this batch is registered, so a
  // `인용 | @아이디 | 키워드` line can also point at a post further down the same paste.
  resolveQuotes(w,up.ids.map(id=>w.posts.find(x=>x.id==id)).filter(Boolean));
@@ -2237,7 +2324,77 @@ function etaView(w){
  ${ps.length?ps.map(p=>etaRow(w,p)).join(''):'<div class=eta-empty>아직 글이 없습니다. 새 글을 써 보세요.</div>'}</div>`;
 }
 /* ---------- admin ---------- */
+/* ---------- 미리보기 양식 경고(세계관·배치와 대조) ---------- */
+// parse()는 순수 파서라 세계관(w)을 모를 수 있다. 실제로 색·카드가 먹히는지는
+// 현재 세계관과 이번 배치로 판단해야 하므로 미리보기에서 따로 검사한다.
+const pvSquash=s=>String(s??'').replace(/\s+/g,'').toLowerCase();
+// 짧은 편집 거리: `로열`처럼 한 글자 틀린 말머리에 가까운 등록 구단을 짚어 준다.
+function pvDist(a,b){
+ const A=[...String(a)],B=[...String(b)],d=Array.from({length:A.length+1},()=>new Array(B.length+1).fill(0));
+ for(let i=0;i<=A.length;i++)d[i][0]=i;
+ for(let j=0;j<=B.length;j++)d[0][j]=j;
+ for(let i=1;i<=A.length;i++)for(let j=1;j<=B.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(A[i-1]===B[j-1]?0:1));
+ return d[A.length][B.length];
+}
+function pvClubNear(w,tag){
+ const key=pvSquash(tag);if(!key)return null;
+ let best=null,bestD=99;
+ const limit=Math.max(1,Math.min(2,Math.floor(key.length/2)));
+ for(const c of w&&w.clubs||[])for(const k of [c.name,c.short,c.en].map(pvSquash).filter(Boolean)){
+  const d=pvDist(key,k);
+  if(d>=bestD)continue;
+  if(d<=limit||k.startsWith(key)){best=c;bestD=d}
+ }
+ return best;
+}
+const pvClubList=w=>((w&&w.clubs||[]).map(c=>c.name).join(', ')||'없음');
+function pvClubMsg(w,where,tag){
+ const near=pvClubNear(w,tag);
+ if(near)return `${where} \`[${tag}]\`는 등록된 구단이 아니어서 구단 색이 적용되지 않아요 (등록된 구단: ${near.name} — \`[${near.name}]\`로 고쳐 보세요)`;
+ return `${where} \`[${tag}]\`는 등록된 구단이 아니어서 구단 색 없이 글자로 남아요 (등록된 구단: ${pvClubList(w)})`;
+}
+// 적용된 구단 색을 미리보기에서 점으로 보여 준다.
+function pvClubDot(w,name){
+ const c=cmIdentity.clubOf(w,name);if(!c)return '';
+ const tone=cmIdentity.tone(c.color);
+ return `<span class=pv-club><i style="background:${tone?tone.light:'#999'}"></i>${esc(c.name)}</span>`;
+}
+const PV_TAG_LABEL={cm:'커뮤니티',eta:'에타',ig:'인스타',igs:'인스타 스토리',yt:'유튜브',ytc:'유튜브 커뮤니티'};
+// `pvWorld`는 이번 배치의 글을 앞에 붙인 임시 세계관이다(이야기 태그·인용이 실제로 연결되는지 본다).
+function pvWarns(w,p,pvWorld,pvBatch){
+ const out=[],add=m=>{if(m&&!out.includes(m))out.push(m)};
+ if(!w||!p||p.bad)return out;
+ const refs=()=>{for(const key of p.msRefs||[]){if(!msByKey(pvWorld,key))add(`\`기사 | ${key}\`에 맞는 M스포츠 기사를 찾지 못해 기사 카드가 “열람 불가”로 보여요`)}};
+ if(p.platform==='cm'){
+  const t=String(p.title||'').match(/^\s*\[([^\[\]]+)\]/);
+  if(t&&!cmIdentity.titleClub(w,'['+t[1]+']'))add(pvClubMsg(w,'말머리',t[1]));
+  const a=String(p.author||'').match(/\[([^\[\]]+)\]/);
+  if(a)add(pvClubMsg(w,'작성자',a[1]));
+  for(const c of p.comments||[]){
+   const m=String(c.t||'').match(/^\s*\[([^\[\]]+)\]/);
+   if(m&&!cmIdentity.titleClub(w,'['+m[1]+']'))add(pvClubMsg(w,`댓글 “${fwClip(c.a||'익명')}”`,m[1]));
+  }
+  refs();
+ }
+ if(p.platform==='x'){
+  if(p.quote){
+   const who=String(p.quote).replace(/^@/,'').trim().toLowerCase();
+   const mine=(pvWorld.posts||[]).filter(x=>x.platform==='x'&&String(x.author||'').toLowerCase()===who);
+   const key=p.quoteHint==null?'':qKey(p.quoteHint).replace(/\s+/g,'').toLowerCase();
+   if(!mine.length)add(`인용할 @${p.quote}의 X 글이 이 세계관에 없어 인용이 붙지 않아요 — 인용할 글을 먼저 올리거나 \`인용 | @아이디 | 키워드\`의 아이디를 확인해 주세요`);
+   else if(key&&!mine.some(x=>qKey(x.body).replace(/\s+/g,'').toLowerCase().includes(key)))add(`인용어 ${fwCode(p.quoteHint)}에 맞는 트윗이 없어 @${p.quote}의 최신 글이 인용돼요 — 트윗 본문에 있는 말로 바꿔 주세요`);
+  }
+  refs();
+ }
+ if(p.platform==='story'){
+  try{resolveEpTags(pvWorld,p.body,pvBatch,(all,plan)=>add(`연결할 ${PV_TAG_LABEL[plan]||plan} 글을 찾지 못해 태그가 그대로 남아요: ${fwCode(all)}`))}catch(e){}
+ }
+ return out;
+}
 function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let P=0,S=0,C=0,R=0,B=0,IM=0,D=0,A=0,AC=0,AF=0;const batch=[];
+ // 이번 배치에서 실제 글이 되는 블록을 앞에 붙인 임시 세계관 — 이야기 태그·X 인용·기사 참조가 붙는지 본다.
+ const pvBatch=ps.map((p,i)=>(!p.bad&&p.platform!=='ca'&&p.platform!=='story'&&p.platform!=='dm')?{...p,id:'pv'+i,time:p.postTime??postNow(w)}:null).filter(Boolean);
+ const pvWorld={...w,posts:[...pvBatch,...(w.posts||[])]};
  ps.forEach((p,i)=>{
   if(p.bad){B++;return}
   if(p.platform==='ca'){
@@ -2248,16 +2405,35 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
   // 미리보기에서도 앞쪽 글을 먼저 올린 것으로 보고 `댓글 추가` 대상 매칭에 쓴다.
   batch.push({...p,id:'pv'+i,time:p.postTime??postNow(w)});
  });
+ // parse()가 모은 양식 경고에 세계관 대조(구단 색·연결) 경고를 더한다. 등록은 막지 않는다.
+ const warns=ps.map(p=>p.bad?[]:[...(p.warns||[]),...pvWarns(w,p,pvWorld,pvBatch)]);
+ let WN=0;warns.forEach(list=>{if(list.length)WN++});
+ const warnBox=(i,list)=>`<div class=pv-warn role=alert><b>⚠ 양식 확인 ${list.length}</b><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value" aria-label="이 블록 고치기">${esc(bl[i])}</textarea><div class=pv-warn-foot>고친 뒤 <b>재분석</b>을 누르면 바로 다시 검사해요. 의도한 표기라면 이대로 <b>전체 등록</b>해도 됩니다.</div></div>`;
+ const block=(i,core)=>{const list=warns[i]||[];return list.length?`<div class="pv-block pv-has-warn">${core}${warnBox(i,list)}</div>`:`<div class=pv-block>${core}</div>`};
  const dup=i=>w.hashes.includes(hash(bl[i]))||(ps[i].msKey&&(msByKey(w,ps[i].msKey)||ps.slice(0,i).some(prev=>prev.msKey===ps[i].msKey)))?' · 이미 등록됨(건너뜀)':'';
+ const LABEL={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',eta:'에타',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'};
+ // 커뮤니티 글에 실제로 먹은 구단 색을 점으로 보여 준다(`[로열]` 오타면 점이 없다).
+ const clubBits=p=>{
+  if(p.platform!=='cm')return '';
+  const club=cmIdentity.titleClub(w,p.title)||(p.cmAuthorClub?cmIdentity.clubOf(w,p.cmAuthorClub):null)||clubOf(p.author,w);
+  const bits=[];
+  if(club)bits.push('<span class=mut>구단색</span> '+pvClubDot(w,club.name));
+  const cs=[...new Set((p.comments||[]).map(c=>c.cmClubHint).filter(Boolean))];
+  if(cs.length)bits.push('<span class=mut>댓글 구단색</span> '+cs.map(x=>pvClubDot(w,x)).join(' '));
+  return bits.length?'<div style="margin-top:2px">'+bits.join(' · ')+'</div>':'';
+ };
  const row=(p,i)=>{if(p.bad)return `<div class=bad style="padding:6px;margin:4px 0"><div>⚠ ${esc(p.bad)}</div><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value">${esc(bl[i])}</textarea></div>`;
   if(p.platform==='ca'){
    const hit=p.caHit;
-   return `<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>댓글 추가</span><b>${esc(CA_PLAT[p.target]||p.target)}</b> <span class=mut>${esc(p.query)}</span><div class=mut style="margin-top:2px">${hit?`→ <b>${esc(hit.title||hit.author||'대상 글')}</b>에 댓글 ${p.comments.length}개를 이어 붙입니다.`:`⚠ 대상 글을 찾지 못했습니다. 플랫폼·대상을 확인해 주세요.`}</div></div>`}
+   return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>댓글 추가</span><b>${esc(CA_PLAT[p.target]||p.target)}</b> <span class=mut>${esc(p.query)}</span><div class=mut style="margin-top:2px">${hit?`→ <b>${esc(hit.title||hit.author||'대상 글')}</b>에 댓글 ${p.comments.length}개를 이어 붙입니다.`:`⚠ 대상 글을 찾지 못했습니다. 플랫폼·대상을 확인해 주세요.`}</div></div>`);
+  }
   if(p.platform==='story'){const meta=[p.date,p.place].filter(Boolean).join(' · '),ex=epExcerpt(p.body);
-   return `<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>이야기</span><b>EP.${esc(p.no)} ${esc(p.title)}</b>${meta?' <span class=mut>'+esc(meta)+'</span>':''}${epUniqueSlots(p.body).length?' <span class=mut>· 미디어 '+epUniqueSlots(p.body).length+'</span>':''}<span class=mut>${dup(i)}</span>${ex?`<div class="mut pw">${esc(ex)}</div>`:''}</div>`}
-  if(p.platform==='dm')return `<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>DM</span><b>@${esc(p.members[0])} ↔ @${esc(p.members[1])}</b>${p.postTime!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime).replace('T',' '))+'</span>':''} <span class=mut>메시지 ${p.msgs.length}${dup(i)}</span><div class="mut pw">${esc(p.msgs.map(m=>m.from+': '+dmPreview(m.text)).join(' ').slice(0,80))}</div></div>`;
-  return `<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${{ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'}[p.platform]}</span><b>${esc(p.author)}</b> ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''}${(p.postTime??p.msTime)!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime??p.msTime).replace('T',' '))+'</span>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.quote?' · 인용 @'+esc(p.quote)+(p.quoteHint?' · '+esc(p.quoteHint.slice(0,20)):''):''}${p.warn?' · ⚠ '+p.warn:''}${dup(i)}</span><div class="mut pw">${esc(p.body.slice(0,80))}</div></div>`};
- return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 이야기 ${S}${D?' · DM '+D:''}${A?` · 댓글 추가 ${A}(${AC}개${AF?` · 못 찾음 ${AF}`:''})`:''} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}<div class=mut>작성일은 **작성일** YYYY-MM-DD HH:mm 또는 YYYY-MM-DD 형식으로 지정합니다(날짜만 입력하면 00:00). 생략하면 실제 현재시간을 기준으로 등록하며, 과거·미래 날짜와 관계없이 모두 바로 표시됩니다.</div>`+ps.map(row).join('')+
+   return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>이야기</span><b>EP.${esc(p.no)} ${esc(p.title)}</b>${meta?' <span class=mut>'+esc(meta)+'</span>':''}${epUniqueSlots(p.body).length?' <span class=mut>· 미디어 '+epUniqueSlots(p.body).length+'</span>':''}<span class=mut>${dup(i)}</span>${ex?`<div class="mut pw">${esc(ex)}</div>`:''}</div>`);
+  }
+  if(p.platform==='dm')return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>DM</span><b>@${esc(p.members[0])} ↔ @${esc(p.members[1])}</b>${p.postTime!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime).replace('T',' '))+'</span>':''} <span class=mut>메시지 ${p.msgs.length}${dup(i)}</span><div class="mut pw">${esc(p.msgs.map(m=>m.from+': '+dmPreview(m.text)).join(' ').slice(0,80))}</div></div>`);
+  return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${LABEL[p.platform]||esc(p.platform)}</span><b>${esc(p.author)}</b> ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''}${(p.postTime??p.msTime)!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime??p.msTime).replace('T',' '))+'</span>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.quote?' · 인용 @'+esc(p.quote)+(p.quoteHint!=null&&String(p.quoteHint).trim()?' · '+esc(String(p.quoteHint).slice(0,20)):''):''}${dup(i)}</span>${clubBits(p)}<div class="mut pw">${esc(String(p.body||'').slice(0,80))}</div></div>`);
+ };
+ return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 이야기 ${S}${D?' · DM '+D:''}${A?` · 댓글 추가 ${A}(${AC}개${AF?` · 못 찾음 ${AF}`:''})`:''} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}${WN?` · <span class=pv-warnsum>⚠ 양식 주의 ${WN}</span>`:''}<div class=mut>작성일은 **작성일** YYYY-MM-DD HH:mm 또는 YYYY-MM-DD 형식으로 지정합니다(날짜만 입력하면 00:00). 생략하면 실제 현재시간을 기준으로 등록하며, 과거·미래 날짜와 관계없이 모두 바로 표시됩니다.</div>`+ps.map(row).join('')+
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
 function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),posts=good.filter(b=>parse(b).platform!=='ca'),base=postNow(w)-Math.max(0,posts.length-1)*180000;
  const u=reg(w,good,base,'붙여넣기/TXT'),added=(u.commentAdds||[]).reduce((s,x)=>s+x.count,0);
@@ -2270,7 +2446,7 @@ function scrollTopAfterReg(){
  try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(e){window.scrollTo(0,0)}
 }
 /* ---------- upload records ---------- */
-const UP_PLAT={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠',story:'이야기',dm:'DM'};
+const UP_PLAT={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',eta:'에타',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠',story:'이야기',dm:'DM'};
 const upCodeOf=u=>u&&typeof u.code==='string'?u.code:'';
 const upPosts=(u,w)=>(u&&Array.isArray(u.ids)?u.ids:[]).map(id=>w.posts.find(p=>p.id==id)).filter(Boolean);
 function upSummaryHtml(u,w){

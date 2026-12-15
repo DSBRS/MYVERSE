@@ -151,12 +151,37 @@ test('한 게시글에서 타 구단 팬들이 서로 다른 색으로 섞여 �
  assert.match(html,new RegExp(ocean.light));assert.match(html,new RegExp(metro.light));
  assert.doesNotMatch(html,/cm-op>[^]*cm-op/);
 });
-test('구단 색은 라이트·다크 화면 모두에서 대비 3:1 이상',()=>{
+test('라이트 화면은 등록한 구단 색을 그대로 쓰고, 아주 밟은 색만 살짝 누름',()=>{
+ const f=fixture();
+ // 흰 배경 대비가 모자라도 사용자가 고른 파스텔 색을 그대로 보여 준다.
+ const simpleLum=hex=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return (0.2126*r+0.7152*g+0.0722*b)/255};
+ for(const club of JSON.parse(f.run('JSON.stringify(W().clubs.map(c=>({name:c.name,color:c.color})))'))){
+  const t=JSON.parse(f.run(`JSON.stringify(cmIdentity.tone(${JSON.stringify(club.color)}))`));
+  const hex=club.color.toLowerCase();
+  assert.ok(t,club.name);
+  if(simpleLum(hex)>0.8)assert.notEqual(t.light,hex,`${club.name} 아주 밟은 색은 눌러야 함`);
+  else assert.equal(t.light,hex,`${club.name}는 등록한 색 그대로`);
+ }
+});
+test('파스텔 핑크·하늘색 구단 색은 라이트·다크 모두에서 원래 색 그대로',()=>{
+ const f=fixture();
+ for(const hex of ['#D68FA5','#679FCB']){
+  const t=JSON.parse(f.run(`JSON.stringify(cmIdentity.tone(${JSON.stringify(hex)}))`));
+  assert.equal(t.light,hex.toLowerCase(),hex+' light');
+  assert.equal(t.dark,hex.toLowerCase(),hex+' dark');
+ }
+});
+test('흰색처럼 아주 밟은 색만 라이트에서 25% 눌러 가독성 확보',()=>{
+ const f=fixture();
+ const t=JSON.parse(f.run(`JSON.stringify(cmIdentity.tone('#FFFFFF'))`));
+ assert.equal(t.light,'#bfbfbf');
+ assert.ok(contrast(t.light,'#ffffff')>contrast('#ffffff','#ffffff'));
+ assert.equal(t.dark,'#ffffff');
+});
+test('다크 화면에서는 어두운 구단 색을 밝혀 대비 3:1 이상',()=>{
  const f=fixture();
  for(const club of JSON.parse(f.run('JSON.stringify(W().clubs.map(c=>({name:c.name,color:c.color})))'))){
   const t=JSON.parse(f.run(`JSON.stringify(cmIdentity.tone(${JSON.stringify(club.color)}))`));
-  assert.ok(t,club.name);
-  assert.ok(contrast(t.light,'#ffffff')>=3,`${club.name} light ${t.light} ${contrast(t.light,'#ffffff')}`);
   assert.ok(contrast(t.dark,'#000000')>=3,`${club.name} dark ${t.dark} ${contrast(t.dark,'#000000')}`);
  }
 });
