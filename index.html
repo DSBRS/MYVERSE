@@ -607,8 +607,11 @@ function formWarnings(p){
  if(isCM){
   const inName=cs.filter(c=>/\[[^\[\]]+\]/.test(String(c.a||'')));
   if(inName.length)add(`댓글 작성자에 \`[구단명]\`이 들어 있어 구단 색이 적용되지 않아요 — ${fwCode('**'+inName[0].a+'**')} · \`**닉네임** [구단명] 내용\`처럼 대괄호를 \`**\` 밖으로 빼 주세요`);
+ }
+ // `| +12 -1`은 M스포츠 기사 댓글에서만 읽는 추천·반대 수다.
+ if(p.platform!=='ms'){
   const scored=cs.filter(c=>/\|\s*\+\s*[\d,]+\s+-\s*[\d,]+\s*$/.test(String(c.t||'')));
-  if(scored.length)add(`댓글 ${scored.length}개에 \`| +12 -1\` 추천수 표기가 글자로 남아 있어요 — ${fwCode(scored[0].t)} · 커뮤니티·에타 댓글은 \`**닉네임** 내용\`만 적어 주세요(M스포츠·유튜브 전용 표기예요)`);
+  if(scored.length)add(`댓글 ${scored.length}개에 \`| +12 -1\` 추천수 표기가 글자로 남아 있어요 — ${fwCode(scored[0].t)} · \`**닉네임** 내용\`만 적어 주세요(M스포츠 기사 댓글에서만 읽는 표기예요)`);
  }
  if(p.platform==='story'){
   const open=String(p.body||'').split('\n').find(line=>FW_TAG_OPEN.test(line)&&!line.includes(']'));
