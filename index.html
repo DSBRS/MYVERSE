@@ -272,6 +272,10 @@ html.mv-keyboard nav,html.mv-keyboard .mv-dock,html.mv-keyboard .fab{visibility:
 .ep-card-go{display:block;font-size:12px;font-weight:800;color:var(--ep-ac);margin-top:8px}
 .ep-card-gone{border-style:dashed;background:none;color:var(--mut);cursor:default}
 .ep-card-gone b{display:block;font-size:14px;color:var(--fg);margin-bottom:3px}
+/* 커뮤니티·에타 본문 안에서는 글과 카드가 한 덩어리로 읽히도록 여백을 조금 줄인다. */
+.cm-body>.ep-card,.eta-body>.ep-card{margin:12px 0}
+.cm-body>.ep-card:first-child,.eta-body>.ep-card:first-child{margin-top:0}
+.cm-body>.ep-card:last-child,.eta-body>.ep-card:last-child{margin-bottom:0}
 .ep-nav{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--ln);padding-top:14px;margin-top:8px}
 .ep-nav button{flex:1 1 0;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .ep-nav button:last-child{text-align:right}
@@ -1945,7 +1949,24 @@ function restoreIgSlides(){
  }
 }
 const xims=p=>p.imgs.length?`<div class="xg n${Math.min(p.imgs.length,4)}">${p.imgs.map((s,k)=>slot(p,k)).join('')}</div>`:'';
-const cmb=p=>p.body.split(/(\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\])/).map(s=>{const m=s.match(/^\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:/);if(m){const k=p.imgs.findIndex(x=>x.n==+m[1]);return k<0?'':slot(p,k,'cmi')}s=s.replace(/^\n+|\n+$/g,'');return s?`<div class=pw>${fmt(s)}</div>`:''}).join('');
+// 커뮤니티·에타 본문에서도 이야기와 같은 바로가기 태그(`[커뮤니티: 제목]`, `[에타: 제목]` 등)를 카드로 보여 준다.
+// 저장된 본문은 건드리지 않고 그릴 때만 찾으므로, 이미 올린 글도 다시 등록하지 않아도 카드가 된다.
+const cmbToken=/^\{\{(cm|eta|igs|ig|ytc|yt):([^{}\s]+)\}\}$/;
+const cmbTokenSplit=/(\{\{(?:cm|eta|igs|ig|ytc|yt):[^{}\s]+\}\})/;
+// 카드는 블록 요소라 `<div class=pw>` 안에 넣으면 어색해지므로, 토큰을 기준으로 나눠 글은 pw로, 카드는 그대로 그린다.
+function cmbBody(w,text){
+ let out='',buf='';
+ const flush=()=>{const t=buf.replace(/^\n+|\n+$/g,'');buf='';if(t)out+=`<div class=pw>${fmt(t)}</div>`};
+ for(const part of String(text??'').split(cmbTokenSplit)){
+  if(!part)continue;
+  const m=part.match(cmbToken);
+  if(m){flush();out+=epCard(w,m[2],false,m[1]);continue}
+  buf+=part;
+ }
+ flush();
+ return out;
+}
+const cmb=(p,w)=>p.body.split(/(\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\])/).map(s=>{const m=s.match(/^\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:/);if(m){const k=p.imgs.findIndex(x=>x.n==+m[1]);return k<0?'':slot(p,k,'cmi')}const world=w||W();return cmbBody(world,resolveEpTags(world,s))}).join('');
 const gridT=ps=>`<div class=grid>${ps.map(p=>{const s=p.imgs.find(x=>x.img&&IMG[x.img]);return s?`<div style="padding:0"><img src="${esc(IMG[s.img])}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`:`<div>${esc(p.body.slice(0,60))}</div>`}).join('')}</div>`;
 function icm(p,w){return replyTools.order(p.comments).map(({i,depth})=>{const c=p.comments[i],a=acc(w,c.a),left=depth?56+Math.min(depth-1,3)*16:16;return `<div class=row data-scroll-key="comment:${esc(p.id)}:${i}" style="flex-wrap:nowrap;align-items:flex-start;padding:6px 16px 6px ${left}px"><span onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,depth?24:32)}</span><div style="flex:1;min-width:0;font-size:14px"><b>${esc(a.id)}</b> <span class=pw>${fmtx(c.t)}</span><div class=mut style="cursor:pointer" onclick="rt('${eventString(p.id)}',${i})">답글 달기</div></div></div>${replyBox(p,w,i,'ig')}`}).join('')}
 const sti=s=>{const o=s.imgs[0],im=o&&o.img&&IMG[o.img];return `<div class=bd style="${im?'background:#000;padding:0':''}">${im?`<img src="${esc(IMG[o.img])}" style="max-width:100%;max-height:100%;object-fit:contain">`:o?`<div style="opacity:.85">${esc(o.desc||'')}</div>`:''}</div><div style="padding:10px 16px 18px;text-align:center" onclick="event.stopPropagation()"><span class=pw>${fmt(s.body)}</span><div class=row style="justify-content:center;gap:8px;margin-top:8px"><span onclick="tgl('${eventString(s.id)}')">${hi(W(),s,24)}</span></div>${ui.edit?`<div class=row style="justify-content:center;margin-top:8px"><button onclick="sImg('${eventString(s.id)}',0)">${im?'사진 교체':'사진 추가'}</button>${im?`<button onclick="dImg('${eventString(s.id)}',0)">사진 삭제</button>`:''}<button onclick="ui.ed='${eventString(s.id)}';ui.story=null;render()">수정/삭제</button></div>`:''}</div>`};
@@ -2244,7 +2265,7 @@ function openCmPost(id){
 }
 function cmView(w){
  if(ui.view){const p=w.posts.find(x=>x.id==ui.view.id),c=clubOf(p.author,w);
-  return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(p.club||'커뮤니티')}</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${cmIdentity.name(w,p.author,p)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div>${cmb(p)}${msRefs(w,p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${eventString(p.id)}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${bcBar(p)}${cmpz(p,w,'cm')}${epBacklinks(w,p)}`}
+  return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(p.club||'커뮤니티')}</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${cmIdentity.name(w,p.author,p)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div class=cm-body>${cmb(p,w)}${msRefs(w,p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${eventString(p.id)}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${bcBar(p)}${cmpz(p,w,'cm')}${epBacklinks(w,p)}`}
  let ps=vis(w,'cm').filter(p=>(ui.cf=='all'||p.club==ui.cf)&&(!ui.q||(p.title+p.body).includes(ui.q)));
  if(ui.sort=='hot')ps.sort((a,b)=>lk(w,b)-lk(w,a));
  return `<div class=top><span class=g>커뮤니티</span></div>${w.clubs.length?`<div class=chips><button class="${ui.cf=='all'?'on':''}" onclick="ui.cf='all';render()">전체</button>${w.clubs.map(c=>`<button class="${ui.cf==c.name?'on':''}" onclick="ui.cf='${eventString(c.name)}';render()">${badge(c,14)} ${esc(c.short)}</button>`).join('')}</div>`:''}
@@ -2314,7 +2335,7 @@ function etaPostView(w,p){
  const b=etaBoard(p),liked=!!(w.liked&&w.liked[p.id]),scrapped=!!(w.scrapped&&w.scrapped[p.id]);
  return `<main class="eta eta-detail"><div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(etaName(w))}</span><span class=mut>${esc(b)}</span><button class=l aria-label=수정 aria-pressed="${!!ui.edit}" style="${ui.edit?'color:var(--eta-ac)':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button></div>
  <div class=sec><div class=eta-head>${av({},32)}<div style="min-width:0"><b>${esc(p.author||'익명')}</b><div class=mut>${esc(b)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div></div>
- <h1 class=eta-title>${esc(p.title||'제목 없음')}</h1><div>${cmb(p)}</div>
+ <h1 class=eta-title>${esc(p.title||'제목 없음')}</h1><div class=eta-body>${cmb(p,w)}</div>
  <div class=eta-acts><button type=button class="eta-like${liked?' on':''}" aria-pressed="${liked}" onclick="etaLike('${eventString(p.id)}')">${I('up',16,liked)} 공감 ${n(etaLikes(w,p))}</button><button type=button class="eta-like${scrapped?' on':''}" aria-pressed="${scrapped}" onclick="etaScrap('${eventString(p.id)}')">${I('star',16,scrapped)} 스크랩 ${n(etaScraps(w,p))}</button></div>${etb(p)}</div>
  <div class="sec" style="font-weight:700;font-size:15px">댓글 ${n((p.comments||[]).length)}</div>${etaComments(p,w)}${bcBar(p)}${cmpz(p,w,'eta')}${epBacklinks(w,p)}</main>`;
 }
