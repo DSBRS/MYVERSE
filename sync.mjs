@@ -13,6 +13,10 @@ const apiBase=String(window.MYVERSE_API||'').replace(/\/+$/,'');
 const fieldNames={world:'세계관',worlds:'세계관 목록',posts:'게시물',accounts:'계정',comments:'댓글',title:'제목',body:'본문',image:'이미지',views:'조회수',authors:'작성자',vdate:'가상 시각',root:'앱 설정'};
 const errorWords={login_required:'로그인이 만료됐습니다. 다시 로그인해 주세요.',invalid_credentials:'로그인 코드를 확인해 주세요.',owner_not_configured:'Worker의 로그인 설정을 완료해 주세요.',storage_error:'서버 저장소에 연결할 수 없습니다.',image_missing:'서버에서 이미지 파일을 찾지 못했습니다.',request_too_large:'파일 크기가 서버 제한을 초과했습니다.',staged_value_changed:'이전 데이터가 달라졌습니다. 동일한 백업으로 다시 시도해 주세요.'};
 const isView=()=>active&&session?.expires*1000>Date.now();
+// 구버전 서버(로그인 검사 있음)가 빈 코드를 거절할 때만 로그인 화면으로 돌아간다.
+function loginFails(e){
+  return e?.status===401||e?.status===503||['invalid_credentials','login_required','owner_not_configured'].includes(e?.message);
+}
 const currentToken=()=>session?.token;
 const mapBase=()=>new Map(metadata.base);
 const countText=c=>`세계관 ${c.worlds} · 구단 ${c.clubs} · 계정 ${c.accounts} · 게시물 ${c.posts} · 댓글 ${c.comments} · 이미지 ${c.images}`;
@@ -261,12 +265,18 @@ async function applyRemote(nextState,nextImages,nextMeta,canApply){
 const canApply=(v,t)=>active&&isView()&&t===currentToken()&&v===changed&&!hasDraft();
 
 async function sync(){
-  if(active&&!isView()){await lock(false);return;}
-  if(!isView()||busy)return;
+  if(busy)return;
+  if(active&&!isView()){
+    // 토큰이 만료됐어도 로그인 화면으로 튕기지 않고 자동으로 다시 받기만 한다.
+    if(await tryFreeLogin()){schedule(150);return;}
+    await lock(false);return;
+  }
+  if(!isView())return;
   if(!navigator.onLine){manualSync=false;status('오프라인 · 기기에 저장됨','pending');return;}
   if(hasDraft()){schedule(3200);return;}
   busy=true;
   const started=changed, manual=manualSync;
+  let renewed=false;
   manualSync=false;
   status('동기화 중','pending');
   const token=currentToken();
@@ -337,12 +347,16 @@ async function sync(){
       if(!sameMap(fragments(local),targetRows))render();
     }
   }catch(e){
-    if(e.status===401){await lock(false);return;}
+    if(e.status===401||e.message==='login_required'){
+      // 토큰 만료: 화면을 잠그기 전에 무비번 /login으로 한 번 다시 받아 본다.
+      if(await tryFreeLogin()){failures=0;renewed=true;return;}
+      await lock(false);return;
+    }
     failures++;
     report(e);
   }finally{
     busy=false;
-    if(isView()&&!conflict)schedule(failures?Math.min(90000,4000*2**Math.min(failures,5)):metadata.pending||changed!==started?800:45000);
+    if(isView()&&!conflict)schedule(renewed?150:failures?Math.min(90000,4000*2**Math.min(failures,5)):metadata.pending||changed!==started?800:45000);
   }
 }
 
@@ -445,6 +459,24 @@ async function forgetCode(){
   savedCode=undefined;
   try{await transact(['kv'],tx=>tx.objectStore('kv').delete('last-code'));}catch(e){report(e);}
 }
+// 로그인 화면 없이 연결: 서버가 로그인 검사를 하지 않으면 빈 코드 한 번으로 토큰을 받는다.
+async function freeLogin(){
+  if(!apiBase)throw Object.assign(Error('login_required'),{status:401});
+  const next=await api('/login',{method:'POST',body:{code:''},token:null});
+  if(!next?.token)throw Object.assign(Error('invalid_credentials'),{status:401});
+  session={token:next.token,expires:Number(next.expires)||Math.floor(Date.now()/1000)+30*86400};
+  await saveSession();
+  return session;
+}
+// 성공하면 true, 구버전 서버(401·503)면 false를 돌려 기존 로그인 화면으로 폴백한다.
+async function tryFreeLogin(){
+  try{await freeLogin();return true;}
+  catch(e){
+    if(loginFails(e)){session=null;try{await saveSession();}catch(error){report(error);}}
+    else report(e);
+    return false;
+  }
+}
 async function signIn(code){
   session=await api('/login',{method:'POST',body:{code},token:null});
   await saveSession();
@@ -479,6 +511,17 @@ async function loginSaved(event){
     report(e);
   }
   finally{busy=false;if(!active)authScreen();}
+}
+// 로그인 화면에서 다시 연결을 눌렀을 때: 코드 없이 한 번 더 시도하고, 안 되면 그대로 둔다.
+async function retryConnect(){
+  if(busy||!initialized)return;
+  busy=true;
+  status('서버 연결 중','pending');
+  const connected=await tryFreeLogin();
+  busy=false;
+  if(!connected){authScreen();return;}
+  try{await gate();}catch(e){report(e);authScreen();return;}
+  if(mode==='locked')authScreen();
 }
 async function lock(revoke=true){
   if(revoke&&busy)return;
@@ -516,6 +559,11 @@ function emptyWorld(){
   migrationFile={S:structuredClone(S),imgs:{}};
   S=undefined;backedUp=false;authScreen();
 }
+// 서버에 연결하는 동안 빈 화면 대신 짧은 안내만 보여 준다(로그인 코드 입력 없음).
+function connectingScreen(message){
+  if(active)return;
+  app().innerHTML=`<main class=mv-auth><div class=mv-brand>MYVERSE</div><h1>연결 중</h1><p id=mv-message role=status>${esc(message||syncStatus.message)}</p></main>`;
+}
 function authScreen(){
   if(active)return;
   const data=migrationFile||legacy;
@@ -533,7 +581,9 @@ function authScreen(){
   else if(mode==='adopt')content=`<h1>서버 데이터 연결</h1><p>이 브라우저에도 기존 기록이 있습니다. 서버 기록을 열기 전에 아래에서 기존 기록을 백업할 수 있습니다.</p>${backup}
     <button class=p onclick="mv.acceptCloud()" ${busy?'disabled':''}>서버 데이터 열기</button>${exit}`;
   else if(mode==='loading')content='<h1>서버 데이터 불러오는 중</h1><button onclick="mv.acceptCloud()" '+(busy?'disabled':'')+'>다시 시도</button>'+exit;
-  else content=`<h1>로그인</h1><form class=mv-form onsubmit="mv.login(event)">
+  else content=`<h1>서버 연결</h1><p>서버에 자동으로 연결하지 못했습니다. 다시 연결하거나 개인 로그인 코드로 연결해 주세요.</p>
+      <button class=p onclick="mv.retryConnect()" ${busy?'disabled':''}>다시 연결</button>
+      <form class=mv-form onsubmit="mv.login(event)">
       <label>개인 로그인 코드<input name=code type=password autocomplete=current-password required minlength=64 maxlength=64></label>
       <button class=p ${busy?'disabled':''}>로그인</button></form>
       ${savedCode?`<button class=p onclick="mv.loginSaved()" ${busy?'disabled':''}>이전 로그인 코드로 계속하기</button>`:''}
@@ -607,14 +657,26 @@ async function setup(){
         try{await gate();}catch(e){report(e);authScreen();}
       }
     }else{
-      if(session)await lock(false);
-      authScreen();
+      // 세션이 없거나 만료됐어도 로그인 화면을 먼저 띄우지 않고, 무비번 /login으로 바로 연결을 시도한다.
+      if(session){session=null;try{await saveSession();}catch(e){report(e);}}
+      status('서버에 연결하고 있습니다…','pending');
+      connectingScreen('서버에 연결하고 있습니다…');
+      if(await tryFreeLogin()){
+        try{await gate();}catch(e){report(e);authScreen();return;}
+        if(mode==='locked')authScreen();
+      }else authScreen();
     }
   }catch(e){report(e);authScreen();}
 }
-function resume(){
+async function resume(){
   if(!initialized||document.visibilityState==='hidden')return;
-  if(session&&session.expires*1000<=Date.now()){lock(false);return;}
+  if(session&&session.expires*1000<=Date.now()){
+    // 만료돼도 로그인 화면으로 튕기지 않고 자동으로 다시 받은 뒤 이어서 연다.
+    if(!await tryFreeLogin()){await lock(false);return;}
+    if(active){schedule(100);return;}
+    try{await gate();}catch(e){report(e);authScreen();}
+    return;
+  }
   schedule(100);
 }
 
@@ -642,7 +704,7 @@ function bindPhotos(){
 }
 
 window.mv={
-  open,touch,writeState,writeImage,lock,login,loginSaved,showPanel,resolve,acceptCloud,migrate,loadFile,emptyWorld,backupForMigration,
+  open,touch,writeState,writeImage,lock,login,loginSaved,showPanel,resolve,acceptCloud,migrate,loadFile,emptyWorld,backupForMigration,retryConnect,
   canRender:isView,
   bindPhotos,
   manual(){
