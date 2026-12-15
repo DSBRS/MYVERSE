@@ -160,8 +160,12 @@ export function mergeDocs(base,local,remote,choices={}){
        l===b+1&&r>b)return Math.min(Number.MAX_SAFE_INTEGER,l+r-b);
     if(eq(l,b))return r;
     if(eq(r,b)||eq(l,r))return l;
-    if(field==='uploads'&&Array.isArray(l)&&Array.isArray(r)&&(b===undefined||Array.isArray(b)))
-      return mergeUploads(Array.isArray(b)?b:[],l,r);
+    if(field==='uploads'&&Array.isArray(l)&&Array.isArray(r)&&(b===undefined||Array.isArray(b))){
+      // Both sides store the log the same way: whole records, or (newer data) a list of ids.
+      const records=list=>list.every(plain), ids=list=>list.every(x=>typeof x==='string'&&x);
+      if((records(l)&&records(r))||(ids(l)&&ids(r)))
+        return mergeUploads(Array.isArray(b)?b:[],l,r);
+    }
     if(Array.isArray(b)&&Array.isArray(l)&&Array.isArray(r)){
       const allowed=mode==='order'||orderedFields.has(field);
       const m=allowed?mergeOrdered(b,l,r):field==='comments'?mergeComments(b,l,r):null;
