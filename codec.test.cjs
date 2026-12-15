@@ -65,6 +65,19 @@ test('id가 모두 있는 uploads도 기기마다 올린 기록이 충돌 없이
  assert.deepEqual(merged.conflicts.map(c=>c.path),[]);
  assert.deepEqual(decode(merged.docs).state.worlds[0].uploads.map(u=>u.id),['u3','u4','u1','u2']);
 });
+test('합쳐진 기록으로 다시 동기화해도 uploads가 늘거나 순서가 흘들리지 않는다',async()=>{
+ const {encode,decode,mergeDocs,fragments,join}=await load();
+ const base=encode({cur:'w1',worlds:[world({uploads:[legacyUpload,upload('u1')]})]},new Map());
+ const local=structuredClone(decode(base).state),remote=structuredClone(decode(base).state);
+ local.worlds[0].uploads.unshift(upload('u3'));
+ remote.worlds[0].uploads.unshift(upload('u4'));
+ const first=mergeDocs(base,encode(local,new Map()),encode(remote,new Map()),{});
+ const merged=decode(join(fragments(first.docs))).state;
+ const second=mergeDocs(join(fragments(first.docs)),encode(structuredClone(merged),new Map()),encode(structuredClone(merged),new Map()),{});
+ assert.deepEqual(second.conflicts.map(c=>c.path),[]);
+ assert.deepEqual(decode(join(fragments(second.docs))).state.worlds[0].uploads.map(u=>u.id||'(옛 기록)'),['u3','u4','(옛 기록)','u1']);
+});
+
 test('다른 항목의 동시 수정은 예전처럼 충돌로 남는다',async()=>{
  const {encode,decode,mergeDocs}=await load();
  const base=encode({cur:'w1',worlds:[world()]},new Map());
