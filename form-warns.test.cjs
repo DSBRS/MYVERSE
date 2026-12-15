@@ -23,32 +23,32 @@ const CM=(title,body,extra='')=>`@: **커뮤니티**\n\n${title}\n\n작성자 | 
 
 test('제목에 짝이 맞지 않은 `**`가 남으면 경고',()=>{
  const f=fixture();
- const list=warnsOf(f,CM('**제목** [아렌] 아렌 브루인스가 이겼다','본문입니다.'));
+ const list=warnsOf(f,CM('**제목** [루나] 루나 래빗츠가 이겼다','본문입니다.'));
  assert.ok(any(list,/제목에 짝이 맞지 않은/),list.join(' / '));
  assert.ok(any(list,/\_\_|\*\*/));
 });
 test('제대로 감싼 제목은 경고하지 않음',()=>{
  const f=fixture();
- assert.deepEqual(warnsOf(f,CM('**[아렌] 개막전 승리**','본문입니다.')),[]);
+ assert.deepEqual(warnsOf(f,CM('**[루나] 개막전 승리**','본문입니다.')),[]);
 });
 test('`**조회** 6,827`처럼 읽지 못한 메타데이터 줄을 짚고 `**조회수**`를 안내',()=>{
  const f=fixture();
- const list=warnsOf(f,CM('**[아렌] 개막전**','본문입니다.\n\n**조회** 6,827'));
+ const list=warnsOf(f,CM('**[루나] 개막전**','본문입니다.\n\n**조회** 6,827'));
  assert.ok(any(list,/메타데이터로 읽지 못해/),list.join(' / '));
  assert.ok(any(list,/조회수/));
 });
 test('일반 볼드 강조 문장은 메타데이터 경고로 오인하지 않음',()=>{
  const f=fixture();
- assert.deepEqual(warnsOf(f,CM('**[아렌] 개막전**','**아렌**이 9회에 뒤집었다.\n**결과** 4대 2')),[]);
+ assert.deepEqual(warnsOf(f,CM('**[루나] 개막전**','**루나**이 9회에 뒤집었다.\n**결과** 4대 2')),[]);
 });
 test('댓글 작성자 안에 들어간 `[구단명]`은 밖으로 빼라고 안내',()=>{
  const f=fixture();
- const list=warnsOf(f,CM('**[아렌] 개막전**','본문입니다.','\n\n**댓글**\n**[아렌] 아렌팬** 오늘 미쳤다'));
+ const list=warnsOf(f,CM('**[루나] 개막전**','본문입니다.','\n\n**댓글**\n**[루나] 루나팬** 오늘 미쳤다'));
  assert.ok(any(list,/댓글 작성자에 .*\[구단명\]/),list.join(' / '));
 });
 test('커뮤니티·에타·유튜브 댓글의 `| +31 -1` 추천수 표기를 짚어 줌',()=>{
  const f=fixture();
- const list=warnsOf(f,CM('**[아렌] 개막전**','본문입니다.','\n\n**댓글**\n**아렌팬** 오늘 미쳤다 | +31 -1'));
+ const list=warnsOf(f,CM('**[루나] 개막전**','본문입니다.','\n\n**댓글**\n**루나팬** 오늘 미쳤다 | +31 -1'));
  assert.ok(any(list,/추천수 표기가 글자로 남아/),list.join(' / '));
  const yt=warnsOf(f,'@: YouTube | 어떤 채널\n\n**제목** 하이라이트\n\n본문\n\n**댓글**\n**시청자** 좋네요 | +12 -1');
  assert.ok(any(yt,/추천수 표기가 글자로 남아/),yt.join(' / '));
@@ -71,9 +71,9 @@ test('이야기 본문의 짝이 맞지 않은 `**`도 본문 줄 경고로 잡�
 });
 test('구단명 오타 말머리는 가까운 등록 구단을 추천',()=>{
  const f=fixture();
- const list=pvWarnsOf(f,CM('**[로열] 강현우 홈런**','본문입니다.'));
- assert.ok(any(list,/\[로열\].*등록된 구단이 아니어서/),list.join(' / '));
- assert.ok(any(list,/로얄 울브스/),list.join(' / '));
+ const list=pvWarnsOf(f,CM('**[제니쓰] 강현우 홈런**','본문입니다.'));
+ assert.ok(any(list,/\[제니쓰\].*등록된 구단이 아니어서/),list.join(' / '));
+ assert.ok(any(list,/제니스 이글스/),list.join(' / '));
 });
 test('등록 구단이 아닌 일반 말머리는 색 없이 남는다고만 안내',()=>{
  const f=fixture();
@@ -83,30 +83,30 @@ test('등록 구단이 아닌 일반 말머리는 색 없이 남는다고만 안
 });
 test('제대로 된 구단 말머리는 세계관 대조 경고가 없음',()=>{
  const f=fixture();
- assert.deepEqual(pvWarnsOf(f,CM('**[아렌] 개막전**','본문입니다.')),[]);
+ assert.deepEqual(pvWarnsOf(f,CM('**[루나] 개막전**','본문입니다.')),[]);
 });
-test('댓글 앞 `[로열]`도 세계관 대조로 경고',()=>{
+test('댓글 앞 `[제니쓰]`도 세계관 대조로 경고',()=>{
  const f=fixture();
- const list=pvWarnsOf(f,CM('**[아렌] 개막전**','본문입니다.','\n\n**댓글**\n**아렌팬** [로열] 오늘 미쳤다'));
- assert.ok(any(list,/\[로열\].*등록된 구단이 아니어서/),list.join(' / '));
+ const list=pvWarnsOf(f,CM('**[루나] 개막전**','본문입니다.','\n\n**댓글**\n**루나팬** [제니쓰] 오늘 미쳤다'));
+ assert.ok(any(list,/\[제니쓰\].*등록된 구단이 아니어서/),list.join(' / '));
 });
-test('작성자 뒤 `[로열]`도 경고',()=>{
+test('작성자 뒤 `[제니쓰]`도 경고',()=>{
  const f=fixture();
- const block='@: **커뮤니티**\n\n**[아렌] 개막전**\n\n작성자 | **하늘** [로열]\n\n본문입니다.';
+ const block='@: **커뮤니티**\n\n**[루나] 개막전**\n\n작성자 | **하늘** [제니쓰]\n\n본문입니다.';
  const list=pvWarnsOf(f,block);
- assert.ok(any(list,/작성자 .*\[로열\].*등록된 구단이 아니어서/),list.join(' / '));
+ assert.ok(any(list,/작성자 .*\[제니쓰\].*등록된 구단이 아니어서/),list.join(' / '));
 });
 test('이야기 태그가 연결할 글을 못 찾으면 경고, 찾으면 조용함',()=>{
  const f=fixture();
- f.run(`reg(W(),[${JSON.stringify(CM('**[아렌] 개막전**','본문입니다.'))}],postNow(W()),'t')`);
+ f.run(`reg(W(),[${JSON.stringify(CM('**[루나] 개막전**','본문입니다.'))}],postNow(W()),'t')`);
  const miss=pvWarnsOf(f,'EP.03 | 셋째 화\n2026-12-03 · 강당\n\n@민서: 안녕\n\n[커뮤니티: 없는 글 제목]\n끝');
  assert.ok(any(miss,/연결할 커뮤니티 글을 찾지 못해/),miss.join(' / '));
- const hit=pvWarnsOf(f,'EP.04 | 넷째 화\n2026-12-03 · 강당\n\n@민서: 안녕\n\n[커뮤니티: [아렌] 개막전]\n끝');
+ const hit=pvWarnsOf(f,'EP.04 | 넷째 화\n2026-12-03 · 강당\n\n@민서: 안녕\n\n[커뮤니티: [루나] 개막전]\n끝');
  assert.ok(!any(hit,/연결할/),hit.join(' / '));
 });
 test('이번 배치 안의 글도 이야기 태그 대상으로 본다',()=>{
  const f=fixture();
- const list=JSON.parse(f.run(`(()=>{const blocks=[${JSON.stringify(CM('**[아렌] 개막전**','본문입니다.'))},${JSON.stringify('EP.05 | 다섯째 화\n2026-12-03 · 강당\n\n[커뮤니티: [아렌] 개막전]\n끝')}];
+ const list=JSON.parse(f.run(`(()=>{const blocks=[${JSON.stringify(CM('**[루나] 개막전**','본문입니다.'))},${JSON.stringify('EP.05 | 다섯째 화\n2026-12-03 · 강당\n\n[커뮤니티: [루나] 개막전]\n끝')}];
   const ps=blocks.map(parse);const batch=ps.map((p,i)=>({...p,id:'pv'+i,time:postNow(W())})).filter(p=>p.platform==='cm');
   const pw={...W(),posts:[...batch,...W().posts]};return JSON.stringify(pvWarns(W(),ps[1],pw,batch))})()`));
  assert.ok(!any(list,/연결할/),list.join(' / '));
@@ -128,12 +128,12 @@ test('영문이 아닌 아이디가 들어간 `인용 |` 줄은 읽히지 않았
 });
 test('기사 참조가 없는 M스포츠 기사를 가리키면 경고',()=>{
  const f=fixture();
- const list=pvWarnsOf(f,`@: **커뮤니티**\n\n**[아렌] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.\n\n기사 | no-such-article`);
+ const list=pvWarnsOf(f,`@: **커뮤니티**\n\n**[루나] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.\n\n기사 | no-such-article`);
  assert.ok(any(list,/기사 \| no-such-article/),list.join(' / '));
 });
 test('미리보기는 경고 블록을 주황 배너와 수정 입력창으로 보여 주고 요약에 개수를 센다',()=>{
  const f=fixture();
- const block=CM('**제목** [아렌] 아렌 브루인스가 이겼다','본문입니다.\n\n**조회** 6,827','\n\n**댓글**\n**[아렌] 아렌팬** 오늘 미쳤다 | +31 -1');
+ const block=CM('**제목** [루나] 루나 래빗츠가 이겼다','본문입니다.\n\n**조회** 6,827','\n\n**댓글**\n**[루나] 루나팬** 오늘 미쳤다 | +31 -1');
  const html=f.run(`ui.pv={blocks:[${JSON.stringify(block)}]};pvHtml(W())`);
  assert.match(html,/⚠ 양식 주의 1/);
  assert.match(html,/class=pv-warn role=alert/);
@@ -144,15 +144,15 @@ test('미리보기는 경고 블록을 주황 배너와 수정 입력창으로 �
 });
 test('경고가 없는 블록에는 경고 배너를 붙이지 않음',()=>{
  const f=fixture();
- const html=f.run(`ui.pv={blocks:[${JSON.stringify('@: **커뮤니티**\n\n**[아렌] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.')}]};pvHtml(W())`);
+ const html=f.run(`ui.pv={blocks:[${JSON.stringify('@: **커뮤니티**\n\n**[루나] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.')}]};pvHtml(W())`);
  assert.doesNotMatch(html,/양식 주의/);
  assert.doesNotMatch(html,/class=pv-warn /);
 });
 test('미리보기 커뮤니티 행에 적용된 구단 색 점을 보여 줌',()=>{
  const f=fixture();
- const html=f.run(`ui.pv={blocks:[${JSON.stringify('@: **커뮤니티**\n\n**[아렌] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.\n\n**댓글**\n**아렌팬** [아렌] 미쳤다')}]};pvHtml(W())`);
+ const html=f.run(`ui.pv={blocks:[${JSON.stringify('@: **커뮤니티**\n\n**[루나] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.\n\n**댓글**\n**루나팬** [루나] 미쳤다')}]};pvHtml(W())`);
  assert.match(html,/class=pv-club/);
- assert.match(html,/아렌 브루인스/);
+ assert.match(html,/루나 래빗츠/);
 });
 test('에타 블록은 플랫폼 이름이 에타로 나오고 undefined가 없음',()=>{
  const f=fixture();
@@ -162,14 +162,14 @@ test('에타 블록은 플랫폼 이름이 에타로 나오고 undefined가 없�
 });
 test('경고 문구의 역따옴표 표기는 코드 모양으로 보여 줌',()=>{
  const f=fixture();
- const block=CM('**제목** [아렌] 아렌 브루인스가 이겼다','본문입니다.\n\n**조회** 6,827');
+ const block=CM('**제목** [루나] 루나 래빗츠가 이겼다','본문입니다.\n\n**조회** 6,827');
  const html=f.run(`ui.pv={blocks:[${JSON.stringify(block)}]};pvHtml(W())`);
  assert.match(html,/<li><code>\*\*조회\*\*<\/code>[^`]*<code>\*\*조회수\*\*<\/code>/);
  assert.doesNotMatch(html,/`/);
 });
 test('경고가 있어도 전체 등록은 그대로 진행되고 저장된 글에는 경고 목록을 남기지 않음',()=>{
  const f=fixture();
- f.run(`ui.pv={blocks:[${JSON.stringify(CM('**제목** [아렌] 아렌 브루인스가 이겼다','본문입니다.\n\n**조회** 6,827'))}]}`);
+ f.run(`ui.pv={blocks:[${JSON.stringify(CM('**제목** [루나] 루나 래빗츠가 이겼다','본문입니다.\n\n**조회** 6,827'))}]}`);
  f.run('doReg()');
  assert.equal(f.run('W().posts.length'),1);
  assert.equal(f.run(`Object.prototype.hasOwnProperty.call(W().posts[0],'warns')`),false);

@@ -14,10 +14,10 @@ function fixture(){
  run(`S={cur:'w',worlds:[{id:'w',name:'세계관',posts:[
   {id:'ig1',platform:'ig',author:'seoa',body:'인스타 게시물',imgs:[],comments:[{a:'old',t:'이전 댓글',re:-1,time:1000}],time:1000,likes:0,views:0,rt:0,up:0,lk:[]},
   {id:'x1',platform:'x',author:'ballpark',body:'트윗 본문',imgs:[],comments:[],time:1000,likes:0,views:0,rt:0,up:0,lk:[]},
-  {id:'cm1',platform:'cm',author:'아렌팬',title:'[아렌] 경기 후기',body:'본문',club:'아렌 브루인스',comments:[],time:1000,views:3,likes:0,up:0,lk:[]},
-  {id:'yt1',platform:'yt',ch:'ch0',chn:'브루인스 TV',author:'브루인스 TV',title:'홈 개막전',len:'1:00',views:1,imgs:[],comments:[],body:'',time:1000,likes:0,lk:[]},
-  {id:'ms1',platform:'ms',outlet:'브루인스 스포츠',author:'정하늘',title:'기사',body:'본문',imgs:[],comments:[],time:1000,msComments:true,msReactions:[0,0,0,0],msKey:'k1'}
- ],accounts:[],clubs:mkClubs(),liked:{},hashes:[],uploads:[],channels:[{id:'ch0',name:'브루인스 TV',handle:'@bruins',subs:1}],subs:[],episodes:[],cmPeople:{},last:{},seq:10}]};
+  {id:'cm1',platform:'cm',author:'루나팬',title:'[루나] 경기 후기',body:'본문',club:'루나 래빗츠',comments:[],time:1000,views:3,likes:0,up:0,lk:[]},
+  {id:'yt1',platform:'yt',ch:'ch0',chn:'래빗츠 TV',author:'래빗츠 TV',title:'홈 개막전',len:'1:00',views:1,imgs:[],comments:[],body:'',time:1000,likes:0,lk:[]},
+  {id:'ms1',platform:'ms',outlet:'래빗츠 스포츠',author:'정하늘',title:'기사',body:'본문',imgs:[],comments:[],time:1000,msComments:true,msReactions:[0,0,0,0],msKey:'k1'}
+ ],accounts:[],clubs:mkClubs(),liked:{},hashes:[],uploads:[],channels:[{id:'ch0',name:'래빗츠 TV',handle:'@bruins',subs:1}],subs:[],episodes:[],cmPeople:{},last:{},seq:10}]};
  save=async()=>{};render=()=>{};ui.bc=null;ui.rt=null;ui.msReply=null;ui.edit=false;`);
  return {run,context,els};
 }
@@ -26,25 +26,25 @@ const post=run=>id=>JSON.parse(run(`JSON.stringify(W().posts.find(p=>p.id===${JS
 
 test('파싱: **댓글**/**답글** 머리글이 있어도 없어도 같은 댓글·대댓글 트리',()=>{
  const {run}=fixture();
- const body='**아렌팬** 첫 댓글\nㄴ **오션팬** 대댓글\nㄴㄴ **로얄팬** 대대댓글\n**타이탄팬** 둘째 댓글';
+ const body='**루나팬** 첫 댓글\nㄴ **루멘팬** 대댓글\nㄴㄴ **제니스팬** 대대댓글\n**버텍스팬** 둘째 댓글';
  for(const text of [body,`**댓글**\n\n${body}`,`**답글**\n${body}`]){
   const r=parsed(run,text,'cm');
   assert.equal(r.error,undefined);
   assert.deepEqual(r.comments.map(c=>[c.a,c.t,c.re]),[
-   ['아렌팬','첫 댓글',-1],['오션팬','대댓글',0],['로얄팬','대대댓글',1],['타이탄팬','둘째 댓글',-1]
+   ['루나팬','첫 댓글',-1],['루멘팬','대댓글',0],['제니스팬','대대댓글',1],['버텍스팬','둘째 댓글',-1]
   ]);
  }
  // 이어지는 줄은 같은 댓글의 본문이 된다.
- const cont=parsed(run,'**아렌팬** 첫 줄\n둘째 줄\n@없는아이디','');
+ const cont=parsed(run,'**루나팬** 첫 줄\n둘째 줄\n@없는아이디','');
  assert.equal(cont.comments[0].t,'첫 줄\n둘째 줄\n@없는아이디');
 });
 
 test('파싱 오류: 상위 댓글 없는 ㄴ·빈 입력·빈 내용은 저장 전에 막힘',()=>{
  const {run}=fixture();
- assert.match(parsed(run,'ㄴ **아렌팬** 대댓글','cm').error,/상위 댓글/);
+ assert.match(parsed(run,'ㄴ **루나팬** 대댓글','cm').error,/상위 댓글/);
  assert.match(parsed(run,'   \n\n','cm').error,/추가할 댓글이 없습니다/);
  assert.match(parsed(run,'그냥 문장입니다','cm').error,/첫 댓글/);
- assert.match(parsed(run,'**아렌팬**   ','cm').error,/내용이 비어/);
+ assert.match(parsed(run,'**루나팬**   ','cm').error,/내용이 비어/);
 });
 
 test('인스타: 기존 댓글은 그대로 두고 re 인덱스를 기존 개수만큼 밀어서 이어 붙임',()=>{
@@ -73,26 +73,26 @@ test('X: 새 계정 등록과 대댓글 부모 인덱스',()=>{
 
 test('커뮤니티: [구단명] 색·[인물: id] 묶기·unread·본문에서 표기 제거',()=>{
  const {run}=fixture();
- run(`bulkCommentCommit(W(),FP("cm1"),bulkCommentParse("**아렌팬** [아렌] 첫 댓글\\nㄴ **오션팬** 대댓글\\n**로얄팬** [인물: royal1] 같은 인물\\n**로얄팬** [인물: royal1] 두 번째","cm").comments)`);
+ run(`bulkCommentCommit(W(),FP("cm1"),bulkCommentParse("**루나팬** [루나] 첫 댓글\\nㄴ **루멘팬** 대댓글\\n**제니스팬** [인물: royal1] 같은 인물\\n**제니스팬** [인물: royal1] 두 번째","cm").comments)`);
  const p=post(run)('cm1');
  assert.deepEqual(p.comments.map(c=>[c.a,c.t,c.re,c.unread]),[
-  ['아렌팬','첫 댓글',-1,true],['오션팬','대댓글',0,true],['로얄팬','같은 인물',-1,true],['로얄팬','두 번째',-1,true]
+  ['루나팬','첫 댓글',-1,true],['루멘팬','대댓글',0,true],['제니스팬','같은 인물',-1,true],['제니스팬','두 번째',-1,true]
  ]);
- // [아렌]은 구단 색으로 이어지고, 같은 [인물: royal1]은 한 사람으로 묶인다.
+ // [루나]은 구단 색으로 이어지고, 같은 [인물: royal1]은 한 사람으로 묶인다.
  const club=run('cmIdentity.clubName(W(),FP("cm1").comments[0])');
- assert.equal(club,'아렌 브루인스');
+ assert.equal(club,'루나 래빗츠');
  assert.match(run('cmIdentity.name(W(),FP("cm1").comments[0].a,FP("cm1").comments[0],FP("cm1"))'),/cm-name/);
- assert.equal(run('cmIdentity.get(W(),"text:royal1").nick'),'로얄팬');
+ assert.equal(run('cmIdentity.get(W(),"text:royal1").nick'),'제니스팬');
  assert.equal(p.comments[2].cmPerson,p.comments[3].cmPerson);
  assert.equal(run('Object.keys(W().cmPeople).length'),3);
 });
 
 test('유튜브: | +12 -1 추천수·채널 운영자 표시·[고정]',()=>{
  const {run}=fixture();
- run(`bulkCommentCommit(W(),FP("yt1"),bulkCommentParse("**브루인스 TV** 채널 댓글 | +12 -1\\n[고정] **팬** 일반 댓글\\nㄴ **팬2** 대댓글","yt").comments)`);
+ run(`bulkCommentCommit(W(),FP("yt1"),bulkCommentParse("**래빗츠 TV** 채널 댓글 | +12 -1\\n[고정] **팬** 일반 댓글\\nㄴ **팬2** 대댓글","yt").comments)`);
  const p=post(run)('yt1');
  assert.deepEqual(p.comments.map(c=>[c.a,c.t,c.re]),[
-  ['브루인스 TV','채널 댓글',-1],['팬','일반 댓글',-1],['팬2','대댓글',1]
+  ['래빗츠 TV','채널 댓글',-1],['팬','일반 댓글',-1],['팬2','대댓글',1]
  ]);
  assert.equal(p.comments[0].likes,12);assert.equal(p.comments[0].op,1);
  assert.equal(p.comments[1].pin,true);assert.equal(p.comments[1].op,undefined);
@@ -101,10 +101,10 @@ test('유튜브: | +12 -1 추천수·채널 운영자 표시·[고정]',()=>{
 
 test('M스포츠: | +n -n을 up·down으로, 부모 인덱스와 시간',()=>{
  const {run}=fixture();
- run(`bulkCommentCommit(W(),FP("ms1"),bulkCommentParse("**아렌팬** 첫 댓글 | +7 -2\\nㄴ **오션팬** 대댓글 | +1 -0\\n**로얄팬** 마지막","ms").comments)`);
+ run(`bulkCommentCommit(W(),FP("ms1"),bulkCommentParse("**루나팬** 첫 댓글 | +7 -2\\nㄴ **루멘팬** 대댓글 | +1 -0\\n**제니스팬** 마지막","ms").comments)`);
  const p=post(run)('ms1');
  assert.deepEqual(p.comments.map(c=>[c.a,c.t,c.re,c.up,c.down]),[
-  ['아렌팬','첫 댓글',-1,7,2],['오션팬','대댓글',0,1,0],['로얄팬','마지막',-1,0,0]
+  ['루나팬','첫 댓글',-1,7,2],['루멘팬','대댓글',0,1,0],['제니스팬','마지막',-1,0,0]
  ]);
  assert.ok(p.comments.every(c=>c.time>1000));
  assert.ok(p.comments.every(c=>c.time<=run('Math.max(FP("ms1").time,postNow(W()))')));
@@ -138,7 +138,7 @@ test('버튼·모달: 댓글 일괄 추가 진입점과 형식 안내, 오류 �
 
 test('추가 실행: 형식 오류면 아무 것도 저장하지 않고 오류를 남김',()=>{
  const {run,els}=fixture();
- els.bc_t={value:'ㄴ **아렌팬** 대댓글만 있음'};
+ els.bc_t={value:'ㄴ **루나팬** 대댓글만 있음'};
  els.bc_reply={checked:false};
  run('ui.bc={pid:"ig1",text:"",error:"",rt:-1,reply:false}');
  run('bcAdd()');
