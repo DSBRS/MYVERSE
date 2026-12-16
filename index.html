@@ -501,14 +501,8 @@ function parseStory(b){
   const m=tail.match(/^(?:EP\s*\.?\s*)?(\d{1,4})\s*[|｜]\s*(.+)$/i);
   if(m){no=String(Number(m[1])).padStart(2,'0');title=m[2].trim()}
   else if(tail&&!/^ep\b/i.test(tail))title=tail;
-  // A `날짜 · 장소` line directly under the header still marks time and place.
-  const lines=text.split('\n');at=0;
-  while(at<lines.length&&!lines[at].trim())at++;
-  const meta=(lines[at]??'').trim();
-  if(meta&&meta.length<=60&&/[·|｜]/.test(meta)&&!/^[@{\-]/.test(meta)&&!meta.includes(':')){
-   const parts=meta.split(/\s*[·|｜]\s*/);
-   if(/^\d{4}\s*[-./년]|^\d{1,2}\s*월/.test(parts[0]||'')){date=parts[0].trim();place=parts.slice(1).join(' · ').trim();body=lines.slice(at+1).join('\n').replace(/^\n+/,'')}
-  }
+  // `@: 이야기` 머리말 아래의 메타 줄(날짜 단독·`날짜 · 장소`·`**작성일**`)은 epSplit이 본문에서 빼고 읽어 준다.
+  date=date||split.head.date;place=place||split.head.place;body=split.body;
  }
  // 본문 맨 위의 `오른쪽: 인물` 한 줄은 읽기 화면에 보이지 않고 오른쪽 말풍선 인물로 저장된다.
  const stripped=epStripRight(body);body=stripped.body;
@@ -2658,6 +2652,48 @@ function epStripRight(text){
  }
  return {right:undefined,body:raw.replace(/^\n+/,'')};
 }
+/* ---------- 머리말 메타 줄: 날짜 단독 · `날짜 · 장소` · `**작성일**` ---------- */
+// `2026-05-11`·`2026.05.11`·`2026-05-11 14:30`·`2026년 5월 11일`·`5월 11일`처럼 날짜만 적은 줄도 날짜로 읽는다.
+// `2026년 5월, 우리는 만났다.` 같은 문장을 오인하지 않도록 줄 전체가 날짜(와 시각)일 때만 맞춘다.
+const EP_DATE_ONLY=String.raw`(?:\d{4}\s*[-./]\s*\d{1,2}\s*[-./]\s*\d{1,2}|\d{4}\s*년\s*\d{1,2}\s*월(?:\s*\d{1,2}\s*일)?|\d{1,2}\s*월\s*\d{1,2}\s*일)`;
+const EP_DATE_VALUE=new RegExp(String.raw`^\s*`+EP_DATE_ONLY+String.raw`(?:\s+\d{1,2}\s*:\s*\d{2}(?:\s*:\s*\d{2})?)?\s*\.?\s*$`);
+// `**작성일** 2026-05-11 14:30` — 커뮤니티 일괄 등록과 같은 표기를 이야기 머리말에서도 읽는다.
+const EP_WRITTEN_LINE=/^(?:\*\*)?\s*(?:작성일|작성\s*날짜|작성\s*일자)(?:\s*\*\*)?\s*[:：|｜]?\s*(.*?)\s*$/;
+// 한 줄이 메타(날짜·장소)인지 읽는다. 메타가 아니면 null을 돌려 본문에 그대로 둔다.
+function epMetaLine(line){
+ const s=String(line??'').trim();
+ if(!s||s.length>60||s.includes('{{'))return null;
+ if(/^[@{\-—]/.test(s))return null;
+ const read=v=>{
+  const t=String(v??'').trim();
+  if(!t)return null;
+  if(EP_DATE_VALUE.test(t))return {date:t.replace(/\s+/g,' ').trim(),place:''};
+  if(!/[·|｜]/.test(t))return null;
+  const parts=t.split(/\s*[·|｜]\s*/);
+  if(parts.length<2||!EP_DATE_VALUE.test(parts[0]||''))return null;
+  return {date:parts[0].trim(),place:parts.slice(1).join(' · ').trim()};
+ };
+ const w=s.match(EP_WRITTEN_LINE);
+ if(w)return read(String(w[1]||'').replace(/\*\*/g,''));
+ return read(s);
+}
+// 머리말 아래(머리말이 없으면 본문 맨 앞)의 메타 줄을 최대 3줄까지 읽고, 읽은 만큼 본문에서 잘라 낸다.
+function epMetaScan(L,from){
+ const out={date:'',place:'',next:from};
+ for(let n=0;n<3;n++){
+  let k=out.next;while(k<L.length&&!L[k].trim())k++;
+  if(k>=L.length)break;
+  const m=epMetaLine(L[k]);
+  if(!m)break;
+  // 이미 읽은 값과 겹치는 줄은 메타로 보지 않고 본문에 그대로 남긴다.
+  const needDate=!out.date&&!!m.date,needPlace=!out.place&&!!m.place;
+  if(!needDate&&!needPlace)break;
+  if(needDate)out.date=m.date;
+  if(needPlace)out.place=m.place;
+  out.next=k+1;
+ }
+ return out;
+}
 // The header is read, never removed from the stored text.
 function epSplit(raw){
  const L=String(raw??'').replace(/\r/g,'').split('\n');
@@ -2665,19 +2701,19 @@ function epSplit(raw){
  const line=L[i]??'';
  const head={no:null,title:null,date:'',place:'',found:false};
  const m=line.length<=90&&(line.match(/^\s*(?:EP\s*\.?\s*)?(\d{1,4})\s*[|｜]\s*(.+?)\s*$/)||line.match(/^\s*EP\s*\.?\s*(\d{1,4})\s+(.+?)\s*$/i));
- if(m){
-  head.no=String(Number(m[1])).padStart(2,'0');head.title=m[2].trim();head.found=true;
-  let j=i+1;while(j<L.length&&!L[j].trim())j++;
-  const meta=(L[j]??'').trim();
-  if(meta&&meta.length<=60&&/[·|｜]/.test(meta)&&!/^[@{\-]/.test(meta)&&!meta.includes(':')){
-   const parts=meta.split(/\s*[·|｜]\s*/);
-   if(/^\d{4}\s*[-./년]|^\d{1,2}\s*월/.test(parts[0]||'')){head.date=(parts[0]||'').trim();head.place=parts.slice(1).join(' · ').trim();j++}
-  }
-  i=j;
- }
+ if(m){head.no=String(Number(m[1])).padStart(2,'0');head.title=m[2].trim();head.found=true;i++}
+ // 머리말이 없어도 본문 맨 앞의 날짜 줄은 날짜로 읽는다(예전에 날짜가 비어 저장된 화도 그대로 보이게).
+ const meta=epMetaScan(L,i);
+ head.date=meta.date;head.place=meta.place;i=meta.next;
  const st=epStripRight(L.slice(i).join('\n'));
  head.right=st.right;
  return {head,body:st.body};
+}
+// 날짜 칸이 비어 저장된 화는 본문 맨 앞 메타 줄에서 읽어 보여 준다(저장된 본문은 건드리지 않는다).
+function epMetaOf(ep){
+ const h=epSplit(ep&&ep.body).head;
+ const date=String((ep&&ep.date)||'').trim()||h.date||'',place=String((ep&&ep.place)||'').trim()||h.place||'';
+ return {date,place,meta:[date,place].filter(Boolean).join(' · ')};
 }
 const epInline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
 // 본문 어디든 나오는 `오른쪽:` 지시가 부를 수 있는 인물 이름 목록(수정 화면의 선택지).
@@ -3044,7 +3080,7 @@ function epTogglePreview(){ui.epPreview=!ui.epPreview;render()}
 function epParseInto(){
  const d=ui.epDraft;if(!d)return;
  const h=epSplit(d.body).head;
- if(!h.found){alert('본문 맨 위에 "EP.01 | 제목" 형식의 줄이 있어야 합니다.');return}
+ if(!h.found&&!h.date){alert('본문 맨 위에 "EP.01 | 제목" 형식의 줄이 있어야 합니다.');return}
  d.no=h.no||d.no;d.title=h.title||d.title;d.date=h.date||d.date;d.place=h.place||d.place;
  if(h.right!==undefined)d.right=h.right;
  epStoreDraft(d);render();
@@ -3164,7 +3200,7 @@ function storyView(w){
  const list=epSorted(w);
  const top=`<div class=top><span class=g>이야기</span><button class="l${ui.epSort==='desc'?' on':''}" aria-pressed="${ui.epSort==='desc'}" onclick="ui.epSort='desc';render()">최신화순</button><button class="l${ui.epSort==='no'?' on':''}" aria-pressed="${ui.epSort==='no'}" onclick="ui.epSort='no';render()">1화부터</button></div>`;
  return top+`<main class=ep>${list.length?list.map(e=>{
-  const ex=epExcerpt(e.body),meta=[e.date,e.place].filter(Boolean).join(' · ');
+  const ex=epExcerpt(e.body),meta=epMetaOf(e).meta;
   return `<button class=ep-item data-scroll-key="ep:${esc(e.id)}" onclick="ui.view={t:'ep',id:'${eventString(e.id)}'};render()"><span class=ep-no>${esc(epLabel(e))}</span><span class=ep-title>${esc(e.title||'제목 없음')}</span><span class=ep-meta>${esc(meta)}${meta?' · ':''}${e.updatedAt?ago(e.updatedAt,w):''}</span>${ex?`<span class=ep-ex>${esc(ex)}</span>`:''}</button>`
  }).join(''):'<div class=ep-empty>아직 이야기가 없습니다.<br>오른쪽 아래 <b>+</b> 로 첫 에피소드를 써 보세요.</div>'}</main>`;
 }
@@ -3183,7 +3219,7 @@ function epView(w,ep){
  if(!ep){ui.view=null;return storyView(w)}
  const order=epList(w).slice().sort((a,b)=>epNum(a)-epNum(b)||(a.createdAt||0)-(b.createdAt||0));
  const i=order.findIndex(e=>e.id==ep.id),prev=i>0?order[i-1]:null,next=i>=0&&i<order.length-1?order[i+1]:null;
- const meta=[ep.date,ep.place].filter(Boolean).join(' · ');
+ const meta=epMetaOf(ep).meta;
  const chat=ui.epStyle!=='prose';
  const speakers=epSpeakers(ep.body);
  // 저장된 적 없는 화는 첫 번째 화자가 오른쪽. 복붙한 지시가 있으면 그 인물을 따른다.
@@ -3195,7 +3231,7 @@ function epView(w,ep){
 function epEditor(w){
  const d=ui.epDraft;if(!d)return '';
  const field=(id,label,value,attrs='')=>`<label class=ep-field>${label}<input id=${id} value="${esc(value||'')}" ${attrs} oninput="epFieldInput('${id.replace('ep_','')}',this.value)"></label>`;
- const head=`<span class=ep-art-no>${esc(epLabel(d))}</span><h1 class=ep-art-title>${esc(d.title||'제목 없음')}</h1><div class=ep-meta>${esc([d.date,d.place].filter(Boolean).join(' · '))}</div>`;
+ const head=`<span class=ep-art-no>${esc(epLabel(d))}</span><h1 class=ep-art-title>${esc(d.title||'제목 없음')}</h1><div class=ep-meta>${esc(epMetaOf(d).meta)}</div>`;
  // 미리보기도 읽기 화면과 같은 보기 방식을 따른다. 오른쪽 인물은 고른 값이나 복붙한 지시.
  const chat=ui.epStyle!=='prose';
  const speakers=epSpeakers(d.body);
@@ -3208,12 +3244,12 @@ function epEditor(w){
  return `<section class="ov2 ep ep-editor" id=ep-editor><div class=top><button class=l aria-label="작성 닫기" onclick="epClose()">${I('close',24)}</button><span class=g>${d.id?'이야기 수정':'새 이야기'}</span><button class="l" onclick="epCommit()">저장</button></div><div class=ep-form>${d.restored?'<div class=ep-note><b>임시 저장한 내용을 불러왔습니다.</b><span class=mut>저장하면 이 내용이 반영됩니다.</span><button class=l onclick="epDropDraft()">임시 저장 버리기</button></div>':''}<div class=ep-row>${field('ep_no','번호',d.no,'inputmode=numeric placeholder=01 style="max-width:96px;flex:0 0 96px"')}${field('ep_title','제목',d.title,'placeholder="처음 뵙겠습니다"')}</div><div class=ep-row>${field('ep_date','날짜',d.date,'placeholder="2027년 11월 20일"')}${field('ep_place','장소',d.place,'placeholder=서울')}</div>${rightSel}<div class=ep-tools-row><button type=button onclick="epParseInto()">형식 자동 인식</button><button type=button onclick="epOpenPicker()">게시글·SNS 삽입</button><button type=button onclick="epTogglePreview()">${ui.epPreview?'작성으로':'미리보기'}</button></div>${ui.epPreview?`<div class=ep-preview><header class=ep-art-head>${head}</header><article class="ep-body${chat?' ep-body-chat':''}">${epRender(d.body,(id,pl)=>epCard(w,id,true,pl),{style:chat?'chat':'prose',right,w,media:d.media||{},mediaHost:'draft'})||'<p class=ep-meta>본문이 비어 있습니다.</p>'}</article></div>`:`<textarea id=ep_body class=ep-textarea placeholder="EP.01 | 처음 뵙겠습니다\n2027년 11월 20일 · 서울\n\n@: 나레이션입니다." oninput="epInput(this)" onkeyup="epCaretOf()" onclick="epCaretOf()" onselect="epCaretOf()" onpaste="epPasted()">${esc(d.body)}</textarea>`}${epMediaListHtml()}${epCardsHtml(w)}${epHelp()}</div><div class=ep-savebar><span class=mut>작성 내용은 자동으로 임시 저장됩니다</span><button class=p onclick="epCommit()">저장</button></div></section>`;
 }
 function epHelp(){
- return `<details class=ep-help><summary>지원하는 형식</summary><p><code>EP.01 | 처음 뵙겠습니다</code><br><code>2027년 11월 20일 · 서울</code><br>맨 위 두 줄은 번호·제목·날짜·장소로 인식됩니다.</p><p><code>@: 설명</code> 나레이션 · <code>*기울임*</code> · <code>**강조**</code> · <code>@인물: 대사</code> · <code>---</code> 장면 구분</p><p><code>오른쪽: 인물명</code>(또는 <code>시점:</code>·<code>주인공:</code>)을 한 줄로 적으면 그 인물이 이 화의 오른쪽 파란 말풍선이 됩니다. <code>오른쪽: 없음</code>은 모두 왼쪽. 본문 중간에 장면마다 적으면 그 아래부터 시점이 바뀝니다. 적은 줄은 어떤 보기에서도 본문에 보이지 않고, 위의 <b>오른쪽 말풍선</b>에서 처음 시점을 직접 바꿀 수도 있습니다.</p><p><code>[이미지 1: 설명]</code> · <code>[사진 2: 설명]</code> · <code>[영상 1: 설명]</code>처럼 번호를 붙여 한 줄로 적으면 그 자리에 미디어 슬롯이 생깁니다(동영상·비디오도 같은 슬롯). 빈 슬롯을 누르거나 수정 화면의 <b>미디어 슬롯</b>에서 사진을 올리면 카드로 표시되고, 나중에 본문을 고쳐도 올린 사진은 그대로 남습니다.</p><p>본문에 넣은 커뮤니티 게시글·인스타 게시물·인스타 스토리·유튜브 영상·유튜브 커뮤니티 글은 카드로 표시되고, 누르면 원문으로 이동합니다. 일괄 업로드에서는 <code>[커뮤니티: 글 제목]</code> · <code>[인스타: @아이디 | 검색어]</code> · <code>[인스스: 검색어]</code> · <code>[유튜브: 영상 제목]</code> · <code>[유튜브 커뮤니티: 채널 | 검색어]</code>로 자동 연결됩니다.</p><p><code>[에타: 글 제목]</code>(또는 <code>[에브리타임: 글 제목]</code>·<code>[에타: 글 ID]</code>)도 같은 방식으로 에타 글 카드를 넣습니다.</p></details>`;
+ return `<details class=ep-help><summary>지원하는 형식</summary><p><code>EP.01 | 처음 뵙겠습니다</code><br><code>2027년 11월 20일 · 서울</code><br>맨 위 두 줄은 번호·제목·날짜·장소로 인식됩니다. 장소 없이 <code>2026-05-11</code>·<code>2026.05.11</code>·<code>2026-05-11 14:30</code>·<code>2026년 5월 11일</code>·<code>5월 11일</code>처럼 날짜만 적어도 되고, <code>**작성일** 2026-05-11</code> 줄도 날짜로 읽습니다. 날짜 줄은 제목 아래에 표시되고 본문에는 남지 않습니다.</p><p><code>@: 설명</code> 나레이션 · <code>*기울임*</code> · <code>**강조**</code> · <code>@인물: 대사</code> · <code>---</code> 장면 구분</p><p><code>오른쪽: 인물명</code>(또는 <code>시점:</code>·<code>주인공:</code>)을 한 줄로 적으면 그 인물이 이 화의 오른쪽 파란 말풍선이 됩니다. <code>오른쪽: 없음</code>은 모두 왼쪽. 본문 중간에 장면마다 적으면 그 아래부터 시점이 바뀝니다. 적은 줄은 어떤 보기에서도 본문에 보이지 않고, 위의 <b>오른쪽 말풍선</b>에서 처음 시점을 직접 바꿀 수도 있습니다.</p><p><code>[이미지 1: 설명]</code> · <code>[사진 2: 설명]</code> · <code>[영상 1: 설명]</code>처럼 번호를 붙여 한 줄로 적으면 그 자리에 미디어 슬롯이 생깁니다(동영상·비디오도 같은 슬롯). 빈 슬롯을 누르거나 수정 화면의 <b>미디어 슬롯</b>에서 사진을 올리면 카드로 표시되고, 나중에 본문을 고쳐도 올린 사진은 그대로 남습니다.</p><p>본문에 넣은 커뮤니티 게시글·인스타 게시물·인스타 스토리·유튜브 영상·유튜브 커뮤니티 글은 카드로 표시되고, 누르면 원문으로 이동합니다. 일괄 업로드에서는 <code>[커뮤니티: 글 제목]</code> · <code>[인스타: @아이디 | 검색어]</code> · <code>[인스스: 검색어]</code> · <code>[유튜브: 영상 제목]</code> · <code>[유튜브 커뮤니티: 채널 | 검색어]</code>로 자동 연결됩니다.</p><p><code>[에타: 글 제목]</code>(또는 <code>[에브리타임: 글 제목]</code>·<code>[에타: 글 ID]</code>)도 같은 방식으로 에타 글 카드를 넣습니다.</p></details>`;
 }
 function epPasted(){
  setTimeout(()=>{
   const d=ui.epDraft;if(!d)return;
-  const h=epSplit(d.body).head;if(!h.found)return;
+  const h=epSplit(d.body).head;if(!h.found&&!h.date)return;
   const set=(id,value)=>{const el=document.getElementById(id);if(el&&!el.value.trim()&&value){el.value=value;d[id.replace('ep_','')]=value;epStoreDraft(d)}};
   set('ep_no',h.no);set('ep_title',h.title);set('ep_date',h.date);set('ep_place',h.place);
  },0);
