@@ -1868,7 +1868,19 @@ function igBodyFill(line,text,{truncate=false,expanded=false}={}){
 // 본문 자리: 아이디 + 지금 사진의 캡션(없으면 게시물 본문). 피드에서는 기존처럼 길면 두 줄로 접는다.
 function igBodyLine(w,p,a,{truncate=false,expanded=false}={}){
  const text=igBodyText(w,p),cut=truncate&&igLong(text)&&!expanded;
- return `<div class="cap ig-body-line"${truncate?' data-truncate=1':''}${text?'':' hidden'}><b>${esc(a.id)}</b> <span class="pw ig-body${cut?' c2':''}">${fmtx(text)}</span>${truncate?`<span class="mut ig-more" onclick="ui.ex='${eventString(p.id)}';render()"${cut?'':' hidden'}> 더 보기</span>`:''}</div>`;
+ return `<div class="cap ig-body-line"${truncate?' data-truncate=1':''}${text?'':' hidden'}><b>${esc(a.id)}</b> <span class="pw ig-body${cut?' c2':''}">${fmtx(text)}</span>${truncate?`<span class="mut ig-more" onclick="igExpand(this,'${eventString(p.id)}')"${cut?'':' hidden'}> 더 보기</span>`:''}</div>`;
+}
+// '더 보기': 피드 전체를 다시 그리지 않고 그 게시물의 본문 줄만 펼친다.
+// 예전에는 render()로 #app.innerHTML을 통째로 갈아끼워 iOS Safari에서 메모리 크래시가 났다.
+// ui.ex는 남겨 두어 다른 이유로 render()가 돌아도 펼친 상태가 그대로 유지된다.
+function igExpand(el,id){
+ ui.ex=id;
+ const line=el&&el.closest?el.closest('.ig-body-line'):null;
+ if(!line){render();return} // 줄을 못 찾으면(마크업이 바뀐 경우) 예전처럼 다시 그린다
+ const body=line.querySelector('.ig-body');
+ if(body)body.className=String(body.className||'').split(/\s+/).filter(c=>c&&c!=='c2').join(' ');
+ const more=line.querySelector('.ig-more');
+ if(more)more.hidden=true;
 }
 // 슬라이드를 넘길 때: 캐러셀이 속한 게시물의 본문 자리를 그 사진의 `data-cap`(없으면 게시물 본문)으로 바꿔 단다.
 function igBodySync(carousel,slide){
