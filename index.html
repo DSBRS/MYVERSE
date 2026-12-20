@@ -209,6 +209,9 @@ html.mv-keyboard nav,html.mv-keyboard .mv-dock,html.mv-keyboard .fab{visibility:
 .up-sum{border:1px solid var(--ln);border-radius:6px;padding:2px 10px;margin-top:4px}
 .up-sum>div{padding:6px 0;border-top:1px solid var(--ln)}
 .up-sum>div:first-child{border-top:0}
+.fc-copy{flex:none;font-size:13px;font-weight:600;line-height:1.2;padding:6px 12px;border-radius:999px;white-space:nowrap;min-height:32px}
+.fc-toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.35;max-width:calc(100vw - 32px);text-align:center;z-index:40;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.fc-toast[hidden]{display:none}
 /* ---------- 이야기 (episodes) ---------- */
 .ep{--ep-ac:#0b6b56}
 :root[data-theme=dark] .ep{--ep-ac:#58d4ac}
@@ -2529,8 +2532,205 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v52 기준)]
+
+■ 공통 규칙
+- 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
+- 날짜 필수: **작성일** YYYY-MM-DD HH:mm (날짜만 써도 00:00으로 등록됨 / M스포츠는 **입력**, 이야기는 날짜 줄)
+- 사진/영상 슬롯: [이미지 1: 장면 묘사 | 사진 캡션], [영상 1: 설명] (숫자 필수, | 뒤는 실제 사진 아래 캡션)
+- 대댓글 깊이: ㄴ (1단계), ㄴㄴ (2단계), ㄴㄴㄴ (3단계)
+- 이야기 시점: 오른쪽: 인물명 한 줄을 쓰면 그 아래부터 그 인물이 오른쪽 말풍선(오른쪽: 없음 = 모두 왼쪽), 장면이 바뀔 때는 --- 아래에 다시 적어요
+
+---
+
+1) 인스타그램
+@: Instagram | 계정아이디
+**작성일** 2026-12-20 21:00
+[이미지 1: 사진 장면 묘사 | 사진 아래에 뜰 캡션]
+본문 내용입니다. #해시태그
+**좋아요** 1240
+**좋아요 계정** @user1, @user2
+**댓글**
+**reply_id** 댓글 내용입니다.
+ㄴ **계정아이디** 대댓글 내용입니다.
+
+---
+
+2) 인스타 스토리
+@: Instagram Story | 계정아이디
+**작성일** 2026-12-20 21:10
+[이미지 1: 스토리 화면 묘사 | 스토리 캡션]
+스토리 텍스트 (선택)
+
+---
+
+3) 인스타 DM
+@: Instagram DM | @계정1, @계정2
+**작성일** 2026-12-20 21:20
+@계정1: 첫 번째 메시지입니다.
+@계정2: [이미지 1: 보낸 사진 묘사]
+@계정2: 답장 메시지입니다.
+
+---
+
+4) X (트위터)
+@: X | 계정아이디
+**작성일** 2026-12-20 21:30
+트윗 본문입니다.
+인용 | @user_b | 트윗 키워드
+기사 | m-sports-slug-01
+[이미지 1: 첨부 사진 묘사]
+**리트윗** 320
+**좋아요** 1890
+**조회수** 45000
+**댓글**
+**user_a** 답글 내용입니다.
+ㄴ **계정아이디** 대댓글입니다.
+
+---
+
+5) 유튜브
+@: YouTube | 채널명
+**작성일** 2026-12-20 21:40
+**제목** 영상 제목입니다
+**영상 길이** 12:34
+**조회수** 54000
+**좋아요** 3200
+[썸네일: 썸네일 설명]
+**설명**
+영상 설명 내용입니다.
+**타임라인**
+**00:00 인트로**
+장면 설명
+**화자** 대사 내용
+**03:15 하이라이트**
+**댓글**
+**시청자1** 댓글 내용입니다.
+ㄴ **채널명** 답글입니다.
+
+---
+
+6) 유튜브 커뮤니티
+@: YouTube Community | 채널명
+**작성일** 2026-12-20 21:50
+커뮤니티 글 본문입니다.
+[이미지 1: 사진 설명]
+**투표** 선택지 1: 60 | 선택지 2: 40
+**좋아요** 890
+**댓글**
+**구독자1** 댓글 내용입니다.
+
+---
+
+7) M 스포츠 기사
+@: **M SPORTS | 언론사명 | 기자이름**
+**기사 ID** m-sports-slug-01
+**제목** 기사 제목입니다
+**입력** 2026-12-20 22:00
+**수정** 2026-12-20 22:10
+**조회수** 18400
+**응원해요** 120
+**축하해요** 45
+**놀랐어요** 12
+**댓글 허용** ON
+**썸네일** 기사 대표 사진 설명
+**본문**
+기사 본문 내용입니다.
+[이미지 1: 기사 사진 묘사]
+**댓글**
+**독자1** 기사 댓글입니다. | +12 -1
+ㄴ **독자2** 대댓글입니다. | +3 -0
+
+---
+
+8) 커뮤니티 (주의: [구단명]은 ** 밖에!)
+@: **커뮤니티**
+**작성일** 2026-12-20 22:10
+**[루나 래빗츠] 커뮤니티 글 제목입니다**
+작성자 | **닉네임**
+**인물 ID** person-1
+커뮤니티 본문입니다.
+[이미지 1: 사진 설명]
+기사 | m-sports-slug-01
+**조회수** 1240
+**추천수** 48
+**댓글**
+**닉네임1** 댓글 내용입니다.
+ㄴ **닉네임** [인물: person-1] 작성자 대댓글입니다.
+**닉네임2** [루멘 폭시스] 구단 색은 대괄호로 적어요.
+
+---
+
+9) 에브리타임 (에타)
+@: 에타 | 자유게시판
+**작성일** 2026-12-20 22:20
+**에타 글 제목입니다**
+작성자 | **익명** [인물: writer]
+에타 글 본문입니다.
+[이미지 1: 사진 설명]
+기사 | m-sports-slug-01
+[M스포츠: m-sports-slug-01]
+**공감** 12 | **스크랩** 3
+**댓글**
+**익명1** 댓글 내용입니다.
+ㄴ **익명(글쓴이)** [인물: writer] 글쓴이 대댓글입니다.
+
+---
+
+10) 기존 글 댓글만 추가
+@: 댓글 추가 | 커뮤니티 | 글 제목
+**닉네임** [루나 래빗츠] 추가할 댓글 내용
+ㄴ **닉네임2** [루멘 폭시스] 대댓글 내용
+
+@: 댓글 추가 | 에타 | 글 제목
+**익명3** 추가할 에타 댓글 내용
+
+---
+
+11) 이야기 (EP)
+EP.01 | 에피소드 제목
+2026년 12월 20일 · 잠실야구장
+오른쪽: 인물A
+
+지문/나레이션은 그대로 씁니다.
+@인물A: **대사 내용입니다.**
+@인물B: **상대방 대사입니다.**
+
+[커뮤니티: 게시글 제목]
+[에타: 에타 글 제목]
+[인스타: @아이디 | 캡션 또는 본문 키워드]
+[인스스: @아이디 | 스토리 키워드]
+[유튜브: 영상 제목]
+[유튜브 커뮤니티: 채널명 | 키워드]
+[기사: 기사 제목]
+[M스포츠: m-sports-slug-01]
+
+---
+오른쪽: 인물B
+@인물B: **장면이 바뀐 뒤 대사입니다.**`;
+let fcToastTimer=0;
+function copyTextFallback(text){
+ const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='-1000px';t.style.opacity='0';
+ document.body.appendChild(t);t.select();
+ try{if(t.setSelectionRange)t.setSelectionRange(0,t.value.length)}catch(e){}
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){ok=false}
+ t.remove();return ok;
+}
+function showFullFormToast(msg){
+ const t=document.getElementById('fc-toast');if(!t)return;
+ t.textContent=msg;t.hidden=false;
+ clearTimeout(fcToastTimer);
+ fcToastTimer=setTimeout(()=>{if(t.isConnected)t.hidden=true},2000);
+}
+async function copyFullForm(btn){
+ let ok=false;
+ try{await navigator.clipboard.writeText(FULL_FORM_TEXT);ok=true}catch(e){ok=copyTextFallback(FULL_FORM_TEXT)}
+ showFullFormToast(ok?'전체 양식을 복사했어요!':'복사하지 못했어요. 길게 눌러 직접 복사해 주세요.');
+ if(btn){const label=btn.dataset?.label||btn.textContent;if(btn.dataset)btn.dataset.label=label;btn.textContent=ok?'복사됨':'복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent=label},1600)}
+ return ok;
+}
 function adminView(w){let h=`<div class=top><span class=g>관리</span><button class=l onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme=='dark'?'light':'dark'">${I('moon',20)}</button></div>`;
- h+=`<div class=sec><b>텍스트 일괄 업로드</b><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더, 이야기는 EP.01 | 제목)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}<details><summary>커뮤니티 인물 지정</summary><p class=mut>같은 사람으로 지정하려면 같은 인물 ID를 사용하세요. 닉네임만 같은 사람은 서로 연결하지 않습니다. 댓글 앞에 <b>[구단명]</b>(예: <code>[오션]</code>)을 넣으면 그 댓글 작성자가 그 구단 색으로 표시되고, 표기는 본문에서 지워집니다(<code>[인물: ...]</code>과 순서가 섞여도 됩니다). 구단이 아닌 <code>[후기]</code> 같은 말머리는 그대로 본문에 남습니다. 작성자도 <code>작성자 | **닉네임** [구단명]</code>처럼 구단을 적으면 닉네임에서 떨어져 작성자 색이 되고, 작성자 구단을 적지 않으면 제목 <code>[팀명]</code>의 구단으로 색을 칠합니다(제목 말머리는 게시판 분류로 그대로 남습니다). 예전 배치의 <b>가상 IP</b> 줄과 [IP: ...] 표기는 계속 읽어 들이지만 화면에는 표시하지 않습니다.</p><pre class=pw>**인물 ID** aren-fan-1
+ h+=`<div class=sec><div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:6px"><b>텍스트 일괄 업로드</b><button type=button class=fc-copy onclick="copyFullForm(this)">전체 양식 복사</button></div><div id=fc-toast class=fc-toast role=status aria-live=polite hidden></div><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더, 이야기는 EP.01 | 제목)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}<details><summary>커뮤니티 인물 지정</summary><p class=mut>같은 사람으로 지정하려면 같은 인물 ID를 사용하세요. 닉네임만 같은 사람은 서로 연결하지 않습니다. 댓글 앞에 <b>[구단명]</b>(예: <code>[오션]</code>)을 넣으면 그 댓글 작성자가 그 구단 색으로 표시되고, 표기는 본문에서 지워집니다(<code>[인물: ...]</code>과 순서가 섞여도 됩니다). 구단이 아닌 <code>[후기]</code> 같은 말머리는 그대로 본문에 남습니다. 작성자도 <code>작성자 | **닉네임** [구단명]</code>처럼 구단을 적으면 닉네임에서 떨어져 작성자 색이 되고, 작성자 구단을 적지 않으면 제목 <code>[팀명]</code>의 구단으로 색을 칠합니다(제목 말머리는 게시판 분류로 그대로 남습니다). 예전 배치의 <b>가상 IP</b> 줄과 [IP: ...] 표기는 계속 읽어 들이지만 화면에는 표시하지 않습니다.</p><pre class=pw>**인물 ID** aren-fan-1
 **가상 IP** 223.38
 
 **댓글**
