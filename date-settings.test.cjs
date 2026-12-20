@@ -28,7 +28,7 @@ for(const [head,platform] of kinds){
  });
  test(`${platform}: 기존 형식과 새 형식의 본문·메타데이터 호환`,()=>{
   const {run,context}=setup();context.old=block(head);context.next=block(head,'2023-05-15 14:30');
-  assert.equal(run('(()=>{const a=parse(old),b=parse(next);delete a.raw;delete b.raw;delete b.postTime;return JSON.stringify(a)===JSON.stringify(b)})()'),true);
+  assert.equal(run('(()=>{const a=parse(old),b=parse(next);delete a.raw;delete b.raw;delete b.postTime;for(const p of [a,b]){delete p.dateMissing;delete p.warns;delete p.warn}return JSON.stringify(a)===JSON.stringify(b)})()'),true);
  });
 }
 test('잘못된 날짜와 중복 작성일 거부',()=>{

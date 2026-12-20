@@ -507,7 +507,7 @@ function parseStory(b){
  // 본문 맨 위의 `오른쪽: 인물` 한 줄은 읽기 화면에 보이지 않고 오른쪽 말풍선 인물로 저장된다.
  const stripped=epStripRight(body);body=stripped.body;
  const rightSpeaker=split.head.right!==undefined?split.head.right:stripped.right;
- return {raw:b,platform:'story',no:no||'01',title:title||'제목 없음',date:date||'',place:place||'',body,rightSpeaker,comments:[],imgs:[],likes:0,views:0,rt:0,up:0,lk:[]};
+ return {raw:b,platform:'story',no:no||'01',title:title||'제목 없음',date:date||'',place:place||'',body,rightSpeaker,dateMissing:!String(date||'').trim(),comments:[],imgs:[],likes:0,views:0,rt:0,up:0,lk:[]};
 }
 const DM_HEAD=/^(?:instagram\s+dm|인스타그램\s*dm|인스타\s*dm|dm)\s*\|/i;
 // `@: Instagram DM | @계정1, @계정2` + 본문의 `@아이디: 내용` 줄을 대화·메시지로 읽는다.
@@ -589,6 +589,12 @@ function fwMetaFix(platform,key){
 const FW_TAG_OPEN=/\[\s*(?:커뮤니티|에타|에브리타임|everytime|인스타|인스타그램|instagram|인스스|인스타\s*스토리|스토리|유튜브\s*커뮤니티|유튜브\s*커뮤|유튜브|youtube|x|twitter|트위터|yt|ig|cm)\s*[:：]/i;
 function formWarnings(p){
  const out=[],add=m=>{if(m&&!out.includes(m))out.push(m)},isCM=p.platform==='cm'||p.platform==='eta';
+ if(p.dateMissing){
+  const fix=p.platform==='ms'?'`**입력** YYYY-MM-DD HH:mm` 줄을 넣어 주세요':p.platform==='story'?'제목 아래에 `2026-12-21` 같은 날짜 줄이나 `**작성일** 2026-12-21` 줄을 넣어 주세요':'`**작성일** YYYY-MM-DD HH:mm` 줄을 넣어 주세요';
+  add(`작성일(날짜)이 빠져 있어요 — 날짜를 넣지 않으면 기본 날짜로 들어가요 · ${fix}`);
+ }
+ // DM·M스포츠는 원래 양식 경고 대상이 아니었으므로 날짜 경고만 본다.
+ if(p.platform==='dm'||p.platform==='ms')return out;
  if(isCM&&/\*\*/.test(String(p.title||'')))add(`제목에 짝이 맞지 않은 \`**\`가 남아 있어요 — ${fwCode(p.title)} · 제목 줄은 \`**[말머리] 제목**\`처럼 한 줄 전체를 \`**\`로 감싸 주세요`);
  if(/\*\*/.test(String(p.author||'')))add(`작성자에 \`**\`가 남아 있어요 — ${fwCode(p.author)} · \`작성자 | **닉네임**\`처럼 적어 주세요`);
  const lines=String(p.body||'').split('\n'),broken=[];
@@ -635,7 +641,11 @@ function parse(b){
  const ca=parseCommentAdd(head,rest,b);
  if(ca)return ca;
  const p={raw:b,comments:[],likes:0,views:0,rt:0,up:0,lk:[]},m=head.match(/^(instagram story|instagram|twitter|x)\s*\|\s*(\S+)/i);
- if(/^(?:m\s*sports|m스포츠)(?:\s|\||$)/i.test(head))return msParse(p,head,rest);
+ if(/^(?:m\s*sports|m스포츠)(?:\s|\||$)/i.test(head)){
+  const mp=msParse(p,head,rest);
+  if(mp&&!mp.bad){const ws=formWarnings(mp);if(ws.length){mp.warns=ws;mp.warn=ws[0]}}
+  return mp;
+ }
  // Metadata belongs to this post, never to a comment or reply.
  const commentStart=rest.findIndex(l=>/^\s*\*\*(댓글|답글)\*\*\s*$/.test(l));
  let dateSeen=false;
@@ -648,7 +658,12 @@ function parse(b){
   rest[i]=null;
  }
  rest=rest.filter(l=>l!==null);
- if(DM_HEAD.test(head))return parseDM(p,head,rest);
+ p.dateMissing=!dateSeen;
+ if(DM_HEAD.test(head)){
+  const d=parseDM(p,head,rest);
+  if(d&&!d.bad){const ws=formWarnings(d);if(ws.length){d.warns=ws;d.warn=ws[0]}}
+  return d;
+ }
  if(/^youtube/i.test(head))return parseYT(p,head,rest);
  // `@: 에타 | 자유게시판`(에브리타임·eta 별칭)은 게시판을 붙인 에브리타임 글로 읽는다. 게시판을 생략하면 자유게시판.
  const em=head.match(/^(?:에브리타임|에타|everytime|eta)\s*(?:[|｜]\s*(.*))?$/i);
@@ -780,7 +795,7 @@ function msParse(p,head,rest){
  if(imgs.some(x=>!Number.isSafeInteger(x.n)||x.n<1)||new Set(imgs.map(x=>x.n)).size!==imgs.length)return bad('이미지 번호는 중복 없는 양의 정수여야 합니다.');
  if(fields.has('썸네일'))imgs.unshift({n:0,desc:fields.get('썸네일'),img:null});
  return Object.assign(p,{platform:'ms',outlet:h[1].trim(),author:h[2].trim(),title,msKey:key,
-  msTime:dates[0],msUpdated:dates[1],views:msCount(fields.get('조회수')||0),comments,body,imgs,
+  dateMissing:!fields.has('입력'),msTime:dates[0],msUpdated:dates[1],views:msCount(fields.get('조회수')||0),comments,body,imgs,
   msComments:toggle==='ON',msReactions:MS_REACTIONS.map(([label])=>msCount(fields.get(label)||0))});
 }
 function msByKey(w,key){return w.posts.find(p=>p.platform==='ms'&&p.msKey===key)}
@@ -1454,7 +1469,7 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
    if(!commentsRead)p.comments.forEach(c=>{c.unread=true});
   }
   if(p.platform!=='ms')p.comments.forEach((c,j)=>{c.time=Math.min(p.time+(j+1)*42e4,Math.max(p.time,postNow(w)))});
-  delete p.raw;delete p.warns;(p.lk||[]).forEach(a=>ensure(w,a));w.posts.push(p);up.ids.push(p.id);batch.push(p)}
+  delete p.raw;delete p.warns;delete p.dateMissing;(p.lk||[]).forEach(a=>ensure(w,a));w.posts.push(p);up.ids.push(p.id);batch.push(p)}
  // Quote targets are pinned only after every X post of this batch is registered, so a
  // `인용 | @아이디 | 키워드` line can also point at a post further down the same paste.
  resolveQuotes(w,up.ids.map(id=>w.posts.find(x=>x.id==id)).filter(Boolean));

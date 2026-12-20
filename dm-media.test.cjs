@@ -15,7 +15,7 @@ function fixture(){
  W().accounts=[{id:'alice',nick:'앨리스',emoji:'🌷',bio:'',type:'팬',verified:false,club:'',followers:0,following:0},{id:'bob',nick:'밥',emoji:'⚾',bio:'',type:'팬',verified:false,club:'',followers:0,following:0}];`);
  return {run,elements,localStorage};
 }
-const RAW='@: Instagram DM | @alice, @bob\n\n@alice: 안녕!\n@bob: [사진 1: 경기장]\n사진 봐.\n@alice: [영상 1: 마지막 아웃카운트]';
+const RAW='@: Instagram DM | @alice, @bob\n**작성일** 2026-12-12 21:30\n\n@alice: 안녕!\n@bob: [사진 1: 경기장]\n사진 봐.\n@alice: [영상 1: 마지막 아웃카운트]';
 test('DM 붙여넣기: 메시지별 [이미지 n] 슬롯이 m.media로 저장되고 원문은 남는다',()=>{
  const {run}=fixture();
  const p=JSON.parse(run(`JSON.stringify(parse(${JSON.stringify(RAW)}))`));

@@ -19,7 +19,7 @@ const warnsOf=(f,block)=>JSON.parse(f.run(`JSON.stringify(parse(${JSON.stringify
 // 세계관·배치 대조 경고(pvHtml이 쓰는 검사)
 const pvWarnsOf=(f,block,batchPosts='[]')=>JSON.parse(f.run(`(()=>{const p=parse(${JSON.stringify(block)});const b=batchPosts;const pw={...W(),posts:[...b,...W().posts]};return JSON.stringify(pvWarns(W(),p,pw,b))})()`.replace('batchPosts',batchPosts)));
 const any=(list,re)=>list.some(x=>re.test(x));
-const CM=(title,body,extra='')=>`@: **커뮤니티**\n\n${title}\n\n작성자 | **하늘**\n\n${body}${extra}`;
+const CM=(title,body,extra='')=>`@: **커뮤니티**\n\n**작성일** 2026-12-01 12:00\n\n${title}\n\n작성자 | **하늘**\n\n${body}${extra}`;
 
 test('제목에 짝이 맞지 않은 `**`가 남으면 경고',()=>{
  const f=fixture();
@@ -144,7 +144,7 @@ test('미리보기는 경고 블록을 주황 배너와 수정 입력창으로 �
 });
 test('경고가 없는 블록에는 경고 배너를 붙이지 않음',()=>{
  const f=fixture();
- const html=f.run(`ui.pv={blocks:[${JSON.stringify('@: **커뮤니티**\n\n**[루나] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.')}]};pvHtml(W())`);
+ const html=f.run(`ui.pv={blocks:[${JSON.stringify('@: **커뮤니티**\n\n**작성일** 2026-12-01 12:00\n\n**[루나] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.')}]};pvHtml(W())`);
  assert.doesNotMatch(html,/양식 주의/);
  assert.doesNotMatch(html,/class=pv-warn /);
 });
@@ -173,4 +173,62 @@ test('경고가 있어도 전체 등록은 그대로 진행되고 저장된 글�
  f.run('doReg()');
  assert.equal(f.run('W().posts.length'),1);
  assert.equal(f.run(`Object.prototype.hasOwnProperty.call(W().posts[0],'warns')`),false);
+});
+test('작성일이 있는 블록은 날짜 누락 경고가 없음',()=>{
+ const f=fixture();
+ const blocks=[
+  '@: **Instagram | alice**\n\n**작성일** 2026-12-01 12:00\n\n본문입니다.',
+  '@: **Twitter | alice**\n\n**작성일** 2026-12-01\n\n본문입니다.',
+  CM('**[루나] 개막전**','본문입니다.'),
+  '@: 에타 | 자유게시판\n\n**작성일** 2026-12-01\n\n**제목**\n\n작성자 | **익명**\n\n본문입니다.',
+  '@: **YouTube | 채널**\n\n**작성일** 2026-12-01\n\n**제목** 제목\n\n**설명**\n본문입니다.',
+  '@: **YouTube Community | 채널**\n\n**작성일** 2026-12-01\n\n본문입니다.',
+  '@: Instagram DM | @alice, @bob\n**작성일** 2026-12-01 12:00\n\n@alice: 안녕!',
+  'EP.01 | 첫 화\n2026-12-01 · 강당\n\n@민서: 안녕',
+  '@: **M SPORTS | 언론사 | 기자**\n**기사 ID** test-1\n**제목** 제목\n**입력** 2026-12-01 12:00\n**본문**\n본문입니다.'
+ ];
+ for(const b of blocks){const list=warnsOf(f,b);assert.ok(!any(list,/작성일\(날짜\)/),b+'\n'+list.join(' / '))}
+});
+test('작성일(날짜)이 빠진 글은 플랫폼별로 날짜 누락 경고를 띄움',()=>{
+ const f=fixture();
+ const blocks={
+  ig:'@: **Instagram | alice**\n\n본문입니다.',
+  x:'@: **Twitter | alice**\n\n본문입니다.',
+  cm:'@: **커뮤니티**\n\n**[루나] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.',
+  eta:'@: 에타 | 자유게시판\n\n**제목**\n\n작성자 | **익명**\n\n본문입니다.',
+  yt:'@: **YouTube | 채널**\n\n**제목** 제목\n\n**설명**\n본문입니다.',
+  ytc:'@: **YouTube Community | 채널**\n\n본문입니다.',
+  dm:'@: Instagram DM | @alice, @bob\n\n@alice: 안녕!',
+  story:'EP.01 | 첫 화\n\n@민서: 안녕',
+  ms:'@: **M SPORTS | 언론사 | 기자**\n**기사 ID** test-1\n**제목** 제목\n**본문**\n본문입니다.'
+ };
+ for(const [name,b] of Object.entries(blocks)){
+  const list=warnsOf(f,b);
+  assert.ok(any(list,/작성일\(날짜\)이 빠져 있어요/),name+': '+list.join(' / '));
+  assert.ok(any(list,/기본 날짜로 들어가요/),name+': '+list.join(' / '));
+ }
+ assert.ok(warnsOf(f,blocks.ms).some(x=>/\*\*입력\*\*/.test(x)),warnsOf(f,blocks.ms).join(' / '));
+ assert.ok(warnsOf(f,blocks.story).some(x=>/날짜 줄/.test(x)),warnsOf(f,blocks.story).join(' / '));
+});
+test('댓글 안의 `**작성일**` 줄은 글 날짜로 세지 않아 날짜 누락 경고',()=>{
+ const f=fixture();
+ const list=warnsOf(f,'@: **Twitter | alice**\n\n본문입니다.\n\n**댓글**\n**작성일** 날짜 이야기');
+ assert.ok(any(list,/작성일\(날짜\)이 빠져 있어요/),list.join(' / '));
+});
+test('댓글 추가 블록은 날짜가 원래 없으므로 날짜 경고를 띄우지 않음',()=>{
+ const f=fixture();
+ const list=warnsOf(f,'@: 댓글 추가 | 커뮤니티 | **[루나] 개막전**\n\n**아렌팬** 좋아요');
+ assert.ok(!any(list,/작성일\(날짜\)/),list.join(' / '));
+});
+test('미리보기가 날짜 누락 경고를 주황 배너로 보여 주고, 경고가 있어도 등록되며 저장된 글에는 깃발을 남기지 않음',()=>{
+ const f=fixture();
+ const block='@: **커뮤니티**\n\n**[루나] 개막전**\n\n작성자 | **하늘**\n\n본문입니다.';
+ const html=f.run(`ui.pv={blocks:[${JSON.stringify(block)}]};pvHtml(W())`);
+ assert.match(html,/⚠ 양식 주의 1/);
+ assert.match(html,/class=pv-warn role=alert/);
+ assert.match(html,/작성일\(날짜\)이 빠져 있어요/);
+ assert.match(html,/<code>\*\*작성일\*\* YYYY-MM-DD HH:mm<\/code>/);
+ f.run(`ui.pv={blocks:[${JSON.stringify(block)}]};doReg()`);
+ assert.equal(f.run('W().posts.length'),1);
+ assert.equal(f.run(`Object.prototype.hasOwnProperty.call(W().posts[0],'dateMissing')`),false);
 });
