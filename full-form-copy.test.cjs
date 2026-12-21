@@ -51,7 +51,7 @@ test('관리 탭 일괄 업로드 영역에 전체 양식 복사 버튼과 안�
  assert.notEqual(view.indexOf('전체 양식 복사'),-1);
  assert.ok(view.indexOf('전체 양식 복사')<view.indexOf('<textarea id=ut'),'양식 복사 버튼은 입력창 가까이, 입력창보다 위에 있어요');
 });
-test('복사되는 양식에 v52 기준 11종과 2026-12-14 정정·에타 기사 카드·작성일 안내가 들어 있어요',()=>{
+test('복사되는 양식에 v54 기준 11종과 2026-12-14 정정·에타 기사 카드·인스타 DM 카드·작성일 안내가 들어 있어요',()=>{
  const f=fixture();
  const form=f.run('FULL_FORM_TEXT');
  for(const s of [
@@ -63,12 +63,12 @@ test('복사되는 양식에 v52 기준 11종과 2026-12-14 정정·에타 기�
   '@: 댓글 추가 | 커뮤니티 | 글 제목','@: 댓글 추가 | 에타 | 글 제목',
   'EP.01 | 에피소드 제목','**작성일** YYYY-MM-DD HH:mm','오른쪽: 인물A','오른쪽: 인물B',
   '[커뮤니티: 게시글 제목]','[에타: 에타 글 제목]','[인스타: @아이디 | 캡션 또는 본문 키워드]',
-  '[인스스: @아이디 | 스토리 키워드]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널명 | 키워드]'
+  '[인스스: @아이디 | 스토리 키워드]','[인스타 DM: @아이디 | 메시지 키워드]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널명 | 키워드]'
  ])assert.ok(form.includes(s),s);
  assert.equal((form.match(/^\d+\) /gm)||[]).length,11);
  assert.ok(!form.includes('**[루멘 폭시스]**'),'댓글 [구단명]은 ** 밖에 있어야 해요');
 });
-test('복사되는 11종 양식이 v52 파서로 경고 없이 인식돼요',()=>{
+test('복사되는 11종 양식이 v54 파서로 경고 없이 인식돼요',()=>{
  const f=fixture(),form=f.run('FULL_FORM_TEXT'),sec=sections(form);
  assert.deepEqual(Object.keys(sec).sort((a,b)=>Number(a)-Number(b)),['1','2','3','4','5','6','7','8','9','10','11']);
  const P=n=>JSON.parse(f.run(`JSON.stringify(parse(${JSON.stringify(sec[n])}))`));
@@ -107,7 +107,7 @@ test('복사되는 11종 양식이 v52 파서로 경고 없이 인식돼요',()=
  const dm=P('3');assert.deepEqual(dm.members,['계정1','계정2']);assert.equal(dm.msgs.length,3);assert.ok(dm.msgs[1].media);
  const st=P('11');assert.equal(st.no,'01');assert.equal(st.title,'에피소드 제목');
  assert.equal(st.date,'2026년 12월 20일');assert.equal(st.place,'잠실야구장');assert.equal(st.rightSpeaker,'인물A');
- for(const tag of ['[커뮤니티: 게시글 제목]','[에타: 에타 글 제목]','[인스타: @아이디 | 캡션 또는 본문 키워드]','[인스스: @아이디 | 스토리 키워드]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널명 | 키워드]','[기사: 기사 제목]','[M스포츠: m-sports-slug-01]'])assert.ok(st.body.includes(tag),tag);
+ for(const tag of ['[커뮤니티: 게시글 제목]','[에타: 에타 글 제목]','[인스타: @아이디 | 캡션 또는 본문 키워드]','[인스스: @아이디 | 스토리 키워드]','[인스타 DM: @아이디 | 메시지 키워드]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널명 | 키워드]','[기사: 기사 제목]','[M스포츠: m-sports-slug-01]'])assert.ok(st.body.includes(tag),tag);
 });
 test('전체 양식 복사 버튼은 클립보드에 양식을 쓰고 토스트로 알려 줘요',async()=>{
  const f=fixture();

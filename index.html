@@ -275,6 +275,12 @@ html.mv-keyboard nav,html.mv-keyboard .mv-dock,html.mv-keyboard .fab{visibility:
 .ep-card-go{display:block;font-size:12px;font-weight:800;color:var(--ep-ac);margin-top:8px}
 .ep-card-gone{border-style:dashed;background:none;color:var(--mut);cursor:default}
 .ep-card-gone b{display:block;font-size:14px;color:var(--fg);margin-bottom:3px}
+.ep-card-dm-prev{display:grid;gap:4px;margin-top:8px}
+.ep-dm-line{display:flex;gap:6px;align-items:baseline;font-size:13px;line-height:1.5;min-width:0;color:var(--mut)}
+.ep-dm-line.ep-dm-hit{color:var(--fg)}
+.ep-dm-who{flex:none;font-weight:700;font-size:12px;color:var(--mut);white-space:nowrap}
+.ep-dm-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep-dm-line.ep-dm-hit .ep-dm-txt{white-space:normal;overflow-wrap:anywhere;font-weight:600}
 /* 커뮤니티·에타 본문 안에서는 글과 카드가 한 덩어리로 읽히도록 여백을 조금 줄인다. */
 .cm-body>.ep-card,.eta-body>.ep-card{margin:12px 0}.cm-body>.ms-ref,.eta-body>.ms-ref{margin:12px 0}
 .cm-body>.ep-card:first-child,.eta-body>.ep-card:first-child{margin-top:0}
@@ -589,7 +595,7 @@ function fwMetaFix(platform,key){
  return '이 플랫폼에서 읽는 표기가 아니에요';
 }
 // 이야기 본문에서 `]`로 닫히지 않은 `[커뮤니티: …` 태그.
-const FW_TAG_OPEN=/\[\s*(?:커뮤니티|에타|에브리타임|everytime|인스타|인스타그램|instagram|인스스|인스타\s*스토리|스토리|유튜브\s*커뮤니티|유튜브\s*커뮤|유튜브|youtube|x|twitter|트위터|yt|ig|cm)\s*[:：]/i;
+const FW_TAG_OPEN=/\[\s*(?:커뮤니티|에타|에브리타임|everytime|인스타그램\s*DM|인스타\s*DM|인스타그램\s*디엠|인스타\s*디엠|Instagram\s*DM|인스타그램\s*메시지|인스타\s*메시지|DM|디엠|인스타|인스타그램|instagram|인스스|인스타\s*스토리|스토리|유튜브\s*커뮤니티|유튜브\s*커뮤|유튜브|youtube|x|twitter|트위터|yt|ig|cm)\s*[:：]/i;
 function formWarnings(p){
  const out=[],add=m=>{if(m&&!out.includes(m))out.push(m)},isCM=p.platform==='cm'||p.platform==='eta';
  if(p.dateMissing){
@@ -1427,7 +1433,50 @@ function caFind(w,ca,batch=[]){
  if(ca.target==='x'||ca.target==='ig'||ca.target==='ytc')return epLinkPost(w,ca.target,ca.query,batch);
  return null;
 }
-// 이야기 본문의 5종 태그를 이 세계관 게시물의 카드 토큰으로 바꾼다. 매칭되는 글이 없으면 적은 그대로 둔다.
+// `[인스타 DM: @아이디 | 메시지 키워드]`: 지정한 계정(1~2명)이 참여한 인스타 DM 대화방에서 키워드가 들어간 메시지를 찾는다.
+// 키워드가 없거나 맞는 메시지가 없으면 그 참여자의 최신 DM 방을, 그런 방도 없으면 null(원문 유지)을 돌려준다.
+const epDmNorm=v=>String(v??'').replace(/\s+/g,' ').trim().toLowerCase();
+const epDmClean=v=>epDmNorm(v).replace(/^@+/,'');
+function epDmNames(w,t){
+ const out=new Set();
+ for(const m of (t&&t.members)||[]){
+  out.add(epDmClean(m));
+  const a=((w&&w.accounts)||[]).find(x=>x&&(x.id===m||String(x.id)===String(m)));
+  if(a){out.add(epDmClean(a.id));if(a.nick)out.add(epDmClean(a.nick))}
+ }
+ out.delete('');return [...out];
+}
+const epDmToken=(tid,mid)=>'{{dm:'+tid+(mid?':'+mid:'')+'}}';
+function epDmHit(w,query){
+ const raw=String(query??'').trim();if(!raw)return null;
+ const threads=DM(w).slice().sort((a,b)=>dmStamp(b)-dmStamp(a));if(!threads.length)return null;
+ const parts=raw.split(/\s*[|｜]\s*/);
+ let whoRaw='',keyRaw='';
+ if(parts.length>1){whoRaw=parts[0];keyRaw=parts.slice(1).join(' ')}
+ else{
+  const bare=epDmClean(raw),isMember=threads.some(t=>epDmNames(w,t).includes(bare));
+  if(/^@/.test(raw.trim())||isMember||/[,，、·]/.test(raw))whoRaw=raw;else keyRaw=raw;
+ }
+ const accts=whoRaw?whoRaw.split(/[,，、·\/\s]+/).map(epDmClean).filter(Boolean):[];
+ const keyN=epDmNorm(keyRaw),keyC=keyN.replace(/\s+/g,'');
+ const words=keyN.split(/[\s,，.?!~·…"'“”‘’]+/).filter(x=>x.length>=2);
+ const hay=m=>epDmNorm(dmPreview(m&&m.text))+'\n'+epDmNorm(m&&m.text);
+ const exact=m=>!!keyN&&(epDmNorm(m.text)===keyN||epDmNorm(dmPreview(m.text))===keyN);
+ const strong=m=>!!keyN&&(hay(m).includes(keyN)||(!!keyC&&hay(m).replace(/\s+/g,'').includes(keyC)));
+ const soft=m=>{if(!words.length)return false;const h=hay(m),n=words.filter(x=>h.includes(x)).length;return words.length===1?n===1:(n>=2&&n/words.length>=0.6)};
+ const pick=(t,test)=>{const ms=t.msgs||[];for(let i=ms.length-1;i>=0;i--)if(test(ms[i]))return ms[i];return null};
+ const pools=accts.length
+  ?[threads.filter(t=>accts.every(a=>epDmNames(w,t).includes(a))),threads.filter(t=>accts.some(a=>epDmNames(w,t).includes(a)))]
+  :[threads];
+ const done=new Set();
+ for(const pool of pools){
+  if(!pool.length||pool.every(t=>done.has(t.id)))continue;pool.forEach(t=>done.add(t.id));
+  if(keyN)for(const test of [exact,strong,soft])for(const t of pool){const m=pick(t,test);if(m)return {thread:t,msg:m}}
+  if(accts.length)return {thread:pool[0],msg:null};
+ }
+ return null;
+}
+// 이야기 본문의 여러 태그를 이 세계관 게시물의 카드 토큰으로 바꾼다. 매칭되는 글이 없으면 적은 그대로 둔다.
 // onMiss(원문, 플랫폼, 내용)를 넘기면 연결되지 않은 태그를 받아 미리보기 경고에 쓴다.
 function resolveEpTags(w,body,batch=[],onMiss=null){
  const miss=(all,plan,q)=>{if(typeof onMiss==='function')onMiss(all,plan,q)};
@@ -1436,6 +1485,7 @@ function resolveEpTags(w,body,batch=[],onMiss=null){
  out=epTagScan(out,'cm',(all,name)=>{const hit=epCmHit(w,name,batch);if(!hit)miss(all,'cm',name);return hit?epTokenOf(hit.id,'cm'):null});
  // `[에타: 글 제목]` 외에 글 ID를 그대로 적은 경우(`[에타: 3f9a...]`)도 바로 연결한다.
  out=epTagScan(out,'eta',(all,name)=>{const id=String(name||'').trim();const hit=w.posts.find(p=>p.id===id&&p.platform==='eta')||epCmHit(w,name,batch,'eta');if(!hit)miss(all,'eta',name);return hit?epTokenOf(hit.id,'eta'):null});
+ out=epTagScan(out,'dm',(all,q)=>{const hit=epDmHit(w,q);if(!hit)miss(all,'dm',q);return hit?epDmToken(hit.thread.id,hit.msg&&hit.msg.id):null});
  out=link('igs','igs')(out);
  out=link('ig','ig')(out);
  out=epTagScan(out,'ms',(all,name)=>{const hit=caMsHit(w,name,batch);if(!hit)miss(all,'ms',name);return hit?epTokenOf(hit.id,'ms'):null});
@@ -1976,8 +2026,8 @@ function restoreIgSlides(){
 const xims=p=>p.imgs.length?`<div class="xg n${Math.min(p.imgs.length,4)}">${p.imgs.map((s,k)=>slot(p,k)).join('')}</div>`:'';
 // 커뮤니티·에타 본문에서도 이야기와 같은 바로가기 태그(`[커뮤니티: 제목]`, `[에타: 제목]` 등)를 카드로 보여 준다.
 // 저장된 본문은 건드리지 않고 그릴 때만 찾으므로, 이미 올린 글도 다시 등록하지 않아도 카드가 된다.
-const cmbToken=/^\{\{(cm|eta|igs|ig|ytc|yt|ms):([^{}\s]+)\}\}$/;
-const cmbTokenSplit=/(\{\{(?:cm|eta|igs|ig|ytc|yt|ms):[^{}\s]+\}\})/;
+const cmbToken=/^\{\{(cm|eta|igs|ig|ytc|yt|ms|dm):([^{}\s]+)\}\}$/;
+const cmbTokenSplit=/(\{\{(?:cm|eta|igs|ig|ytc|yt|ms|dm):[^{}\s]+\}\})/;
 // 카드는 블록 요소라 `<div class=pw>` 안에 넣으면 어색해지므로, 토큰을 기준으로 나눠 글은 pw로, 카드는 그대로 그린다.
 function cmbBody(w,text){
  let out='',buf='';
@@ -2413,7 +2463,7 @@ function pvClubDot(w,name){
  const tone=cmIdentity.tone(c.color);
  return `<span class=pv-club><i style="background:${tone?tone.light:'#999'}"></i>${esc(c.name)}</span>`;
 }
-const PV_TAG_LABEL={cm:'커뮤니티',eta:'에타',ig:'인스타',igs:'인스타 스토리',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'};
+const PV_TAG_LABEL={cm:'커뮤니티',eta:'에타',ig:'인스타',igs:'인스타 스토리',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠',dm:'인스타 DM'};
 // `pvWorld`는 이번 배치의 글을 앞에 붙인 임시 세계관이다(이야기 태그·인용이 실제로 연결되는지 본다).
 function pvWarns(w,p,pvWorld,pvBatch){
  const out=[],add=m=>{if(m&&!out.includes(m))out.push(m)};
@@ -2532,7 +2582,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v52 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v54 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
@@ -2700,6 +2750,7 @@ EP.01 | 에피소드 제목
 [에타: 에타 글 제목]
 [인스타: @아이디 | 캡션 또는 본문 키워드]
 [인스스: @아이디 | 스토리 키워드]
+[인스타 DM: @아이디 | 메시지 키워드]
 [유튜브: 영상 제목]
 [유튜브 커뮤니티: 채널명 | 키워드]
 [기사: 기사 제목]
@@ -2752,7 +2803,7 @@ function adminView(w){let h=`<div class=top><span class=g>관리</span><button c
 **댓글**
 **익명** 이건 좀 심하네
 ㄴ **익명2** 공감합니다
-**익명** [인물: writer] 글쓴이입니다</pre><p class=mut><code>@: 댓글 추가 | 에타 | 글 제목</code>으로 이미 올린 에타 글에 댓글을 이어 붙일 수 있습니다.</p></details><details><summary>이야기 함께 붙여넣기</summary><p class=mut><code>EP.01 | 제목</code> 줄로 시작하는 글은 이야기로 인식되어 이야기 탭에 함께 등록됩니다. 본문 안의 <code>---</code>는 장면 구분으로 그대로 보존됩니다. <code>오른쪽: 인물명</code> 한 줄을 넣으면 그 인물이 이 화의 오른쪽(파란 말풍선)이 되고, <code>오른쪽: 없음</code>은 모두 왼쪽으로 저장됩니다(적은 줄은 본문에 보이지 않습니다). <code>[커뮤니티: 글 제목]</code>을 한 줄로 적으면 같은 배치에서 제목이 일치하는 커뮤니티 글을 찾아 카드로 연결합니다. <code>[인스타: @아이디 | 검색어]</code>는 작성자가 맞고 본문에 검색어가 있는 인스타 게시물을, <code>[인스스: 검색어]</code>(또는 <code>[스토리: 검색어]</code>)는 인스타 스토리를 찾아 연결합니다. 같은 배치를 먼저 보고, 없으면 전체에서 최신 글을 골라 연결하며, 맞는 글이 없으면 적은 그대로 둡니다. <code>[유튜브: 영상 제목]</code>은 제목이 맞는 영상을(채널명 <code>|</code> 제목도 가능), <code>[유튜브 커뮤니티: 채널 | 검색어]</code>는 유튜브 커뮤니티 글을 찾아 연결합니다.</p></details><details><summary>인스타 DM 함께 붙여넣기</summary><p class=mut><code>@: Instagram DM | @계정1, @계정2</code> 한 줄로 대화방을 만들고, 아래에 <code>@아이디: 내용</code>을 한 줄씩 적으면 순서대로 메시지가 들어갑니다(<code>@: 인스타 DM | ...</code>, <code>@: DM | ...</code>도 같은 형식).</p><pre class=pw>@: Instagram DM | @seoa.daily, @chadoyoon31
+**익명** [인물: writer] 글쓴이입니다</pre><p class=mut><code>@: 댓글 추가 | 에타 | 글 제목</code>으로 이미 올린 에타 글에 댓글을 이어 붙일 수 있습니다.</p></details><details><summary>이야기 함께 붙여넣기</summary><p class=mut><code>EP.01 | 제목</code> 줄로 시작하는 글은 이야기로 인식되어 이야기 탭에 함께 등록됩니다. 본문 안의 <code>---</code>는 장면 구분으로 그대로 보존됩니다. <code>오른쪽: 인물명</code> 한 줄을 넣으면 그 인물이 이 화의 오른쪽(파란 말풍선)이 되고, <code>오른쪽: 없음</code>은 모두 왼쪽으로 저장됩니다(적은 줄은 본문에 보이지 않습니다). <code>[커뮤니티: 글 제목]</code>을 한 줄로 적으면 같은 배치에서 제목이 일치하는 커뮤니티 글을 찾아 카드로 연결합니다. <code>[인스타: @아이디 | 검색어]</code>는 작성자가 맞고 본문에 검색어가 있는 인스타 게시물을, <code>[인스스: 검색어]</code>(또는 <code>[스토리: 검색어]</code>)는 인스타 스토리를 찾아 연결합니다. 같은 배치를 먼저 보고, 없으면 전체에서 최신 글을 골라 연결하며, 맞는 글이 없으면 적은 그대로 둡니다. <code>[유튜브: 영상 제목]</code>은 제목이 맞는 영상을(채널명 <code>|</code> 제목도 가능), <code>[유튜브 커뮤니티: 채널 | 검색어]</code>는 유튜브 커뮤니티 글을 찾아 연결합니다. <code>[인스타 DM: @아이디 | 메시지 키워드]</code>(<code>[디엠: ...]</code>·<code>[인스타 DM: @계정1, @계정2 | 키워드]</code>·<code>[인스타 DM: @아이디]</code>도 가능)를 한 줄로 적으면 그 계정이 참여한 인스타 DM에서 키워드가 들어간 메시지를 찾아 대화 카드로 연결하고, 누르면 그 DM 대화방이 열립니다. 맞는 DM이 없으면 적은 그대로 둡니다.</p></details><details><summary>인스타 DM 함께 붙여넣기</summary><p class=mut><code>@: Instagram DM | @계정1, @계정2</code> 한 줄로 대화방을 만들고, 아래에 <code>@아이디: 내용</code>을 한 줄씩 적으면 순서대로 메시지가 들어갑니다(<code>@: 인스타 DM | ...</code>, <code>@: DM | ...</code>도 같은 형식).</p><pre class=pw>@: Instagram DM | @seoa.daily, @chadoyoon31
 **작성일** 2026-12-12 21:30
 
 @seoa.daily: 오늘 경기 봤어요?
@@ -2795,13 +2846,13 @@ function setEtaName(){const w=W(),v=document.getElementById('etn').value.trim();
 function addClubs(){const w=W();document.getElementById('ct').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s.trim());if(!p[0])return;const c=w.clubs.find(x=>x.name==p[0])||(w.clubs.push({name:p[0],short:p[0].split(' ')[0],sub:'#999'}),w.clubs[w.clubs.length-1]);c.en=p[1]||c.en||'';c.emoji=p[2]||c.emoji||'⚾';c.color=/^#[0-9a-f]{3,8}$/i.test(p[3]||'')?p[3]:c.color||'#333';c.short=p[0].split(' ')[0]});save();render()}
 function addAcc(){const w=W();document.getElementById('at').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s.trim());if(!p[0])return;ensure(w,p[0]);const a=w.accounts.find(x=>x.id==p[0]);a.nick=p[1]||a.nick;a.emoji=p[2]||a.emoji;a.type=p[3]||a.type;a.club=p[4]||a.club;a.verified=/^y/i.test(p[5]||'')||a.verified&&!p[5]});save();render()}
 /* ---------- 이야기 (episodes) ---------- */
-const EP_TOKEN=/^\s*\{\{(cm|eta|igs|ig|ytc|yt|ms):([^{}\s]+)\}\}\s*$/;
+const EP_TOKEN=/^\s*\{\{(cm|eta|igs|ig|ytc|yt|ms|dm):([^{}\s]+)\}\}\s*$/;
 // 예전 파싱 버그로 `{{yt:2g33pvc}} 백시윤의 …]`처럼 잔여 제목이 남은 줄도 카드로 읽는다.
-const EP_TOKEN_STALE=/^\{\{(cm|eta|igs|ig|ytc|yt|ms):([^{}\s]+)\}\}\s+[^\n]*\]$/;
+const EP_TOKEN_STALE=/^\{\{(cm|eta|igs|ig|ytc|yt|ms|dm):([^{}\s]+)\}\}\s+[^\n]*\]$/;
 const epTokenMatch=line=>{const t=String(line??'').trim();return t.match(EP_TOKEN)||t.match(EP_TOKEN_STALE)};
 // `[유튜브: [하이라이트] 제목]`처럼 제목 안에 대괄호가 있어도 첫 `]`에서 끊지 않고,
 // 같은 줄 안에서 대괄호 깊이(depth)를 세어 짝이 맞는 마지막 `]`까지를 한 태그로 읽는다.
-const EP_TAG_ALIAS={ms:'M스포츠|M\\s*SPORTS|M\\s*스포츠|기사|ms',cm:'커뮤니티',eta:'에브리타임|에타|everytime|eta',igs:'instagram\\s*story|인스스|인스타\\s*스토리|스토리|igs',ig:'instagram|인스타그램|인스타|ig',ytc:'유튜브\\s*커뮤니티|유튜브\\s*커뮤|ytc',yt:'유튜브|YouTube|yt'};
+const EP_TAG_ALIAS={dm:'인스타그램\\s*DM|인스타\\s*DM|인스타그램\\s*디엠|인스타\\s*디엠|Instagram\\s*DM|인스타그램\\s*메시지|인스타\\s*메시지|DM|디엠',ms:'M스포츠|M\\s*SPORTS|M\\s*스포츠|기사|ms',cm:'커뮤니티',eta:'에브리타임|에타|everytime|eta',igs:'instagram\\s*story|인스스|인스타\\s*스토리|스토리|igs',ig:'instagram|인스타그램|인스타|ig',ytc:'유튜브\\s*커뮤니티|유튜브\\s*커뮤|ytc',yt:'유튜브|YouTube|yt'};
 // 대괄호 없이 줄 전체(앞뒤 공백 무시)를 `플랫폼 | 내용` 또는 `플랫폼: 내용`으로 적은 태그.
 // 줄이 플랫폼명으로 시작해야 하므로 `@:` 나레이션·`@인물:` 대사·일반 문장은 걸리지 않는다.
 function epTagLineRe(plan){return new RegExp('^[ \\t]*(?:'+(EP_TAG_ALIAS[plan]||plan)+')\\s*[|｜:：]\\s*(.*)$','i')}
@@ -2837,11 +2888,11 @@ function epTagScan(body,plan,cb){
   return rep==null?line:rep;
  }).join('\n');
 }
-const EP_PLAT={cm:'커뮤니티',eta:'에타',ig:'인스타',igs:'스토리',yt:'유튜브',ytc:'유튜브 커뮤',ms:'M스포츠'};
-const EP_GONE={cm:'삭제된 게시글입니다',eta:'삭제된 에타 글입니다',ig:'삭제된 인스타 게시물입니다',igs:'삭제된 스토리입니다',yt:'삭제된 유튜브 영상입니다',ytc:'삭제된 유튜브 커뮤니티 글입니다',ms:'삭제된 M스포츠 기사입니다'};
-const EP_GONE_SUB={cm:'이 커뮤니티 게시글은 삭제되어 미리보기를 표시할 수 없습니다.',eta:'이 에브리타임 글은 삭제되어 미리보기를 표시할 수 없습니다.',ig:'이 인스타 게시물은 삭제되어 미리보기를 표시할 수 없습니다.',igs:'이 인스타 스토리는 삭제되어 미리보기를 표시할 수 없습니다.',yt:'이 유튜브 영상은 삭제되어 미리보기를 표시할 수 없습니다.',ytc:'이 유튜브 커뮤니티 글은 삭제되어 미리보기를 표시할 수 없습니다.',ms:'이 M스포츠 기사는 삭제되어 미리보기를 표시할 수 없습니다.'};
-const EP_GO={cm:'epGoCm',eta:'epGoEta',ig:'epGoIg',igs:'epGoIgs',yt:'epGoYt',ytc:'epGoYtc',ms:'epGoMs'};
-const EP_GO_LABEL={cm:'게시글 보러 가기',eta:'에타 글 보러 가기',ig:'인스타 보러 가기',igs:'스토리 보러 가기',yt:'영상 보러 가기',ytc:'유튜브 커뮤니티 보러 가기',ms:'기사 보러 가기'};
+const EP_PLAT={cm:'커뮤니티',eta:'에타',ig:'인스타',igs:'스토리',yt:'유튜브',ytc:'유튜브 커뮤',ms:'M스포츠',dm:'인스타 DM'};
+const EP_GONE={cm:'삭제된 게시글입니다',eta:'삭제된 에타 글입니다',ig:'삭제된 인스타 게시물입니다',igs:'삭제된 스토리입니다',yt:'삭제된 유튜브 영상입니다',ytc:'삭제된 유튜브 커뮤니티 글입니다',ms:'삭제된 M스포츠 기사입니다',dm:'삭제된 인스타 DM입니다'};
+const EP_GONE_SUB={cm:'이 커뮤니티 게시글은 삭제되어 미리보기를 표시할 수 없습니다.',eta:'이 에브리타임 글은 삭제되어 미리보기를 표시할 수 없습니다.',ig:'이 인스타 게시물은 삭제되어 미리보기를 표시할 수 없습니다.',igs:'이 인스타 스토리는 삭제되어 미리보기를 표시할 수 없습니다.',yt:'이 유튜브 영상은 삭제되어 미리보기를 표시할 수 없습니다.',ytc:'이 유튜브 커뮤니티 글은 삭제되어 미리보기를 표시할 수 없습니다.',ms:'이 M스포츠 기사는 삭제되어 미리보기를 표시할 수 없습니다.',dm:'이 인스타 DM 대화방은 삭제되어 미리보기를 표시할 수 없습니다.'};
+const EP_GO={cm:'epGoCm',eta:'epGoEta',ig:'epGoIg',igs:'epGoIgs',yt:'epGoYt',ytc:'epGoYtc',ms:'epGoMs',dm:'epGoDm'};
+const EP_GO_LABEL={cm:'게시글 보러 가기',eta:'에타 글 보러 가기',ig:'인스타 보러 가기',igs:'스토리 보러 가기',yt:'영상 보러 가기',ytc:'유튜브 커뮤니티 보러 가기',ms:'기사 보러 가기',dm:'DM 열기'};
 const epList=w=>w.episodes||(w.episodes=[]);
 const epById=(w,id)=>epList(w).find(e=>e.id==id);
 const epTokenOf=(id,platform)=>'{{'+(EP_GO[platform]?platform:'cm')+':'+id+'}}';
@@ -3156,6 +3207,21 @@ function epExcerpt(body){
 }
 function epCard(w,id,inert,platform){
  const pl=EP_GO[platform]?platform:'cm';
+ if(pl==='dm'){
+  const raw=String(id??''),sep=raw.indexOf(':'),tid=sep>=0?raw.slice(0,sep):raw,mid=sep>=0?raw.slice(sep+1):'';
+  const t=DM(w).find(x=>x.id==tid),key=`data-scroll-key="epcard:${esc(raw)}"`;
+  if(!t)return `<div class="ep-card ep-card-gone" ${key}><b>${EP_GONE.dm}</b><span class=ep-card-sub>${EP_GONE_SUB.dm}</span></div>`;
+  const ms=t.msgs||[],hit=mid?ms.findIndex(m=>m.id==mid):-1,ctx=[];
+  if(hit>=0)for(let i=Math.max(0,hit-1);i<=Math.min(ms.length-1,hit+1);i++)ctx.push({m:ms[i],hit:i===hit});
+  else if(ms.length)for(const m of ms.slice(-2))ctx.push({m,hit:false});
+  const clip=v=>{const s=dmPreview(v);return s.length>80?s.slice(0,80)+'…':s};
+  const lines=ctx.map(c=>`<div class="ep-dm-line${c.hit?' ep-dm-hit':''}"><span class=ep-dm-who>@${esc(c.m.from||'')}</span><span class=ep-dm-txt>${esc(clip(c.m.text))}</span></div>`).join('');
+  const [a,b]=dmPair(t),last=dmLast(t);
+  const sub=[`메시지 ${ms.length}개`,last?dmWhen(last.time):''].filter(Boolean).join(' · ');
+  const pair=b&&b!==a?`@${esc(a)} ↔ @${esc(b)}`:`@${esc(a)}`;
+  const act=inert?'':` role=button tabindex=0 onclick="epGoDm('${eventString(raw)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();epGoDm('${eventString(raw)}')}"`;
+  return `<div class="ep-card ep-card-dm" ${key}${act}><span class=ep-card-kicker>인스타 DM</span><b class=ep-card-title>${pair}</b><span class=ep-card-sub>${esc(sub)}</span>${lines?`<div class=ep-card-dm-prev>${lines}</div>`:''}<span class=ep-card-go>DM 열기 ›</span></div>`;
+ }
  const p=w.posts.find(x=>x.id==id&&x.platform===pl);
  if(!p)return `<div class="ep-card ep-card-gone" data-scroll-key="epcard:${esc(id)}"><b>${EP_GONE[pl]}</b><span class=ep-card-sub>${EP_GONE_SUB[pl]}</span></div>`;
  const key=`data-scroll-key="epcard:${esc(p.id)}"`;
@@ -3264,7 +3330,11 @@ function epCardsHtml(w){
  return `<div class=ep-cards id=ep-cards><div class=ep-cards-head>삽입된 게시글 <span class=mut>${toks.length}개</span></div>${toks.length?toks.map((t,i)=>{
   const p=w.posts.find(x=>x.id==t.id&&x.platform===t.platform);
   let name;
-  if(!p)name=EP_GONE[t.platform];
+  if(t.platform==='dm'){
+   const th=DM(w).find(x=>x.id==String(t.id).split(':')[0]);
+   name=th?`@${(th.members||[]).join(' ↔ @')} · 메시지 ${(th.msgs||[]).length}개`:EP_GONE.dm;
+  }
+  else if(!p)name=EP_GONE[t.platform];
   else if(t.platform==='cm'||t.platform==='yt'||t.platform==='ms')name=p.title||'제목 없음';
   else if(t.platform==='ytc'){const ch=(CH(w)||[]).find(x=>x.id==p.ch),ex=String(p.body||'').replace(/\s+/g,' ').trim();name=((ch&&ch.name)||p.chn||'유튜브')+(ex?' · '+ex.slice(0,40):'')}
   else name='@'+(p.author||'')+' · '+igPostText(p).slice(0,40)
@@ -3396,6 +3466,14 @@ function epGoCm(id){const p=FP(id);if(!p||p.platform!=='cm')return;epRememberBac
 function epGoEta(id){const p=FP(id);if(!p||p.platform!=='eta')return;epRememberBack(id);ui.tab='eta';openEtaPost(id)}
 function epGoMs(id){const p=FP(id);if(!p||p.platform!=='ms')return;epRememberBack(id);msOpen(id,true)}
 function epGoIg(id){const p=FP(id);if(!p||p.platform!=='ig')return;epRememberBack(id);ui.tab='ig';ui.view={t:'igpost',id:p.id};ui.story=null;ui.sc=0;ui.lkl=null;ui.msBack=null;ui.arm='';render()}
+// 이야기의 인스타 DM 카드 → 그 대화방을 연다. `id`는 `방ID` 또는 `방ID:메시지ID`.
+function epGoDm(id){
+ const w=W(),raw=String(id??''),sep=raw.indexOf(':'),tid=sep>=0?raw.slice(0,sep):raw;
+ const t=DM(w).find(x=>x.id==tid);if(!t)return;
+ epRememberBack(raw);
+ ui.tab='ig';ui.story=null;ui.sc=0;ui.lkl=null;ui.msBack=null;ui.ex=null;ui.arm='';
+ dmOpen(tid);
+}
 // Open the story overlay above the reading screen, never replacing the story tab,
 // so closing it lands back on the same episode and scroll position.
 function epGoIgs(id){
@@ -3480,7 +3558,7 @@ function epEditor(w){
  return `<section class="ov2 ep ep-editor" id=ep-editor><div class=top><button class=l aria-label="작성 닫기" onclick="epClose()">${I('close',24)}</button><span class=g>${d.id?'이야기 수정':'새 이야기'}</span><button class="l" onclick="epCommit()">저장</button></div><div class=ep-form>${d.restored?'<div class=ep-note><b>임시 저장한 내용을 불러왔습니다.</b><span class=mut>저장하면 이 내용이 반영됩니다.</span><button class=l onclick="epDropDraft()">임시 저장 버리기</button></div>':''}<div class=ep-row>${field('ep_no','번호',d.no,'inputmode=numeric placeholder=01 style="max-width:96px;flex:0 0 96px"')}${field('ep_title','제목',d.title,'placeholder="처음 뵙겠습니다"')}</div><div class=ep-row>${field('ep_date','날짜',d.date,'placeholder="2027년 11월 20일"')}${field('ep_place','장소',d.place,'placeholder=서울')}</div>${rightSel}<div class=ep-tools-row><button type=button onclick="epParseInto()">형식 자동 인식</button><button type=button onclick="epOpenPicker()">게시글·SNS 삽입</button><button type=button onclick="epTogglePreview()">${ui.epPreview?'작성으로':'미리보기'}</button></div>${ui.epPreview?`<div class=ep-preview><header class=ep-art-head>${head}</header><article class="ep-body${chat?' ep-body-chat':''}">${epRender(d.body,(id,pl)=>epCard(w,id,true,pl),{style:chat?'chat':'prose',right,w,media:d.media||{},mediaHost:'draft'})||'<p class=ep-meta>본문이 비어 있습니다.</p>'}</article></div>`:`<textarea id=ep_body class=ep-textarea placeholder="EP.01 | 처음 뵙겠습니다\n2027년 11월 20일 · 서울\n\n@: 나레이션입니다." oninput="epInput(this)" onkeyup="epCaretOf()" onclick="epCaretOf()" onselect="epCaretOf()" onpaste="epPasted()">${esc(d.body)}</textarea>`}${epMediaListHtml()}${epCardsHtml(w)}${epHelp()}</div><div class=ep-savebar><span class=mut>작성 내용은 자동으로 임시 저장됩니다</span><button class=p onclick="epCommit()">저장</button></div></section>`;
 }
 function epHelp(){
- return `<details class=ep-help><summary>지원하는 형식</summary><p><code>EP.01 | 처음 뵙겠습니다</code><br><code>2027년 11월 20일 · 서울</code><br>맨 위 두 줄은 번호·제목·날짜·장소로 인식됩니다. 장소 없이 <code>2026-05-11</code>·<code>2026.05.11</code>·<code>2026-05-11 14:30</code>·<code>2026년 5월 11일</code>·<code>5월 11일</code>처럼 날짜만 적어도 되고, <code>**작성일** 2026-05-11</code> 줄도 날짜로 읽습니다. 날짜 줄은 제목 아래에 표시되고 본문에는 남지 않습니다.</p><p><code>@: 설명</code> 나레이션 · <code>*기울임*</code> · <code>**강조**</code> · <code>@인물: 대사</code> · <code>---</code> 장면 구분</p><p><code>오른쪽: 인물명</code>(또는 <code>시점:</code>·<code>주인공:</code>)을 한 줄로 적으면 그 인물이 이 화의 오른쪽 파란 말풍선이 됩니다. <code>오른쪽: 없음</code>은 모두 왼쪽. 본문 중간에 장면마다 적으면 그 아래부터 시점이 바뀝니다. 적은 줄은 어떤 보기에서도 본문에 보이지 않고, 위의 <b>오른쪽 말풍선</b>에서 처음 시점을 직접 바꿀 수도 있습니다.</p><p><code>[이미지 1: 설명]</code> · <code>[사진 2: 설명]</code> · <code>[영상 1: 설명]</code>처럼 번호를 붙여 한 줄로 적으면 그 자리에 미디어 슬롯이 생깁니다(동영상·비디오도 같은 슬롯). 빈 슬롯을 누르거나 수정 화면의 <b>미디어 슬롯</b>에서 사진을 올리면 카드로 표시되고, 나중에 본문을 고쳐도 올린 사진은 그대로 남습니다.</p><p>본문에 넣은 커뮤니티 게시글·인스타 게시물·인스타 스토리·유튜브 영상·유튜브 커뮤니티 글은 카드로 표시되고, 누르면 원문으로 이동합니다. 일괄 업로드에서는 <code>[커뮤니티: 글 제목]</code> · <code>[인스타: @아이디 | 검색어]</code> · <code>[인스스: 검색어]</code> · <code>[유튜브: 영상 제목]</code> · <code>[유튜브 커뮤니티: 채널 | 검색어]</code>로 자동 연결됩니다.</p><p><code>[에타: 글 제목]</code>(또는 <code>[에브리타임: 글 제목]</code>·<code>[에타: 글 ID]</code>)도 같은 방식으로 에타 글 카드를 넣습니다.</p><p><code>[기사: 기사 제목]</code>(또는 <code>[M스포츠: 기사ID]</code>·<code>[M스포츠: 기사 제목]</code>)는 M스포츠 기사 카드를 넣고, 누르면 그 기사로 이동합니다.</p></details>`;
+ return `<details class=ep-help><summary>지원하는 형식</summary><p><code>EP.01 | 처음 뵙겠습니다</code><br><code>2027년 11월 20일 · 서울</code><br>맨 위 두 줄은 번호·제목·날짜·장소로 인식됩니다. 장소 없이 <code>2026-05-11</code>·<code>2026.05.11</code>·<code>2026-05-11 14:30</code>·<code>2026년 5월 11일</code>·<code>5월 11일</code>처럼 날짜만 적어도 되고, <code>**작성일** 2026-05-11</code> 줄도 날짜로 읽습니다. 날짜 줄은 제목 아래에 표시되고 본문에는 남지 않습니다.</p><p><code>@: 설명</code> 나레이션 · <code>*기울임*</code> · <code>**강조**</code> · <code>@인물: 대사</code> · <code>---</code> 장면 구분</p><p><code>오른쪽: 인물명</code>(또는 <code>시점:</code>·<code>주인공:</code>)을 한 줄로 적으면 그 인물이 이 화의 오른쪽 파란 말풍선이 됩니다. <code>오른쪽: 없음</code>은 모두 왼쪽. 본문 중간에 장면마다 적으면 그 아래부터 시점이 바뀝니다. 적은 줄은 어떤 보기에서도 본문에 보이지 않고, 위의 <b>오른쪽 말풍선</b>에서 처음 시점을 직접 바꿀 수도 있습니다.</p><p><code>[이미지 1: 설명]</code> · <code>[사진 2: 설명]</code> · <code>[영상 1: 설명]</code>처럼 번호를 붙여 한 줄로 적으면 그 자리에 미디어 슬롯이 생깁니다(동영상·비디오도 같은 슬롯). 빈 슬롯을 누르거나 수정 화면의 <b>미디어 슬롯</b>에서 사진을 올리면 카드로 표시되고, 나중에 본문을 고쳐도 올린 사진은 그대로 남습니다.</p><p>본문에 넣은 커뮤니티 게시글·인스타 게시물·인스타 스토리·유튜브 영상·유튜브 커뮤니티 글은 카드로 표시되고, 누르면 원문으로 이동합니다. 일괄 업로드에서는 <code>[커뮤니티: 글 제목]</code> · <code>[인스타: @아이디 | 검색어]</code> · <code>[인스스: 검색어]</code> · <code>[유튜브: 영상 제목]</code> · <code>[유튜브 커뮤니티: 채널 | 검색어]</code>로 자동 연결됩니다.</p><p><code>[에타: 글 제목]</code>(또는 <code>[에브리타임: 글 제목]</code>·<code>[에타: 글 ID]</code>)도 같은 방식으로 에타 글 카드를 넣습니다.</p><p><code>[기사: 기사 제목]</code>(또는 <code>[M스포츠: 기사ID]</code>·<code>[M스포츠: 기사 제목]</code>)는 M스포츠 기사 카드를 넣고, 누르면 그 기사로 이동합니다.</p><p><code>[인스타 DM: @아이디 | 메시지 키워드]</code>(또는 <code>[디엠: @아이디 | 키워드]</code>·<code>[인스타 DM: @계정1, @계정2 | 키워드]</code>·<code>[인스타 DM: @아이디]</code>)는 그 계정이 참여한 인스타 DM에서 키워드가 들어간 메시지를 찾아 대화 카드로 넣고, 누르면 그 인스타 DM 대화방이 열립니다. 키워드가 없거나 맞는 메시지가 없으면 그 계정의 최신 DM 방을 보여 줍니다.</p></details>`;
 }
 function epPasted(){
  setTimeout(()=>{
