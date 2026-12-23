@@ -109,21 +109,28 @@ test('X 게시 상세는 타임라인과 다른 xp-dt 마크업·전체 시각/�
  assert.ok(html.includes('.xp.xp-dt .xp-act{font-size:13px;margin-top:10px;padding-bottom:10px}'));
 });
 
-test('X 게시 상세에서도 댓글 수·답글 작성 버튼·입력창·좋아요 버튼이 그대로 동작한다',()=>{
+test('X 게시 상세는 보기 모드에서 댓글만 깔끔히 보이고, 수정(편집) 모드에서 답글 입력창·댓글 일괄 추가가 나타난다',()=>{
  const f=fixture();
  const p=post(f.run,[]);
- const detail=f.run(`(()=>{const p=${JSON.stringify(p)};W().posts=[p];ui.view={t:'post',id:'p1'};return xView(W())})()`);
+ const detail=f.run(`(()=>{const p=${JSON.stringify(p)};W().posts=[p];ui.edit=false;ui.view={t:'post',id:'p1'};return xView(W())})()`);
  // 댓글 수와 상세 열기 버튼
  assert.ok(detail.includes(`aria-label="댓글 쓰기" onclick="event.stopPropagation();ui.view={t:'post',id:'p1'};render()"`));
  assert.match(detail,/reply-action[^>]*>.*?<\/svg> 1<\/button>/s);
  // 좋아요 토글
  assert.ok(detail.includes(`tgl('p1')`));
  assert.ok(detail.includes(`ui.lkl='p1';render()`));
- // 답글 입력창(컴포저)
- assert.ok(detail.includes(`sendCm('p1','x')`));
- assert.ok(detail.includes('id=cx_t'));
- // 기존 댓글도 그대로 보인다
+ // 보기 모드에서는 답글 입력창과 댓글 일괄 추가가 숨는다
+ assert.ok(!detail.includes(`sendCm('p1','x')`));
+ assert.ok(!detail.includes('id=cx_t'));
+ assert.ok(!detail.includes('댓글 일괄 추가'));
+ // 기존 댓글은 게시물 아래에 그대로 보인다
  assert.ok(detail.includes('축하해요'));
+ // 수정(편집) 모드에서는 답글 입력창과 댓글 일괄 추가가 보인다
+ const edit=f.run(`(()=>{ui.edit=true;return xView(W())})()`);
+ assert.ok(edit.includes(`sendCm('p1','x')`));
+ assert.ok(edit.includes('id=cx_t'));
+ assert.ok(edit.includes('댓글 일괄 추가'));
+ assert.ok(edit.includes('축하해요'));
 });
 
 test('조회수는 상세 메타 줄에서 한국식 만 단위로 줄이고 1만 미만은 쉼표 숫자로 둔다',()=>{

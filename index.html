@@ -2319,7 +2319,7 @@ function dmImport(w,p,base){
 }
 function xView(w){
  if(ui.view&&ui.view.t=='prof')return prof(w,ui.view.id);
- if(ui.view&&ui.view.t=='post'){const p=w.posts.find(x=>x.id==ui.view.id);return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>게시</span></div>`+xp(w,p)+cmpz(p,w,'x')+bcBar(p)+xrep(p,w)}
+ if(ui.view&&ui.view.t=='post'){const p=w.posts.find(x=>x.id==ui.view.id);return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>게시</span></div>`+xp(w,p)+(ui.edit?cmpz(p,w,'x')+bcBar(p):'')+xrep(p,w)}
  const ps=vis(w,'x');return `<div class=top><span class=g>${['추천','팔로잉'].map((t,i)=>`<button class=l style="${ui.xt==i?'font-weight:700;border-bottom:2px solid var(--ac)':'color:var(--mut)'}" onclick="ui.xt=${i};render()">${t}</button>`).join(' ')}</span></div>`+ps.map(p=>xp(w,p,1)).join('')||'<div class=sec>게시물이 없습니다.</div>'}
 const FP=id=>W().posts.find(x=>x.id==id),ga=id=>W().accounts.find(x=>x.id==id);
 function slot(p,k,cls,attrs){const s=p.imgs[k],has=s&&s.img&&IMG[s.img],b=(t,f)=>`<button onclick="event.stopPropagation();${f}">${t}</button>`;return `<div class="slot ${cls||''}" data-scroll-key="image:${esc(p.id)}:${k}"${attrs||''}>${has?`<img src="${esc(IMG[s.img])}">`:`<div class=ph>${I('cam',28)}<div>${esc(s?.desc||'이미지 '+(s?.n??k+1))}</div></div>`}${ui.edit?`<div class=ctl>${has?b('교체',`sImg('${eventString(p.id)}',${k})`)+b('삭제',`dImg('${eventString(p.id)}',${k})`):b('사진 추가',`sImg('${eventString(p.id)}',${k})`)}</div>`:''}</div>`}
@@ -3063,7 +3063,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v65 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v66 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)

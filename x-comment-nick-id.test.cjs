@@ -115,7 +115,7 @@ test('X·인스타 답글 작성창(cmpz·replyBox)에 닉네임(선택)이 있�
  const src=`@: X | 피피의당근 (@pipi_carrot)${DATE}\n트윗 본문\n**댓글**\n**달빛 (@dalbit_01)** 댓글`;
  run(`reg(W(),splitBlocks(${JSON.stringify(src)}),postNow(W()),'t')`);
  const pid=run(`vis(W(),'x')[0].id`);
- run(`ui.view={t:'post',id:${JSON.stringify(pid)}};window.__x=xView(W())`);
+ run(`ui.edit=true;ui.view={t:'post',id:${JSON.stringify(pid)}};window.__x=xView(W())`);
  const xv=run('window.__x');
  assert.match(xv,/id=cx_new placeholder="새 아이디\(선택\)"/);
  assert.match(xv,/id=cx_newnick placeholder="닉네임\(선택\)"/);
@@ -226,10 +226,10 @@ test('게시물 수정 화면의 X·인스타 댓글도 아이디 (@ 없이)·�
  assert.match(run(`icm(FP(${JSON.stringify(ipid)}),W())`),/<b>달빛<\/b> <span class=mut>@dalbit_09<\/span>/);
 });
 
-test('FULL_FORM_TEXT(v65)와 관리 탭 도움말에 댓글·대댓글 닉네임·아이디 분리 안내가 있다',()=>{
+test('FULL_FORM_TEXT(v66)와 관리 탭 도움말에 댓글·대댓글 닉네임·아이디 분리 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v65 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v66 기준\)\]/);
  assert.ok(form.includes('**피피의당근 (@pipi_carrot)**'));
  assert.ok(form.includes('ㄴ **달빛 (@dalbit_01)**'));
  assert.ok(form.includes('댓글·대댓글도 **닉네임 (@아이디)**'));
