@@ -3063,7 +3063,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v67 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v68 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
@@ -3400,7 +3400,7 @@ const EP_TOKEN_STALE=/^\{\{(cm|eta|igs|ig|ytc|yt|ms|dm|x):([^{}\s]+)\}\}\s+[^\n]
 const epTokenMatch=line=>{const t=String(line??'').trim();return t.match(EP_TOKEN)||t.match(EP_TOKEN_STALE)};
 // `[유튜브: [하이라이트] 제목]`처럼 제목 안에 대괄호가 있어도 첫 `]`에서 끊지 않고,
 // 같은 줄 안에서 대괄호 깊이(depth)를 세어 짝이 맞는 마지막 `]`까지를 한 태그로 읽는다.
-const EP_TAG_ALIAS={dm:'인스타그램\\s*DM|인스타\\s*DM|인스타그램\\s*디엠|인스타\\s*디엠|Instagram\\s*DM|인스타그램\\s*메시지|인스타\\s*메시지|DM|디엠',ms:'M스포츠|M\\s*SPORTS|M\\s*스포츠|기사|ms',cm:'커뮤니티|커뮤',eta:'에브리타임|에타|everytime|eta',igs:'instagram\\s*story|인스스|인스타\\s*스토리|스토리|igs',ig:'instagram|인스타그램|인스타|ig',x:'X|twitter|트위터|트윗',ytc:'유튜브\\s*커뮤니티|유튜브\\s*커뮤|ytc',yt:'유튜브|YouTube|yt'};
+const EP_TAG_ALIAS={dm:'인스타그램\\s*DM|인스타\\s*DM|인스타그램\\s*디엠|인스타\\s*디엠|Instagram\\s*DM|인스타그램\\s*메시지|인스타\\s*메시지|DM|디엠',ms:'M스포츠|M\\s*SPORTS|M\\s*스포츠|기사|ms',cm:'커뮤니티|커뮤',eta:'에브리타임|에타|everytime|eta',igs:'instagram\\s*story|인스스|인스타\\s*스토리|스토리|igs',ig:'instagram|insta|인스타그램|인스타|ig',x:'X|x\\.com|twitter|tweet|트위터|트윗',ytc:'유튜브\\s*커뮤니티|유튜브\\s*커뮤|youtube\\s*community|ytc',yt:'유튜브|YouTube|yt'};
 // 대괄호 없이 줄 전체(앞뒤 공백 무시)를 `플랫폼 | 내용` 또는 `플랫폼: 내용`으로 적은 태그.
 // 줄이 플랫폼명으로 시작해야 하므로 `@:` 나레이션·`@인물:` 대사·일반 문장은 걸리지 않는다.
 function epTagLineRe(plan){return new RegExp('^[ \\t]*(?:'+(EP_TAG_ALIAS[plan]||plan)+')\\s*[|｜:：]\\s*(.*)$','i')}

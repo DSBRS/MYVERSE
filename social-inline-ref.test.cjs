@@ -211,10 +211,10 @@ test('이야기(EP)에서도 [X:]·[커뮤:] 태그가 X 게시물 카드로 연
  assert.equal(run(`JSON.stringify(epTokens('{{x:x_moon}}'))`),JSON.stringify([{id:'x_moon',platform:'x',line:0}]));
 });
 
-test('FULL_FORM_TEXT(v67)와 관리 탭 도움말에 X·커뮤니티·에타의 모든 연결 태그 카드 안내가 있다',()=>{
+test('FULL_FORM_TEXT(v68)와 관리 탭 도움말에 X·커뮤니티·에타의 모든 연결 태그 카드 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v67 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v68 기준\)\]/);
  assert.ok(form.includes('X·커뮤니티·에타 본문에서도 [인스타: @아이디 | 키워드]'));
  for(const tag of ['[인스타: @아이디 | 키워드]','[인스스: @아이디 | 스토리 키워드]','[X: @아이디 | 키워드]','[커뮤니티: 글 제목]','[에타: 글 제목]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널 | 키워드]','[인스타 DM: @아이디 | 메시지 키워드]','[기사: 기사 제목]'])assert.ok(form.includes(tag),tag);
  assert.ok(form.includes('연결된 게시물을 찾을 수 없어요'));
@@ -223,4 +223,38 @@ test('FULL_FORM_TEXT(v67)와 관리 탭 도움말에 X·커뮤니티·에타의 
  assert.ok(admin.includes('[X: @아이디 | 키워드]'));
  assert.ok(admin.includes('[인스스: @아이디 | 스토리 키워드]'));
  assert.ok(admin.includes('연결된 게시물을 찾을 수 없어요'));
+});
+
+test('[Twitter: @gomdori | 쉽지 않더라구요]처럼 영문 플랫폼 별칭(대소문자 무관)과 짧은 두 단어 본문도 X 카드로 연결된다 — v68',()=>{
+ const {run}=fixture();
+ run(`W().posts.push({id:'x_dori',platform:'x',author:'gomdori',authorNick:'도리',body:'쉽지 않더라구요',time:30,comments:[],imgs:[],likes:2846,rt:186,views:48628});
+ W().accounts.push({id:'gomdori',nick:'도리'});
+ W().posts.push({id:'cm_dori',platform:'cm',author:'폭시스우승',title:'[루멘] 아렌팬들이 왜 도리한테 교육 부탁했는지 알겠다',body:${js('[Twitter: @gomdori | 쉽지 않더라구요]\n\n이도하씨 진짜 너무하십니다\n\n아내분 말씀 좀 들으세요')},imgs:[],comments:[],time:31,club:'루멘 폭시스'});`);
+ // 영문 별칭은 대소문자 구분 없이 X(트위터) 태그로 읽히고 본문에서 사라진다
+ for(const tag of ['[Twitter: @gomdori | 쉽지 않더라구요]','[TWITTER: @gomdori | 쉽지 않더라구요]','[twitter: @gomdori | 쉽지 않더라구요]','[X: @gomdori | 쉽지 않더라구요]','[x: @gomdori | 쉽지 않더라구요]','[tweet: @gomdori | 쉽지 않더라구요]']){
+  const scan=JSON.parse(run(`JSON.stringify(socialTagScan(${js(tag)}))`));
+  assert.equal(scan.tags.length,1,tag);
+  assert.equal(scan.tags[0].plan,'x',tag);
+  assert.equal(scan.text,'',tag);
+ }
+ // 짧은 두 단어 본문('쉽지 않더라구요')도 작성자 @gomdori의 X 글과 맞는다
+ assert.equal(run(`epLinkPost(W(),'x','@gomdori | 쉽지 않더라구요',[])?.id`),'x_dori');
+ run(`ui.tab='cm';ui.view={id:'cm_dori'};globalThis.__cm=cmView(W())`);
+ const cm=run('globalThis.__cm');
+ assert.doesNotMatch(cm,/\[Twitter:/);
+ assert.match(cm,/class=ep-card /);
+ assert.ok(cm.includes('X · 도리'),cm.slice(0,1200));
+ assert.ok(cm.includes('쉽지 않더라구요'));
+ assert.ok(cm.includes(`onclick="epGoX('x_dori')"`));
+ assert.ok(cm.indexOf('class=ep-card')<cm.indexOf('이도하씨 진짜 너무하십니다'));
+ // [X: ...]로 바꿔 저장해도 같은 카드로 바로 가는 링크가 된다
+ run(`W().posts.find(p=>p.id==='cm_dori').body=${js('[X: @gomdori | 쉽지 않더라구요]\n\n이도하씨 진짜 너무하십니다')};globalThis.__cm2=cmView(W())`);
+ const cm2=run('globalThis.__cm2');
+ assert.doesNotMatch(cm2,/\[X:/);
+ assert.match(cm2,/epGoX\('x_dori'\)/);
+ assert.equal((cm2.match(/class=ep-card /g)||[]).length,1,cm2.slice(0,1200));
+ // 인스타·유튜브 영문 별칭도 대소문자 무관하게 같은 플랫폼으로 읽힌다
+ assert.equal(JSON.parse(run(`JSON.stringify(socialTagScan('[Instagram: @siwoo.7 | 오랜 시간 제 곁을 지켜준 사람]').tags[0])`)).plan,'ig');
+ assert.equal(JSON.parse(run(`JSON.stringify(socialTagScan('[Insta: @siwoo.7 | 앞으로도 잘 부탁해요]').tags[0])`)).plan,'ig');
+ assert.equal(JSON.parse(run(`JSON.stringify(socialTagScan('[YouTube: 홈 개막전 하이라이트]').tags[0])`)).plan,'yt');
 });
