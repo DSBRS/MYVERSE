@@ -420,3 +420,55 @@ test('세계관이 아직 없을 때(예시 데이터 생성)에도 구단 표�
  f.run('const keep=S;S=undefined;const p=parse(b);S=keep;window.__p=JSON.stringify([p.bad||"",p.author,p.comments[0].t])');
  assert.deepEqual(JSON.parse(f.run('window.__p')),['','루나팬 [루멘]','[루멘] 댓글']);
 });
+
+/* ---------- 작성자 줄의 짧은 구단명 + [인물: id] ---------- */
+const AREnClub=`W().clubs.push({name:'아렌 브루인스',short:'아렌',en:'AREN BRUINS',emoji:'⚾',color:'#1F3A5F',sub:'#6f8fb5'})`;
+const authorCase=(who,title)=>`@: **커뮤니티**\n**작성일** 2026-11-21 11:23\n**${title}**\n작성자 | ${who}\n본문입니다.`;
+test('작성자 줄의 [루나]·[루나 래빗츠]·[아렌 브루인스]는 뒤에 [인물: id]가 붙어도 구단·인물로 읽고 미리보기 경고가 없다',()=>{
+ const f=fixture();
+ f.run(`W().clubs.push({name:'아렌 브루인스',short:'아렌',en:'AREN BRUINS',emoji:'⚾',color:'#1F3A5F',sub:'#6f8fb5'})`);
+ const cases=[
+  {who:'**분홍토끼** [루나] [인물: pink_rabbit]',title:'[루나] 이도하 결혼 발표',author:'분홍토끼',club:'루나 래빗츠',person:'text:pink_rabbit'},
+  {who:'**분홍토끼** [루나 래빗츠] [인물: pink_rabbit]',title:'[루나] 이도하 결혼 발표',author:'분홍토끼',club:'루나 래빗츠',person:'text:pink_rabbit'},
+  {who:'**네이비곰** [아렌 브루인스] [인물: navy_bear]',title:'[아렌] 이도하 예비 신부님 아렌팬이래',author:'네이비곰',club:'아렌 브루인스',person:'text:navy_bear'},
+  {who:'**분홍토끼** [인물: pink_rabbit] [루나]',title:'[루나] 이도하 결혼 발표',author:'분홍토끼',club:'루나 래빗츠',person:'text:pink_rabbit'}
+ ];
+ for(const c of cases){
+  const block=authorCase(c.who,c.title);
+  const parsed=JSON.parse(f.run(`JSON.stringify(parse(${JSON.stringify(block)}))`));
+  assert.equal(parsed.author,c.author,`${c.who} author`);
+  assert.equal(parsed.cmAuthorClub,c.club,`${c.who} club`);
+  assert.equal(parsed.cmPersonHint,c.person,`${c.who} person`);
+  const warns=JSON.parse(f.run(`(()=>{const p=parse(${JSON.stringify(block)});const pw={...W(),posts:[]};return JSON.stringify(pvWarns(W(),p,pw,[]))})()`));
+  assert.deepEqual(warns,[],`${c.who} 경고 없음`);
+  const pv=f.run(`ui.pv={blocks:[${JSON.stringify(block)}]};pvHtml(W())`);
+  assert.doesNotMatch(pv,/양식 확인/,`${c.who} 미리보기 경고 상자 없음`);
+  assert.doesNotMatch(pv,/등록된 구단이 아니어서/);
+  assert.ok(pv.includes(c.author));
+ }
+ // 실제 등록 뒤에도 작성자 이름·구단·인물이 깔끔하게 남는다
+ const blocks=cases.map(c=>authorCase(c.who,c.title));
+ assert.equal(f.run(`reg(W(),${JSON.stringify(blocks)},postNow(),'test').errors`),undefined);
+ const posts=JSON.parse(f.run('JSON.stringify(W().posts)'));
+ assert.deepEqual(posts.map(p=>p.author),cases.map(c=>c.author));
+ assert.deepEqual(posts.map(p=>p.cmPerson),cases.map(c=>c.person));
+ assert.deepEqual(posts.map(p=>f.run(`cmIdentity.get(W(),${JSON.stringify(p.cmPerson)}).club`)),cases.map(c=>c.club));
+ for(const [i,c] of cases.entries()){
+  const tone=JSON.parse(f.run(`JSON.stringify(cmIdentity.tone(cmIdentity.clubOf(W(),${JSON.stringify(c.club)}).color))`));
+  const html=f.run(`cmIdentity.name(W(),W().posts[${i}].author,W().posts[${i}],W().posts[${i}])`);
+  assert.match(html,/class=cm-name/,c.who);
+  assert.match(html,new RegExp(tone.light),c.who);
+  assert.doesNotMatch(html,/\[루나|\[아렌|\[인물|pink_rabbit|navy_bear/,c.who);
+ }
+});
+test('작성자 [구단명]·[인물: id]은 앞뒤 어느 순서든 읽고 등록되지 않은 말머리는 남긴다',()=>{
+ const f=fixture();
+ f.run(AREnClub);
+ const who=t=>JSON.parse(f.run(`JSON.stringify(cmIdentity.authorTokens(W(),${JSON.stringify(t)}))`));
+ assert.deepEqual(who('분홍토끼 [루나] [인물: pink_rabbit]'),{t:'분홍토끼',club:'루나 래빗츠',person:'text:pink_rabbit',ip:''});
+ assert.deepEqual(who('분홍토끼 [루나 래빗츠] [인물: pink_rabbit]'),{t:'분홍토끼',club:'루나 래빗츠',person:'text:pink_rabbit',ip:''});
+ assert.deepEqual(who('분홍토끼 [인물: pink_rabbit] [루나]'),{t:'분홍토끼',club:'루나 래빗츠',person:'text:pink_rabbit',ip:''});
+ assert.deepEqual(who('[아렌] [인물: navy_bear] 네이비곰'),{t:'네이비곰',club:'아렌 브루인스',person:'text:navy_bear',ip:''});
+ assert.deepEqual(who('분홍토끼 [후기]'),{t:'분홍토끼 [후기]',club:'',person:'',ip:''});
+ assert.deepEqual(who('[루나]'),{t:'[루나]',club:'',person:'',ip:''});
+});

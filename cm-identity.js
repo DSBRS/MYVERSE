@@ -136,24 +136,40 @@ const cmIdentity=(()=>{
   }
   return {t:t.replace(/^\s+/,''),club,person,ip,op};
  }
- // `작성자 | **닉네임** [구단명]` — a `[구단명]` before or after the nickname colours the author, not the name.
+ // `작성자 | **닉네임** [구단명] [인물: id]` — a `[구단명]`·`[인물: id]`·`[IP: ...]` before or after the nickname
+ // (in any order) colours the author or links the person, not the name. Short club names like `[루나]` work too.
  // A `[말머리]` that is not one of the world's clubs stays in the nickname.
  function authorTokens(w,text){
-  let t=String(text??'').trim(),club='';
-  if(!w||!t)return {t,club};
-  for(let guard=0;guard<4;guard++){
-   const m=t.match(/^\[([^\[\]]+)\]\s*/),rest=m?t.slice(m[0].length):'';
-   const c=m&&rest.trim()?titleClub(w,'['+m[1]+']'):null;
-   if(!c)break;
-   club=club||c.name;t=rest;
+  let t=String(text??'').trim(),club='',person='',ip='';
+  if(!w||!t)return {t,club,person,ip};
+  const read=inner=>{
+   const md=inner.match(/^(인물|IP)\s*:\s*(.*)$/i);
+   if(!md)return false;
+   if(/^ip$/i.test(md[1])){
+    const v=md[2].trim();if(!validIp(v))return false;
+    ip=ip||v;return true;
+   }
+   const v=md[2].trim();if(!/^[a-zA-Z0-9_-]{1,80}$/.test(v))return false;
+   person=person||'text:'+v;return true;
+  };
+  for(let guard=0;guard<8;guard++){
+   let changed=false;
+   const lead=t.match(/^\[([^\[\]]+)\]\s*(?=\S)/);
+   if(lead){
+    const inner=lead[1].trim(),rest=t.slice(lead[0].length);
+    if(read(inner)){t=rest;changed=true}
+    else{const c=titleClub(w,'['+inner+']');if(c){club=club||c.name;t=rest;changed=true}}
+   }
+   if(changed)continue;
+   const tail=t.match(/\s*\[([^\[\]]+)\]\s*$/);
+   if(tail&&t.slice(0,tail.index).trim()){
+    const inner=tail[1].trim(),rest=t.slice(0,tail.index);
+    if(read(inner)){t=rest;changed=true}
+    else{const c=titleClub(w,'['+inner+']');if(c){club=club||c.name;t=rest;changed=true}}
+   }
+   if(!changed)break;
   }
-  for(let guard=0;guard<4;guard++){
-   const m=t.match(/\s*\[([^\[\]]+)\]\s*$/),rest=m?t.slice(0,m.index):'';
-   const c=m&&rest.trim()?titleClub(w,'['+m[1]+']'):null;
-   if(!c)break;
-   club=club||c.name;t=rest;
-  }
-  return {t:t.trim(),club};
+  return {t:t.trim(),club,person,ip};
  }
  function toneStyle(w,club){
   const color=tone(clubOf(w,club)?.color);
@@ -252,9 +268,12 @@ const cmIdentity=(()=>{
   if(fields['인물 ID']!==undefined){if(!/^[a-zA-Z0-9_-]{1,80}$/.test(fields['인물 ID']))throw Error('인물 ID는 영문·숫자·하이픈·밑줄 1~80자로 입력하세요.');p.cmPersonHint='text:'+fields['인물 ID'];}
   if(fields['가상 IP']!==undefined){if(!validIp(fields['가상 IP']))throw Error('가상 IP 형식을 확인하세요. 예: 223.38');p.cmIpHint=fields['가상 IP'];}
   if(w){
-   // `작성자 | **닉네임** [구단명]`: 이름에서 떼어 내 작성자 구단으로 쓴다.
+   // `작성자 | **닉네임** [구단명] [인물: id]`: 이름에서 떼어 내 작성자 구단·인물로 쓴다(순서는 상관없음).
    const who=authorTokens(w,p.author);
-   if(who.club){p.cmAuthorClub=who.club;p.author=who.t}
+   if(who.club||who.person||who.ip)p.author=who.t;
+   if(who.club)p.cmAuthorClub=who.club;
+   if(who.person&&!p.cmPersonHint)p.cmPersonHint=who.person;
+   if(who.ip&&!p.cmIpHint)p.cmIpHint=who.ip;
   }
   for(const c of p.comments){
    const meta=metaTokens(w,c.t);
@@ -285,7 +304,9 @@ const cmIdentity=(()=>{
   });
   // 작성자 구단: 화면에서 고른 구단 → `작성자 | **닉네임** [구단명]` → 제목 말머리 구단 순.
   const who=authorTokens(w,p.author);
-  if(who.club)p.author=who.t;
+  if(who.club||who.person||who.ip)p.author=who.t;
+  if(who.person&&!p.cmPersonHint)p.cmPersonHint=who.person;
+  if(who.ip&&!p.cmIpHint)p.cmIpHint=who.ip;
   const chosen=author&&author.club!==undefined;
   let club=chosen?String(author.club):String(p.cmAuthorClub||who.club||'');
   if(!club){
@@ -303,5 +324,5 @@ const cmIdentity=(()=>{
  function editPlan(w,p,g){
   try{return plan(w,[spec('e',p,g('e_a').value.trim()||p.author,g),...p.comments.map((c,i)=>spec('ec_'+i,c,g('e_ca'+i)?.value.trim()||c.a,g))],true)}catch(e){alert(e.message);return null}
  }
- return {validIp,tone,toneStyle,clubOf,clubName,titleClub,metaTokens,tag,paintNick,clubField,prepare,plan,commit,get,ip,name,isOp,opText,fields,select,refreshComposers,spec,read,parseMetadata,importPlan,importCommit,editPlan};
+ return {validIp,tone,toneStyle,clubOf,clubName,titleClub,metaTokens,authorTokens,tag,paintNick,clubField,prepare,plan,commit,get,ip,name,isOp,opText,fields,select,refreshComposers,spec,read,parseMetadata,importPlan,importCommit,editPlan};
 })();
