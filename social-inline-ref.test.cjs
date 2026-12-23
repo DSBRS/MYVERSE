@@ -211,10 +211,10 @@ test('이야기(EP)에서도 [X:]·[커뮤:] 태그가 X 게시물 카드로 연
  assert.equal(run(`JSON.stringify(epTokens('{{x:x_moon}}'))`),JSON.stringify([{id:'x_moon',platform:'x',line:0}]));
 });
 
-test('FULL_FORM_TEXT(v60)와 관리 탭 도움말에 X·커뮤니티·에타의 모든 연결 태그 카드 안내가 있다',()=>{
+test('FULL_FORM_TEXT(v61)와 관리 탭 도움말에 X·커뮤니티·에타의 모든 연결 태그 카드 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v60 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v61 기준\)\]/);
  assert.ok(form.includes('X·커뮤니티·에타 본문에서도 [인스타: @아이디 | 키워드]'));
  for(const tag of ['[인스타: @아이디 | 키워드]','[인스스: @아이디 | 스토리 키워드]','[X: @아이디 | 키워드]','[커뮤니티: 글 제목]','[에타: 글 제목]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널 | 키워드]','[인스타 DM: @아이디 | 메시지 키워드]','[기사: 기사 제목]'])assert.ok(form.includes(tag),tag);
  assert.ok(form.includes('연결된 게시물을 찾을 수 없어요'));
