@@ -277,7 +277,7 @@ html.mv-keyboard nav,html.mv-keyboard .mv-dock,html.mv-keyboard .fab{visibility:
 .ep-card-go{display:block;font-size:12px;font-weight:800;color:var(--ep-ac);margin-top:8px}
 .ep-card-gone{border-style:dashed;background:none;color:var(--mut);cursor:default}
 .ep-card-gone b{display:block;font-size:14px;color:var(--fg);margin-bottom:3px}
-.ep-card-dm-prev{display:grid;gap:4px;margin-top:8px}
+.ep-card-dm-prev{display:grid;gap:4px;margin-top:8px}.ep-tag-reply{display:inline-block;padding:1px 6px;border-radius:6px;background:var(--bg);border:1px solid var(--ln);font-size:10.5px;font-weight:700;color:var(--fg);vertical-align:1px}
 .ep-dm-line{display:flex;gap:6px;align-items:baseline;font-size:13px;line-height:1.5;min-width:0;color:var(--mut)}
 .ep-dm-line.ep-dm-hit{color:var(--fg)}
 .ep-dm-who{flex:none;font-weight:700;font-size:12px;color:var(--mut);white-space:nowrap}
@@ -1164,9 +1164,11 @@ function socialTagLookup(w,plan,inner,batch=[]){
  if(plan==='ms'){const p=msArticleHit(w,inner,batch);return p?{platform:'ms',post:p}:null}
  if(plan==='dm'){const hit=epDmHit(w,inner);return hit?{platform:'dm',hit}:null}
  if(plan==='yt'){const p=epLinkVideo(w,inner,batch);return p?{platform:'yt',post:p}:null}
- const post=epLinkPost(w,plan,inner,batch);return post?{platform:plan,post}:null;
+ const hit=epLinkPost(w,plan,inner,batch);if(!hit)return null;
+ const post=hit.post||hit;
+ return hit.comment?{platform:plan,post,comment:hit.comment,commentIndex:hit.commentIndex}:{platform:plan,post};
 }
-function socialRefKey(r){return r.platform==='dm'?`dm:${r.hit.thread.id}:${r.hit.msg&&r.hit.msg.id||''}`:`${r.platform}:${r.post.id}`}
+function socialRefKey(r){return r.platform==='dm'?`dm:${r.hit.thread.id}:${r.hit.msg&&r.hit.msg.id||''}`:`${r.platform}:${r.post.id}${r.comment?':c'+r.commentIndex:''}`}
 // 연결되는 글이 없는 태그는 대괄호 원문 대신 수수한 안내 카드로 남긴다.
 function socialMissCard(plan,inner){
  return `<div class="ep-card ep-card-gone"><span class=ep-card-kicker>${esc(EP_PLAT[plan]||plan)}</span><b>연결된 게시물을 찾을 수 없어요</b><span class=ep-card-sub>${esc(fwClip(inner))}</span></div>`;
@@ -1185,7 +1187,7 @@ function xpInlineRefs(w,p,tags=socialTagScan(p.body).tags,batch=[]){
   }
   if(r){
    const k=socialRefKey(r);if(seen.has(k))continue;seen.add(k);
-   const arg=r.platform==='dm'?`${r.hit.thread.id}${r.hit.msg&&r.hit.msg.id?':'+r.hit.msg.id:''}`:r.post.id;
+   const arg=r.platform==='dm'?`${r.hit.thread.id}${r.hit.msg&&r.hit.msg.id?':'+r.hit.msg.id:''}`:(r.comment?`${r.post.id}:c${r.commentIndex}`:r.post.id);
    // stop: 타임라인에서 카드를 누르면 바깥의 트윗 열기로 번지지 않게 event.stopPropagation()을 앞에 둔다.
    out.push(epCard(w,arg,false,r.platform,true));
    continue;
@@ -1740,7 +1742,7 @@ function epLinkMeaningWords(tails){
  }
  return out;
 }
-function epLinkPost(w,platform,query,batch){
+function epLinkPostTop(w,platform,query,batch){
  const raw=String(query||'').trim();if(!raw)return null;
  const strip=v=>String(v||'').replace(/^@/,'').trim().toLowerCase();
  const norm=v=>String(v??'').replace(/\s+/g,' ').trim().toLowerCase();
@@ -1780,6 +1782,53 @@ function epLinkPost(w,platform,query,batch){
  }
  return epPickBest(hits,batch);
 }
+// 상위 글에서 못 찾았을 때: 댓글·대댓글(‘re’ 사슬로 이어진 답글)까지 재귀로 찾아, 답글이 달린 원글을 돌려준다.
+// 흔한 말(EP_LINK_STOP)만 있는 태그는 댓글에서도 붙이지 않는다. 결과는 {id,post,comment,commentIndex,depth}.
+function epLinkComment(w,platform,query,batch=[]){
+ const raw=String(query||'').trim();if(!raw)return null;
+ const norm=v=>String(v??'').replace(/\s+/g,' ').trim().toLowerCase();
+ const strip=v=>String(v||'').replace(/^@/,'').trim().toLowerCase();
+ const tight=v=>norm(v).replace(/[\s\u2026\u22ef]+/g,'').replace(/\.{2,}/g,'');
+ const hasText=(txt,t)=>{const k=norm(t);if(!k)return false;if(txt.includes(k))return true;const g=tight(k);return g.length>=2&&tight(txt).includes(g)};
+ const parts=raw.split(/\s*[|｜]\s*/);
+ const who=parts.length>1?strip(parts[0]):'';
+ const tail=(parts.length>1?parts.slice(1):[raw.replace(/^@/,'')]).filter(x=>!epWhenPart(x)).map(norm).filter(Boolean);
+ if(!tail.length)return null;
+ const words=epLinkMeaningWords(tail);
+ if(!words.length)return null;
+ const key=tail.join(' ');
+ const authorIs=c=>{if(!who)return true;const ca=strip(c.a);if(ca===who)return true;const a=(w.accounts||[]).find(x=>strip(x.id)===ca);return !!a&&(strip(a.id)===who||strip(a.nick)===who)};
+ const score=txt=>{
+  if(hasText(txt,key))return words.length;
+  if(words.length<2)return 0;
+  const n=words.filter(x=>hasText(txt,x)).length;
+  return n>=2&&n>=Math.ceil(words.length/2)?n:0;
+ };
+ const hits=[],seen=new Set();
+ for(const p of w.posts||[]){
+  if(p.platform!==platform)continue;
+  const cs=Array.isArray(p.comments)?p.comments:[];
+  const visit=(c,i,depth)=>{
+   if(!c||typeof c!=='object'||seen.has(c))return;seen.add(c);
+   const txt=norm(socialTagScan(c.t).text);
+   const sc=txt?score(txt):0;
+   if(sc&&authorIs(c))hits.push({p,c,i,depth,sc});
+   for(const r of Array.isArray(c.replies)?c.replies:[]){const ri=cs.indexOf(r);if(ri>=0)visit(r,ri,depth+1)}
+  };
+  for(let i=0;i<cs.length;i++){
+   const c=cs[i];if(!c||typeof c!=='object')continue;
+   let d=0,cur=c,g=0;while(cur&&cur.re>=0&&g++<50&&cs[cur.re]){cur=cs[cur.re];d++}
+   visit(c,i,d);
+  }
+ }
+ if(!hits.length)return null;
+ const best=epPickBest([...new Set(hits.map(h=>h.p))],batch);
+ const pool=hits.filter(h=>h.p===best).sort((a,b)=>b.sc-a.sc||b.depth-a.depth||b.i-a.i);
+ const h=pool[0];
+ return {id:best.id,post:best,comment:h.c,commentIndex:h.i,depth:h.depth};
+}
+// 상위 글을 먼저 찾고(기존 정밀 매칭 그대로), 없을 때만 댓글·대댓글에서 찾는다.
+function epLinkPost(w,platform,query,batch=[]){return epLinkPostTop(w,platform,query,batch)||epLinkComment(w,platform,query,batch)}
 // `[유튜브: 검색어]` finds a video: title (exact, then partial) before caption, channel `|` title inside.
 function epLinkVideo(w,query,batch){
  const raw=String(query||'').trim();if(!raw)return null;
@@ -1846,7 +1895,7 @@ function caFind(w,ca,batch=[]){
  if(ca.target==='eta')return epCmHit(w,ca.query,batch,'eta');
  if(ca.target==='yt')return epLinkVideo(w,ca.query,batch);
  if(ca.target==='ms')return caMsHit(w,ca.query,batch);
- if(ca.target==='x'||ca.target==='ig'||ca.target==='ytc')return epLinkPost(w,ca.target,ca.query,batch);
+ if(ca.target==='x'||ca.target==='ig'||ca.target==='ytc'){const h=epLinkPost(w,ca.target,ca.query,batch);return h?(h.post||h):null}
  return null;
 }
 // `[인스타 DM: @아이디 | 메시지 키워드]`: 지정한 계정(1~2명)이 참여한 인스타 DM 대화방에서 키워드가 들어간 메시지를 찾는다.
@@ -1896,7 +1945,7 @@ function epDmHit(w,query){
 // onMiss(원문, 플랫폼, 내용)를 넘기면 연결되지 않은 태그를 받아 미리보기 경고에 쓴다.
 function resolveEpTags(w,body,batch=[],onMiss=null){
  const miss=(all,plan,q)=>{if(typeof onMiss==='function')onMiss(all,plan,q)};
- const link=(plan,platform)=>text=>epTagScan(text,plan,(all,q)=>{const hit=epLinkPost(w,platform,q,batch);if(!hit)miss(all,plan,q);return hit?epTokenOf(hit.id,platform):null});
+ const link=(plan,platform)=>text=>epTagScan(text,plan,(all,q)=>{const hit=epLinkPost(w,platform,q,batch);if(!hit)miss(all,plan,q);return hit?epTokenOf(hit.comment?hit.id+':c'+hit.commentIndex:hit.id,platform):null});
  let out=String(body??'');
  out=epTagScan(out,'cm',(all,name)=>{const hit=epCmHit(w,name,batch);if(!hit)miss(all,'cm',name);return hit?epTokenOf(hit.id,'cm'):null});
  // `[에타: 글 제목]` 외에 글 ID를 그대로 적은 경우(`[에타: 3f9a...]`)도 바로 연결한다.
@@ -3063,7 +3112,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v68 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v69 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
@@ -3771,10 +3820,20 @@ function epCard(w,id,inert,platform,stop){
   const act=inert?'':` role=button tabindex=0 onclick="${sp}epGoDm('${eventString(raw)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${sp}epGoDm('${eventString(raw)}')}"`;
   return `<div class="ep-card ep-card-dm" ${key}${act}><span class=ep-card-kicker>인스타 DM</span><b class=ep-card-title>${pair}</b><span class=ep-card-sub>${esc(sub)}</span>${lines?`<div class=ep-card-dm-prev>${lines}</div>`:''}<span class=ep-card-go>DM 열기 ›</span></div>`;
  }
- const p=w.posts.find(x=>x.id==id&&x.platform===pl);
+ const mref=String(id??'').match(/^(.*):c(\d+)$/),pid=mref?mref[1]:id,ci=mref?Number(mref[2]):-1;
+ const p=w.posts.find(x=>x.id==pid&&x.platform===pl);
  if(!p)return `<div class="ep-card ep-card-gone" data-scroll-key="epcard:${esc(id)}"><b>${EP_GONE[pl]}</b><span class=ep-card-sub>${EP_GONE_SUB[pl]}</span></div>`;
- const key=`data-scroll-key="epcard:${esc(p.id)}"`;
+ const rc=ci>=0&&Array.isArray(p.comments)?p.comments[ci]:null;
+ const key=`data-scroll-key="epcard:${esc(p.id)}${rc?':c'+ci:''}"`;
  const act=inert?'':` role=button tabindex=0 onclick="${sp}${EP_GO[pl]}('${eventString(p.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${sp}${EP_GO[pl]}('${eventString(p.id)}')}"`;
+ if(rc){
+  const isH=pl==='x'||pl==='ig'||pl==='igs',rawA=String(rc.a||'').trim(),ca=acc(w,rc.a);
+  const who=isH?((ca&&ca.nick&&ca.nick!==rawA&&ca.nick!==ca.id)?`${esc(ca.nick)} <span class=mut>@${esc(rawA)}</span>`:`@${esc(rawA.replace(/^@/,''))}`):esc(rawA||'익명');
+  const txt=String(rc.t||'').replace(/\s+/g,' ').trim().slice(0,120)||'내용 없음';
+  const par=socialTagScan(p.body).text.replace(/\s+/g,' ').trim()||String(p.title||'').replace(/\s+/g,' ').trim();
+  const sub=[EP_PLAT[pl],par?par.slice(0,50):''].filter(Boolean).join(' · ');
+  return `<div class="ep-card ep-card-reply" ${key}${act}><span class=ep-card-kicker>${esc(EP_PLAT[pl]||'')} · <span class=ep-tag-reply>답글</span> · ${who}</span><b class=ep-card-title>${esc(txt)}</b>${sub?`<span class=ep-card-sub>${esc(sub)}</span>`:''}<span class=ep-card-go>${EP_GO_LABEL[pl]} ›</span></div>`;
+ }
  if(pl==='x'){
   const ax=acc(w,p.author),excerpt=socialTagScan(p.body).text.replace(/\s+/g,' ').trim();
   const mc=p.mumu?mumuCard(p):null;
@@ -3888,13 +3947,15 @@ function epRefreshCards(){const w=W(),host=document.getElementById('ep-cards');i
 function epCardsHtml(w){
  const toks=epTokens(ui.epDraft?.body);
  return `<div class=ep-cards id=ep-cards><div class=ep-cards-head>삽입된 게시글 <span class=mut>${toks.length}개</span></div>${toks.length?toks.map((t,i)=>{
-  const p=w.posts.find(x=>x.id==t.id&&x.platform===t.platform);
+  const mref=String(t.id).match(/^(.*):c(\d+)$/),pid=mref?mref[1]:t.id,ci=mref?Number(mref[2]):-1;
+  const p=w.posts.find(x=>x.id==pid&&x.platform===t.platform);
   let name;
   if(t.platform==='dm'){
    const th=DM(w).find(x=>x.id==String(t.id).split(':')[0]);
    name=th?`@${(th.members||[]).join(' ↔ @')} · 메시지 ${(th.msgs||[]).length}개`:EP_GONE.dm;
   }
   else if(!p)name=EP_GONE[t.platform];
+  else if(ci>=0&&Array.isArray(p.comments)&&p.comments[ci]){const c=p.comments[ci];name='답글 · '+(c.a?'@'+String(c.a).replace(/^@/,'')+' ':'')+String(c.t||'').replace(/\s+/g,' ').trim().slice(0,40)}
   else if(t.platform==='cm'||t.platform==='yt'||t.platform==='ms')name=p.title||'제목 없음';
   else if(t.platform==='x')name='@'+(p.author||'')+' · '+String(p.body||'').replace(/\s+/g,' ').trim().slice(0,40);
   else if(t.platform==='ytc'){const ch=(CH(w)||[]).find(x=>x.id==p.ch),ex=String(p.body||'').replace(/\s+/g,' ').trim();name=((ch&&ch.name)||p.chn||'유튜브')+(ex?' · '+ex.slice(0,40):'')}

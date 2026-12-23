@@ -211,10 +211,10 @@ test('이야기(EP)에서도 [X:]·[커뮤:] 태그가 X 게시물 카드로 연
  assert.equal(run(`JSON.stringify(epTokens('{{x:x_moon}}'))`),JSON.stringify([{id:'x_moon',platform:'x',line:0}]));
 });
 
-test('FULL_FORM_TEXT(v68)와 관리 탭 도움말에 X·커뮤니티·에타의 모든 연결 태그 카드 안내가 있다',()=>{
+test('FULL_FORM_TEXT(v69)와 관리 탭 도움말에 X·커뮤니티·에타의 모든 연결 태그 카드 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v68 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v69 기준\)\]/);
  assert.ok(form.includes('X·커뮤니티·에타 본문에서도 [인스타: @아이디 | 키워드]'));
  for(const tag of ['[인스타: @아이디 | 키워드]','[인스스: @아이디 | 스토리 키워드]','[X: @아이디 | 키워드]','[커뮤니티: 글 제목]','[에타: 글 제목]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널 | 키워드]','[인스타 DM: @아이디 | 메시지 키워드]','[기사: 기사 제목]'])assert.ok(form.includes(tag),tag);
  assert.ok(form.includes('연결된 게시물을 찾을 수 없어요'));
@@ -257,4 +257,78 @@ test('[Twitter: @gomdori | 쉽지 않더라구요]처럼 영문 플랫폼 별칭
  assert.equal(JSON.parse(run(`JSON.stringify(socialTagScan('[Instagram: @siwoo.7 | 오랜 시간 제 곁을 지켜준 사람]').tags[0])`)).plan,'ig');
  assert.equal(JSON.parse(run(`JSON.stringify(socialTagScan('[Insta: @siwoo.7 | 앞으로도 잘 부탁해요]').tags[0])`)).plan,'ig');
  assert.equal(JSON.parse(run(`JSON.stringify(socialTagScan('[YouTube: 홈 개막전 하이라이트]').tags[0])`)).plan,'yt');
+});
+
+test('상위 X 글이 없을 때 댓글·대댓글에서 [Twitter: @gomdori | 쉽지 않더라구요]를 찾아 원글 카드로 연다 — v68',()=>{
+ const {run}=fixture();
+ run(`W().posts.push({id:'x_dori_parent',platform:'x',author:'luna_archive',authorNick:'루나 아카이브',body:'오늘 경기 어떻게 보셨어요?',time:40,comments:[
+  {a:'luna_fan',t:'역전승 최고였어요',re:-1,time:41},
+  {a:'another',t:'그쵸 ㅋㅋ',re:0,time:42},
+  {a:'gomdori',t:'쉽지 않더라구요',re:1,time:43}
+ ],imgs:[],likes:120,rt:4,views:900});
+ W().accounts.push({id:'gomdori',nick:'도리'});
+ W().posts.push({id:'cm_dori2',platform:'cm',author:'폭시스우승',title:'[루멘] 아렌팬들이 왜 도리한테 교육 부탁했는지 알겠다',body:${js('[Twitter: @gomdori | 쉽지 않더라구요]\n\n이도하씨 진짜 너무하십니다\n\n아내분 말씀 좀 들으세요')},imgs:[],comments:[],time:44,club:'루멘 폭시스'});`);
+ // 대댓글(re 사슬 깊이 2)에서 찾고, 원글 id를 돌려준다
+ const hit=JSON.parse(run(`(()=>{const h=epLinkPost(W(),'x','@gomdori | 쉽지 않더라구요',[]);return JSON.stringify(h?{id:h.id,post:h.post&&h.post.id,comment:h.comment&&h.comment.t,ci:h.commentIndex,depth:h.depth}:null)})()`));
+ assert.deepEqual(hit,{id:'x_dori_parent',post:'x_dori_parent',comment:'쉽지 않더라구요',ci:2,depth:2});
+ // 커뮤니티 상세: 답글 표시 카드에 작성자·답글 배지·댓글 글이 보이고, 누르면 원글 X 트윗으로 간다
+ run(`ui.tab='cm';ui.view={id:'cm_dori2'};globalThis.__cm=cmView(W())`);
+ const cm=run('globalThis.__cm');
+ assert.doesNotMatch(cm,/\[Twitter:/);
+ assert.match(cm,/class="ep-card ep-card-reply"/);
+ assert.ok(cm.includes('<span class=ep-tag-reply>답글</span>'));
+ assert.ok(cm.includes('@gomdori'));
+ assert.ok(cm.includes('도리'));
+ assert.ok(cm.includes('<b class=ep-card-title>쉽지 않더라구요</b>'));
+ assert.ok(cm.includes(`onclick="epGoX('x_dori_parent')"`));
+ assert.ok(cm.indexOf('class="ep-card ep-card-reply"')<cm.indexOf('이도하씨 진짜 너무하십니다'));
+ // 카드를 누르면 댓글이 달린 원글 X 게시물 상세가 열린다
+ run(`epGoX('x_dori_parent')`);
+ assert.equal(run('ui.tab'),'x');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(ui.view)')),{t:'post',id:'x_dori_parent'});
+ // 이야기·카드 토큰도 답글 위치(:c2)를 기억한다
+ assert.equal(run(`resolveEpTags(W(),${js('[Twitter: @gomdori | 쉽지 않더라구요]')})`),'{{x:x_dori_parent:c2}}');
+ const card=run(`epCard(W(),'x_dori_parent:c2',false,'x')`);
+ assert.match(card,/ep-card-reply/);
+ assert.match(card,/epGoX\('x_dori_parent'\)/);
+ assert.ok(card.includes('쉽지 않더라구요'));
+ // X 타임라인 인라인 카드도 같다
+ run(`globalThis.__p={id:'x_src',platform:'x',author:'luna_archive',body:${js('이거 봐\n[Twitter: @gomdori | 쉽지 않더라구요]')},time:45,comments:[],imgs:[],likes:1,rt:0};globalThis.__h=xp(W(),globalThis.__p,1)`);
+ const h=run('globalThis.__h');
+ assert.match(h,/ep-card-reply/);
+ assert.ok(h.includes(`onclick="event.stopPropagation();epGoX('x_dori_parent')"`));
+});
+
+test('상위 글이 있으면 댓글보다 상위 글을 먼저 고른다 — v68',()=>{
+ const {run}=fixture();
+ run(`W().posts.push(
+  {id:'x_top',platform:'x',author:'gomdori',authorNick:'도리',body:'쉽지 않더라구요',time:50,comments:[],imgs:[],likes:10,rt:1,views:50},
+  {id:'x_with_reply',platform:'x',author:'luna_archive',body:'다른 얘기',time:51,comments:[{a:'gomdori',t:'쉽지 않더라구요',re:-1,time:52}],imgs:[],likes:1,rt:0,views:5});`);
+ const hit=JSON.parse(run(`(()=>{const h=epLinkPost(W(),'x','@gomdori | 쉽지 않더라구요',[]);return JSON.stringify(h?{id:h.id,comment:!!h.comment}:null)})()`));
+ assert.deepEqual(hit,{id:'x_top',comment:false});
+ assert.equal(run(`resolveEpTags(W(),${js('[X: @gomdori | 쉽지 않더라구요]')})`),'{{x:x_top}}');
+});
+
+test('댓글 매칭에서도 흔한 말(EP_LINK_STOP)만 있는 태그는 엉뚱한 답글에 붙지 않는다 — v68',()=>{
+ const {run}=fixture();
+ run(`W().posts.push(
+  {id:'x_parent2',platform:'x',author:'luna_archive',body:'오늘도 화이팅',time:60,comments:[{a:'gomdori',t:'제가 그랬어요 진짜 너무 오늘',re:-1,time:61},{a:'gomdori',t:'쉽지 않더라구요',re:0,time:62}],imgs:[],likes:1,rt:0,views:5},
+  {id:'cm_sw',platform:'cm',author:'폭시스우승',title:'흔한 말 태그',body:${js('[Twitter: @gomdori | 제가]')},imgs:[],comments:[],time:63,club:'루멘 폭시스'});`);
+ assert.equal(run(`epLinkPost(W(),'x','@gomdori | 제가',[])`),null);
+ assert.equal(run(`epLinkComment(W(),'x','@gomdori | 제가',[])`),null);
+ assert.equal(run(`epLinkComment(W(),'x','@gomdori | 오늘 너무 진짜',[])`),null);
+ // 뜻 있는 말이 들어가면 그 답글을 찾는다
+ assert.equal(run(`epLinkPost(W(),'x','@gomdori | 쉽지 않더라구요',[])?.commentIndex`),1);
+ // 커뮤니티 상세에서는 엉뚱한 답글 카드가 붙지 않고 원문이 그대로 남는다
+ run(`ui.tab='cm';ui.view={id:'cm_sw'};globalThis.__cm=cmView(W())`);
+ const cm=run('globalThis.__cm');
+ assert.doesNotMatch(cm,/ep-card-reply/);
+ assert.doesNotMatch(cm,/epGoX\('x_parent2'\)/);
+ assert.ok(cm.includes('[Twitter: @gomdori | 제가]'));
+ // X 타임라인에서는 엉뚱한 답글 카드 대신 찾지 못했다는 안내 카드가 된다
+ run(`globalThis.__p={id:'x_src2',platform:'x',author:'luna_archive',body:${js('흔한 말만\n[Twitter: @gomdori | 제가]')},time:64,comments:[],imgs:[],likes:1,rt:0};globalThis.__h=xp(W(),globalThis.__p,1)`);
+ const h=run('globalThis.__h');
+ assert.match(h,/연결된 게시물을 찾을 수 없어요/);
+ assert.doesNotMatch(h,/ep-card-reply/);
+ assert.doesNotMatch(h,/epGoX\('x_parent2'\)/);
 });
