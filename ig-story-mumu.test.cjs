@@ -6,7 +6,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const code=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 
-// 인스타 스토리 무물(Q&A 스티커·답변 스토리) — v55
+// 인스타 스토리 무물(Q&A 스티커·답변 스토리) — v55·v56
 function fixture(){
  const store=new Map(),elements={};
  const localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
@@ -326,10 +326,10 @@ test('수정 화면에서 무물을 추가·변경·제거할 수 있고 일반 
  assert.equal(p.body,'평범한 스토리');
 });
 
-test('FULL_FORM_TEXT(v55)에 질문 스티커·답변 스토리 양식이 있고 그대로 파싱된다',()=>{
+test('FULL_FORM_TEXT(v56)에 질문 스티커·답변 스토리 양식이 있고 그대로 파싱된다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v55 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v56 기준\)\]/);
  assert.ok(form.includes('**무물** 질문 스티커'));
  assert.ok(form.includes('**무물** 답변 스토리'));
  assert.ok(form.includes('**무물제목** 무엇이든 물어보세요'));
