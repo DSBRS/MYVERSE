@@ -33,6 +33,7 @@ function fixture(){
   {id:'igs_moon',platform:'igs',author:'moonlight_luna',body:'오늘 경기 끝!',imgs:[],likes:30,comments:[],time:11},
   {id:'x_luna',platform:'x',author:'luna_archive',authorNick:'루나 아카이브',body:TWEET_BODY,time:12,comments:[],imgs:[],likes:12846,rt:4826,views:684621},
   {id:'x_moon',platform:'x',author:'moonlight_luna',authorNick:'달빛 루나',body:'저 결혼했어요ㅎㅎ',time:13,comments:[],imgs:[],likes:500,rt:20},
+  {id:'x_chain',platform:'x',author:'luna_archive',authorNick:'루나 아카이브',body:'오늘의 연결 카드\n[X: @moonlight_luna | 저 결혼했어요 ㅎㅎ]',time:1,comments:[],imgs:[]},
   {id:'cm1',platform:'cm',author:'아렌팬',title:'개막전 후기',body:'9회 역전승이었다.',imgs:[],comments:[],time:4,club:''},
   {id:'cm_wed',platform:'cm',author:'외야잔디',title:'[루나] 야 아카이브 결혼했대',body:CM_WED_BODY,imgs:[],comments:[],time:5,club:'루나 래빗츠'},
   {id:'eta1',platform:'eta',author:'익명',title:'중간고사 기간 도서관 자리',board:'자유게시판',body:'오늘도 만석이다.',likes:12,scrap:3,imgs:[],comments:[],time:3},
@@ -148,6 +149,13 @@ test('X 타임라인에서 [인스스:]·[X:]·[커뮤니티:]·[에타:]·[유�
  run(`globalThis.__p.body=${js('[인스타: @siwoo.7 | 오랜 시간 제 곁을 지켜준 사람]\n[인스타: siwoo.7 | 앞으로도 잘 부탁해요]')};globalThis.__dup=xp(W(),globalThis.__p,1)`);
  const dup=run('globalThis.__dup');
  assert.equal((dup.match(/class=ep-card /g)||[]).length,1,dup);
+});
+
+test('다른 글 본문에 들어 있는 같은 태그 원문은 그 글 내용으로 오인하지 않고 실제 @moonlight_luna 글을 찾는다',()=>{
+ const {run}=fixture();
+ // x_chain은 다른 사람(luna_archive) 글인데 본문에 같은 태그 문자열을 그대로 품고 있다.
+ assert.equal(run(`epLinkPost(W(),'x','@moonlight_luna | 저 결혼했어요 ㅎㅎ',[])?.id`),'x_moon');
+ assert.equal(run(`resolveEpTags(W(),${js('[트위터: @moonlight_luna | 저 결혼했어요 ㅎㅎ]')})`),'{{x:x_moon}}');
 });
 
 test('연결되는 글을 찾지 못한 태그는 대괄호 원문 대신 수수한 안내 카드로 남는다',()=>{
