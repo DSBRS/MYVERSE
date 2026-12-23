@@ -208,17 +208,17 @@ test('게시물 수정 화면은 X·인스타 작성자를 아이디(@ 없이)�
  assert.doesNotMatch(ed4,/id=e_nick/);
 });
 
-test('FULL_FORM_TEXT(v58)와 관리 탭 도움말에 닉네임·아이디 분리 문법이 있다',()=>{
+test('FULL_FORM_TEXT(v59)와 관리 탭 도움말에 닉네임·아이디 분리 문법이 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v58 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v59 기준\)\]/);
  assert.ok(form.includes('닉네임 (@아이디)'));
  assert.ok(form.includes('아이디 | 닉네임'));
  assert.ok(form.includes('@: X | 서아 (@seoa.daily)'));
  assert.ok(form.includes('@: X | seoa.daily | 서아'));
  assert.ok(form.includes('**닉네임** 서아'));
  const admin=run('adminView(W())');
- assert.match(admin,/계정 닉네임·아이디 분리 \(X·인스타그램·인스타 스토리\)/);
+ assert.match(admin,/계정 닉네임·아이디 분리 \(X·인스타그램·인스타 스토리·댓글\)/);
  assert.match(admin,/서아 \(@seoa\.daily\)/);
  assert.ok(admin.includes('아이디 (@ 없이)'));
  assert.ok(admin.includes('닉네임(선택)'));
