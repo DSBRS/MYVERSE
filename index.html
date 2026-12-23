@@ -832,6 +832,8 @@ function formWarnings(p){
  if(p.platform==='x'||p.platform==='cm'||p.platform==='eta'){
   const art=lines.find(line=>/^\s*기사\s*[|｜]/.test(line));
   if(art)add(`\`기사\` 줄을 읽지 못했어요 — ${fwCode(art)} · \`기사 | 열쇠말\`의 열쇠말은 영문 소문자·숫자·하이픈·밑줄로 적어 주세요`);
+  const openArt=lines.find(line=>/\[\s*(?:기사|M\s*스포츠|M\s*SPORTS|M스포츠|ms)\s*[:：]/i.test(line)&&!line.includes(']'));
+  if(openArt)add(`\`[기사: …\` 대괄호가 닫히지 않아 기사 카드로 연결되지 않아요 — ${fwCode(openArt)} · \`[기사: 기사 제목]\`처럼 \`]\`까지 적어 주세요`);
  }
  return out;
 }
@@ -1020,12 +1022,95 @@ function msRegister(w,p){
  delete p.msTime;
  msPress(w,p.outlet,p.author);
 }
-function msRefs(w,p){
- return (p.msRefs||[]).map(key=>{
-  const a=msByKey(w,key);
-  if(!a)return `<div class=ms-ref><span class=mut>M스포츠 · 기사 열람 불가</span><span>${esc(key)}</span></div>`;
-  return `<button class=ms-ref onclick="event.stopPropagation();msOpen('${eventString(a.id)}',true)"><span class=mut>M스포츠 · ${esc(a.outlet)}</span><strong>${esc(a.title)}</strong></button>`;
- }).join('');
+// 기사 제목 비교: 공백 정리·소문자로 맞추고, 말줄임표 문자 `…`와 `...`를 같은 표기로 본다.
+const msTitleNorm=v=>String(v??'').replace(/[\u2026\u22ef]/g,'...').replace(/\s+/g,' ').trim().toLowerCase();
+// 기사 ID(msKey) 또는 기사 제목으로 M스포츠 기사를 찾는다. 같은 배치의 기사를 먼저, 그다음 최신 순.
+function msArticleHit(w,query,batch=[]){
+ const raw=String(query??'').trim().replace(/^#/,'').trim();if(!raw)return null;
+ const q=msTitleNorm(raw),qt=q.replace(/\s+/g,'');
+ const seen=new Set(),pool=[];
+ for(const p of [...(batch||[]).slice().sort(postNewest),...(w&&w.posts||[]).slice().sort(postNewest)]){
+  if(!p||p.platform!=='ms'||seen.has(p.id))continue;
+  seen.add(p.id);pool.push(p);
+ }
+ const T=p=>msTitleNorm(p.title),TT=p=>T(p).replace(/\s+/g,'');
+ for(const test of [
+  p=>!!raw&&p.msKey===raw,
+  p=>T(p)===q,
+  p=>!!qt&&TT(p)===qt,
+  p=>!!q&&T(p).includes(q),
+  p=>!!q&&T(p).length>=4&&q.includes(T(p)),
+  p=>qt.length>=3&&TT(p).includes(qt),
+  p=>qt.length>=3&&TT(p).length>=4&&qt.includes(TT(p))
+ ]){const hit=pool.find(test);if(hit)return hit}
+ return null;
+}
+function msRefCard(a){return `<button class=ms-ref onclick="event.stopPropagation();msOpen('${eventString(a.id)}',true)"><span class=mut>M스포츠 · ${esc(a.outlet)}</span><strong>${esc(a.title)}</strong></button>`}
+function msGoneCard(label){return `<div class=ms-ref><span class=mut>M스포츠 · 기사 열람 불가</span><span>${esc(label)}</span></div>`}
+// `기사 | ID`로 붙인 참조(p.msRefs)를 기사 카드로 그린다. 없는 기사는 ‘열람 불가’ 카드.
+function msRefs(w,p,batch=[]){
+ return (p.msRefs||[]).map(key=>{const a=msArticleHit(w,key,batch);return a?msRefCard(a):msGoneCard(key)}).join('');
+}
+// 본문 속 `[기사: 제목]`·`[M스포츠: 제목/ID]` 태그를 찾는다(같은 줄 안에서 대괄호 깊이를 세어 짝이 맞는 `]`까지).
+// keep(q)가 true를 돌려주면 그 태그는 본문에 그대로 두고(커뮤니티·에타의 카드 연결용), 아니면 태그를 지워 본문을 정리한다.
+const MS_TAG_SRC='\\[\\s*(?:M스포츠|M\\s*SPORTS|M\\s*스포츠|기사|ms)\\s*[:：]\\s*';
+function msTagScan(body,keep){
+ const text=String(body??'');
+ const re=new RegExp(MS_TAG_SRC,'gi');
+ const refs=[];let out='',at=0,m;
+ while((m=re.exec(text))){
+  const start=m.index;let depth=0,close=-1;
+  for(let i=start;i<text.length;i++){
+   const ch=text[i];if(ch==='\n')break;
+   if(ch==='[')depth++;else if(ch===']'&&--depth===0){close=i;break}
+  }
+  if(close<0){re.lastIndex=start+m[0].length;continue}
+  const q=text.slice(start+m[0].length,close).trim();
+  if(!q){re.lastIndex=close+1;continue}
+  refs.push(q);
+  if(typeof keep==='function'&&keep(q)){re.lastIndex=close+1;continue}
+  let a=start,b=close+1,rep='';
+  while(a>0&&(text[a-1]===' '||text[a-1]==='\t'))a--;
+  while(b<text.length&&(text[b]===' '||text[b]==='\t'))b++;
+  const whole=(a===0||text[a-1]==='\n')&&(b===text.length||text[b]==='\n');
+  if(whole){if(b<text.length)b++;else if(a>0)a--;}
+  else rep=' ';
+  out+=text.slice(at,Math.max(at,a))+rep;at=b;re.lastIndex=close+1;
+ }
+ if(!at)return {text,refs};
+ const clean=(out+text.slice(at)).replace(/[ \t]{2,}/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').replace(/^\n+|\n+$/g,'');
+ return {text:clean,refs};
+}
+// X 타임라인·상세: 본문 태그를 기사 카드로 그린다(연결된 기사는 ms-ref 카드, 없는 기사는 ‘열람 불가’ 카드).
+// p.msRefs에 이미 있는 기사는 한 번만 그린다.
+function msInlineRefs(w,p,batch=[]){
+ const refs=msTagScan(p.body).refs;if(!refs.length)return '';
+ const seen=new Set(),miss=new Set(),out=[];
+ for(const key of p.msRefs||[]){const a=msArticleHit(w,key,batch);if(a)seen.add(a.id)}
+ for(const q of refs){
+  const a=msArticleHit(w,q,batch);
+  if(a){if(seen.has(a.id))continue;seen.add(a.id);out.push(msRefCard(a));continue}
+  const k=msTitleNorm(q);if(!k||miss.has(k))continue;miss.add(k);out.push(msGoneCard(q));
+ }
+ return out.join('');
+}
+// 커뮤니티·에타 상세: 본문의 연결된 태그는 cmb가 이야기 카드로 그리므로 여기서는 연결되지 않은 태그만
+// ‘열람 불가’ 카드로 남기고, 본문 태그와 같은 기사를 가리키는 p.msRefs 카드는 건너뛴다.
+function msDetailRefs(w,p,batch=[]){
+ const refs=msTagScan(p.body).refs;
+ const inlineIds=new Set(refs.map(q=>msArticleHit(w,q,batch)).filter(Boolean).map(a=>a.id));
+ const seen=new Set(),miss=new Set(),out=[];
+ for(const key of p.msRefs||[]){
+  const a=msArticleHit(w,key,batch);
+  if(!a){out.push(msGoneCard(key));continue}
+  if(inlineIds.has(a.id)||seen.has(a.id))continue;
+  seen.add(a.id);out.push(msRefCard(a));
+ }
+ for(const q of refs){
+  if(msArticleHit(w,q,batch))continue;
+  const k=msTitleNorm(q);if(!k||miss.has(k))continue;miss.add(k);out.push(msGoneCard(q));
+ }
+ return out.join('');
 }
 function msGo(tab,view){
  ui.tab=tab;ui.view=view;ui.story=null;ui.arm='';ui.msReply=null;render();
@@ -1172,7 +1257,7 @@ function msImportHelp(){
  <p>시각은 <code>**입력** YYYY-MM-DD HH:mm</code>, <code>**수정** YYYY-MM-DD HH:mm</code> 형식입니다. 입력 시각을 생략하면 일괄 등록의 기본 작성 시각을 사용합니다. 수정 시각의 기본값은 입력 시각입니다.</p>
  <p>수치를 넣으려면 <code>**조회수**</code>, <code>**좋아요**</code>, <code>**응원해요**</code>, <code>**축하해요**</code>, <code>**놀랐어요**</code> 뒤에 공백과 0 이상의 정수를 적습니다. 기본값은 0입니다. <code>**댓글 허용** ON</code>이 기본값이며, 댓글을 숨기려면 <code>OFF</code>를 사용합니다.</p>
  <p><code>**썸네일** 설명</code>과 본문 속 <code>[이미지 1: 설명]</code>은 사진 슬롯을 만듭니다(영상·동영상·비디오·사진으로 적어도 같은 슬롯). 슬롯 번호는 중복 없이 정하고, 실제 사진 파일은 기사 수정에서 올립니다.</p>
- <p>선택 항목인 <code>**댓글**</code> 아래에 <code>**닉네임** 내용</code>을 한 줄씩 적습니다. <code>ㄴ</code>을 깊이만큼 붙여 바로 위 갈래에 답글을 달고, 끝에 <code>| +12 -1</code>을 붙이면 초기 공감·비공감 수가 설정됩니다. X·커뮤니티·에타는 댓글 구역 앞에 <code>기사 | 기사ID</code>를 적어 기사를 붙일 수 있습니다.</p>
+ <p>선택 항목인 <code>**댓글**</code> 아래에 <code>**닉네임** 내용</code>을 한 줄씩 적습니다. <code>ㄴ</code>을 깊이만큼 붙여 바로 위 갈래에 답글을 달고, 끝에 <code>| +12 -1</code>을 붙이면 초기 공감·비공감 수가 설정됩니다. X·커뮤니티·에타는 댓글 구역 앞에 <code>기사 | 기사ID</code>를 적어 기사를 붙일 수 있고, 본문에 <code>[기사: 기사 제목]</code>·<code>[M스포츠: 기사ID]</code> 태그를 적어도 기사 카드로 연결됩니다.</p>
  <pre>${esc(MS_SAMPLE)}</pre></details>`;
 }
 function msStart(id){
@@ -1626,22 +1711,7 @@ function epCmHit(w,name,batch,platform='cm'){
  return null;
 }
 // `@: 댓글 추가 | M스포츠 | 기사 ID` 또는 `기사 제목`: 같은 배치의 글을 먼저, 그다음 최신 순.
-function caMsHit(w,query,batch=[]){
- const raw=String(query||'').trim();if(!raw)return null;
- const norm=v=>String(v??'').replace(/\s+/g,' ').trim().toLowerCase();
- const q=norm(raw),key=raw.replace(/^#/,'').trim();
- const seen=new Set(),pool=[];
- for(const p of [...(batch||[]).slice().sort(postNewest),...w.posts.slice().sort(postNewest)]){
-  if(!p||p.platform!=='ms'||seen.has(p.id))continue;
-  seen.add(p.id);pool.push(p);
- }
- for(const tier of [
-  pool.filter(p=>key&&p.msKey===key),
-  pool.filter(p=>norm(p.title)===q),
-  pool.filter(p=>q&&norm(p.title).includes(q))
- ]){if(tier.length)return tier[0]}
- return null;
-}
+function caMsHit(w,query,batch=[]){return msArticleHit(w,query,batch)}
 // `@: 댓글 추가` 블록을 실제 게시물로 바꾼다. 없는 글은 null(등록 단계에서 실패로 처리).
 function caFind(w,ca,batch=[]){
  if(!ca||!ca.query)return null;
@@ -2260,7 +2330,13 @@ function cmbBody(w,text){
  flush();
  return out;
 }
-const cmb=(p,w)=>p.body.split(/(\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\])/).map(s=>{const m=s.match(/^\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:/);if(m){const k=p.imgs.findIndex(x=>x.n==+m[1]);return k<0?'':slot(p,k,'cmi')}const world=w||W();return cmbBody(world,resolveEpTags(world,s))}).join('');
+const cmb=(p,w)=>{
+ const world=w||W();
+ // 본문의 `[기사: ...]` 태그 중 연결된 기사는 남겨 resolveEpTags가 이야기 카드로 그리고,
+ // 연결되지 않은 태그는 여기서 지워 ‘열람 불가’ 카드(msDetailRefs)로 보여 준다.
+ const scan=msTagScan(p.body,q=>!!msArticleHit(world,q));
+ return scan.text.split(/(\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\])/).map(s=>{const m=s.match(/^\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:/);if(m){const k=p.imgs.findIndex(x=>x.n==+m[1]);return k<0?'':slot(p,k,'cmi')}return cmbBody(world,resolveEpTags(world,s))}).join('');
+};
 const gridT=ps=>`<div class=grid>${ps.map(p=>{const s=p.imgs.find(x=>x.img&&IMG[x.img]);return s?`<div style="padding:0"><img src="${esc(IMG[s.img])}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`:`<div>${esc(p.body.slice(0,60))}</div>`}).join('')}</div>`;
 function icm(p,w){return replyTools.order(p.comments).map(({i,depth})=>{const c=p.comments[i],a=acc(w,c.a),left=depth?56+Math.min(depth-1,3)*16:16;return `<div class=row data-scroll-key="comment:${esc(p.id)}:${i}" style="flex-wrap:nowrap;align-items:flex-start;padding:6px 16px 6px ${left}px"><span onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,depth?24:32)}</span><div style="flex:1;min-width:0;font-size:14px"><b>${esc(a.id)}</b> <span class=pw>${fmtx(c.t)}</span><div class=mut style="cursor:pointer" onclick="rt('${eventString(p.id)}',${i})">답글 달기</div></div></div>${replyBox(p,w,i,'ig')}`}).join('')}
 // 무물 Q&A 카드: 질문 스티커(prompt)와 답변 스토리(answer). 스토리 배경 위에 얹어 그린다.
@@ -2575,7 +2651,7 @@ function cmc(p,w){
 }
 function xrep(p,w){const rows=replyTools.order(p.comments);return rows.map(({i},k)=>{const c=p.comments[i],a=acc(w,c.a),par=p.comments[c.re]?.a||p.author,nx=k<rows.length-1&&rows[k+1].depth>0,key='c'+p.id+i,rc=p.comments.filter(x=>x.re==i).length;
 return `<div class=xp data-scroll-key="comment:${esc(p.id)}:${i}" style="${nx?'border-bottom:0;padding-bottom:0':''}"><div class=ac onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,38)}${nx?'<div class=vl></div>':''}</div><div style="${nx?'padding-bottom:12px':''}"><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>@${esc(a.id)} · ${ago(ct(p,i,w),w)}</span><div class=mut>${mn(par)} 님에게 보내는 답글</div><div class=pw>${fmtx(c.t)}</div><div class=row style="justify-content:space-between;flex-wrap:nowrap;gap:0;color:var(--mut);font-size:12px;margin-top:6px"><span class=ab onclick="rt('${eventString(p.id)}',${i})">${I('chat',17)} ${rc||''}</span><span class=ab>${I('rt',17)}</span><span class=ab onclick="go(()=>W().liked['${key}']=!W().liked['${key}'])">${hi(w,{id:key},17)} ${w.liked[key]?1:''}</span><span class=ab>${I('bar',17)}</span><span class=ab>${I('share',17)}</span></div></div></div>${replyBox(p,w,i,'x')}`}).join('')}
-function xp(w,p,l){const a=acc(w,p.author);return `<div class=xp data-scroll-key="post:${esc(p.id)}" ${l?`onclick="ui.view={t:'post',id:'${eventString(p.id)}'};render()"`:''}><div onclick="event.stopPropagation();ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,38)}</div><div><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>@${esc(a.id)} · ${ago(p.time,w)}</span>${p.mumu?((xqDup(p)||!xqNorm(p.body))?'':`<div class=pw>${fmtx(p.body)}</div>`)+xqnaCard(p):`<div class=pw>${fmtx(p.body)}</div>`}${p.quote?qt(w,p):''}${msRefs(w,p)}${xims(p)}
+function xp(w,p,l){const a=acc(w,p.author),bx=msTagScan(p.body).text;return `<div class=xp data-scroll-key="post:${esc(p.id)}" ${l?`onclick="ui.view={t:'post',id:'${eventString(p.id)}'};render()"`:''}><div onclick="event.stopPropagation();ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,38)}</div><div><b>${esc(a.nick)}</b>${vf(a)} <span class=mut>@${esc(a.id)} · ${ago(p.time,w)}</span>${p.mumu?((xqDup(p)||!xqNorm(bx)||xqNorm(bx)===xqNorm(p.mumu.answer))?'':`<div class=pw>${fmtx(bx)}</div>`)+xqnaCard(p):`<div class=pw>${fmtx(bx)}</div>`}${p.quote?qt(w,p):''}${msRefs(w,p)}${msInlineRefs(w,p)}${xims(p)}
  <div class=row style="justify-content:space-between;flex-wrap:nowrap;gap:0;color:var(--mut);font-size:12px;margin-top:6px"><button type=button class="l ab reply-action" aria-label="댓글 쓰기" onclick="event.stopPropagation();ui.view={t:'post',id:'${eventString(p.id)}'};render()">${I('chat',17)} ${p.comments.length}</button><span class=ab>${I('rt',17)} ${n(p.rt)}</span><span class=ab><span onclick="event.stopPropagation();tgl('${eventString(p.id)}')">${hi(w,p,17)}</span><span onclick="event.stopPropagation();ui.lkl='${eventString(p.id)}';render()">${n(lk(w,p))}</span></span><span class=ab>${I('bar',17)} ${n(p.views||p.likes*9)}</span><span class=ab>${I('share',17)}</span></div>${etb(p)}</div></div>`}
 // Existing comments have no unread flag and are already read.
 function openCmPost(id){
@@ -2589,7 +2665,7 @@ function openCmPost(id){
 }
 function cmView(w){
  if(ui.view){const p=w.posts.find(x=>x.id==ui.view.id),c=clubOf(p.author,w);
-  return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(p.club||'커뮤니티')}</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${cmIdentity.name(w,p.author,p)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div class=cm-body>${cmb(p,w)}${msRefs(w,p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${eventString(p.id)}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${bcBar(p)}${cmpz(p,w,'cm')}${epBacklinks(w,p)}`}
+  return `<div class=top><button class=l onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(p.club||'커뮤니티')}</span></div><div class=sec><div style="font-size:18px;font-weight:700;line-height:1.35">${esc(p.title)}</div><div class=mut>${cmIdentity.name(w,p.author,p)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div><div class=sec><div class=cm-body>${cmb(p,w)}${msDetailRefs(w,p)}</div><div style="text-align:center;margin-top:10px"><button class=ab style="padding:6px 14px" onclick="tgl('${eventString(p.id)}')">${I('up',17,lkd(w,p))} 추천 ${n(lk(w,p))}</button></div>${etb(p)}</div><div class="sec" style="font-weight:700;font-size:15px">댓글 ${p.comments.length}</div>${cmc(p,w)}${bcBar(p)}${cmpz(p,w,'cm')}${epBacklinks(w,p)}`}
  let ps=vis(w,'cm').filter(p=>(ui.cf=='all'||p.club==ui.cf)&&(!ui.q||(p.title+p.body).includes(ui.q)));
  if(ui.sort=='hot')ps.sort((a,b)=>lk(w,b)-lk(w,a));
  return `<div class=top><span class=g>커뮤니티</span></div>${w.clubs.length?`<div class=chips><button class="${ui.cf=='all'?'on':''}" onclick="ui.cf='all';render()">전체</button>${w.clubs.map(c=>`<button class="${ui.cf==c.name?'on':''}" onclick="ui.cf='${eventString(c.name)}';render()">${badge(c,14)} ${esc(c.short)}</button>`).join('')}</div>`:''}
@@ -2638,7 +2714,7 @@ function openEtaPost(id){
  ui.view={id};render();
 }
 function etaRow(w,p){
- const preview=String(p.body||'').replace(/\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\]/g,' ').replace(/\s+/g,' ').trim();
+ const preview=msTagScan(p.body).text.replace(/\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\]/g,' ').replace(/\s+/g,' ').trim();
  const hasUnread=!!p.unread||(p.comments||[]).some(c=>c.unread);
  return `<div class=eta-row data-scroll-key="post:${esc(p.id)}" onclick="openEtaPost('${eventString(p.id)}')">
  <div class=eta-main><div class=eta-b>${esc(etaBoard(p))}${etaHot(p)?'<span class=eta-hot>HOT</span>':''}</div><div class=eta-t>${hasUnread?'<span class=cm-unread title="읽지 않은 글 또는 댓글" aria-label="읽지 않은 글 또는 댓글">N</span>':''}${esc(p.title||'제목 없음')}</div>${preview?`<div class=eta-p>${esc(preview)}</div>`:''}<div class=eta-m>${ago(p.time,w)} · ${esc(p.author||'익명')} · 조회 ${n(p.views)}</div></div>
@@ -2659,7 +2735,7 @@ function etaPostView(w,p){
  const b=etaBoard(p),liked=!!(w.liked&&w.liked[p.id]),scrapped=!!(w.scrapped&&w.scrapped[p.id]);
  return `<main class="eta eta-detail"><div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g>${esc(etaName(w))}</span><span class=mut>${esc(b)}</span><button class=l aria-label=수정 aria-pressed="${!!ui.edit}" style="${ui.edit?'color:var(--eta-ac)':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button></div>
  <div class=sec><div class=eta-head>${av({},32)}<div style="min-width:0"><b>${esc(p.author||'익명')}</b><div class=mut>${esc(b)} · ${ago(p.time,w)} · 조회 ${n(p.views)}</div></div></div>
- <h1 class=eta-title>${esc(p.title||'제목 없음')}</h1><div class=eta-body>${cmb(p,w)}${msRefs(w,p)}</div>
+ <h1 class=eta-title>${esc(p.title||'제목 없음')}</h1><div class=eta-body>${cmb(p,w)}${msDetailRefs(w,p)}</div>
  <div class=eta-acts><button type=button class="eta-like${liked?' on':''}" aria-pressed="${liked}" onclick="etaLike('${eventString(p.id)}')">${I('up',16,liked)} 공감 ${n(etaLikes(w,p))}</button><button type=button class="eta-like${scrapped?' on':''}" aria-pressed="${scrapped}" onclick="etaScrap('${eventString(p.id)}')">${I('star',16,scrapped)} 스크랩 ${n(etaScraps(w,p))}</button></div>${etb(p)}</div>
  <div class="sec" style="font-weight:700;font-size:15px">댓글 ${n((p.comments||[]).length)}</div>${etaComments(p,w)}${bcBar(p)}${cmpz(p,w,'eta')}${epBacklinks(w,p)}</main>`;
 }
@@ -2717,7 +2793,10 @@ const PV_TAG_LABEL={cm:'커뮤니티',eta:'에타',ig:'인스타',igs:'인스타
 function pvWarns(w,p,pvWorld,pvBatch){
  const out=[],add=m=>{if(m&&!out.includes(m))out.push(m)};
  if(!w||!p||p.bad)return out;
- const refs=()=>{for(const key of p.msRefs||[]){if(!msByKey(pvWorld,key))add(`\`기사 | ${key}\`에 맞는 M스포츠 기사를 찾지 못해 기사 카드가 “열람 불가”로 보여요`)}};
+ const refs=()=>{
+  for(const key of p.msRefs||[]){if(!msArticleHit(pvWorld,key))add(`\`기사 | ${key}\`에 맞는 M스포츠 기사를 찾지 못해 기사 카드가 “열람 불가”로 보여요`)}
+  for(const q of msTagScan(p.body).refs){if(!msArticleHit(pvWorld,q))add(`\`[기사: ${fwClip(q)}]\`에 맞는 M스포츠 기사를 찾지 못해 기사 카드가 “열람 불가”로 보여요`)}
+ };
  if(p.platform==='cm'){
   const t=String(p.title||'').match(/^\s*\[([^\[\]]+)\]/);
   if(t&&!cmIdentity.titleClub(w,'['+t[1]+']'))add(pvClubMsg(w,'말머리',t[1]));
@@ -2831,7 +2910,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v57 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v58 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
@@ -2842,6 +2921,7 @@ const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v57 기준)]
 - 인스타 스토리 무물: **무물**(질문 스티커/답변 스토리)·**무물제목**·**질문**·**질문자**·**답변**을 쓰거나 본문에 [무물: 질문 | 답변]·[무물질문: 질문]·[무물: 질문] 태그 (예시는 12~13번)
 - X 익명 질문함: **질문함**(익명 질문함 · 스핀스핀/페잉/에스크)·**질문**·**질문자**·**답변**을 쓰거나 본문에 [페잉: 질문 | 답변]·[스핀스핀: 질문 | 답변]·[에스크: 질문 | 답변] 태그 (예시는 14~15번)
 - 계정 닉네임·아이디 분리: 헤더에 '닉네임 (@아이디)' 또는 '아이디 | 닉네임'으로 쓰면(예: @: X | 서아 (@seoa.daily) · @: X | seoa.daily | 서아) 닉네임과 @아이디가 따로 표시돼요(인스타그램·인스타 스토리도 같아요). **닉네임** 서아 줄도 되고, 아이디만 쓰면 이미 정한 닉네임은 그대로 둬요
+- 기사 카드: X·커뮤니티·에타 본문에 [기사: 기사 제목] 또는 [M스포츠: 기사ID] 태그를 한 줄로 써도 M스포츠 기사 카드로 연결돼요(이미 올린 글도 자동 적용, 기존 기사 | 기사ID 줄과 함께 써도 돼요)
 
 ---
 
