@@ -51,7 +51,7 @@ test('관리 탭 일괄 업로드 영역에 전체 양식 복사 버튼과 안�
  assert.notEqual(view.indexOf('전체 양식 복사'),-1);
  assert.ok(view.indexOf('전체 양식 복사')<view.indexOf('<textarea id=ut'),'양식 복사 버튼은 입력창 가까이, 입력창보다 위에 있어요');
 });
-test('복사되는 양식에 v54 기준 11종과 2026-12-14 정정·에타 기사 카드·인스타 DM 카드·작성일 안내가 들어 있어요',()=>{
+test('복사되는 양식에 v55 기준 13종과 2026-12-14 정정·에타 기사 카드·인스타 DM 카드·인스타 스토리 무물·작성일 안내가 들어 있어요',()=>{
  const f=fixture();
  const form=f.run('FULL_FORM_TEXT');
  for(const s of [
@@ -63,16 +63,19 @@ test('복사되는 양식에 v54 기준 11종과 2026-12-14 정정·에타 기�
   '@: 댓글 추가 | 커뮤니티 | 글 제목','@: 댓글 추가 | 에타 | 글 제목',
   'EP.01 | 에피소드 제목','**작성일** YYYY-MM-DD HH:mm','오른쪽: 인물A','오른쪽: 인물B',
   '[커뮤니티: 게시글 제목]','[에타: 에타 글 제목]','[인스타: @아이디 | 캡션 또는 본문 키워드]',
-  '[인스스: @아이디 | 스토리 키워드]','[인스타 DM: @아이디 | 메시지 키워드]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널명 | 키워드]'
+  '[인스스: @아이디 | 스토리 키워드]','[인스타 DM: @아이디 | 메시지 키워드]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널명 | 키워드]',
+  '12) 인스타 스토리 무물 — 질문 스티커','13) 인스타 스토리 무물 — 답변 스토리','**무물** 질문 스티커','**무물** 답변 스토리',
+  '**무물제목** 무엇이든 물어보세요','**질문** 오늘 경기 어땠어요?','**질문자** 익명','**답변** 9회말 끝내기 역전승이었어요!',
+  '[무물: 질문 | 답변]·[무물질문: 질문]·[무물: 질문]'
  ])assert.ok(form.includes(s),s);
- assert.equal((form.match(/^\d+\) /gm)||[]).length,11);
+ assert.equal((form.match(/^\d+\) /gm)||[]).length,13);
  assert.ok(!form.includes('**[루멘 폭시스]**'),'댓글 [구단명]은 ** 밖에 있어야 해요');
 });
-test('복사되는 11종 양식이 v54 파서로 경고 없이 인식돼요',()=>{
+test('복사되는 13종 양식이 v55 파서로 경고 없이 인식돼요',()=>{
  const f=fixture(),form=f.run('FULL_FORM_TEXT'),sec=sections(form);
- assert.deepEqual(Object.keys(sec).sort((a,b)=>Number(a)-Number(b)),['1','2','3','4','5','6','7','8','9','10','11']);
+ assert.deepEqual(Object.keys(sec).sort((a,b)=>Number(a)-Number(b)),['1','2','3','4','5','6','7','8','9','10','11','12','13']);
  const P=n=>JSON.parse(f.run(`JSON.stringify(parse(${JSON.stringify(sec[n])}))`));
- const expected={'1':'ig','2':'igs','3':'dm','4':'x','5':'yt','6':'ytc','7':'ms','8':'cm','9':'eta','11':'story'};
+ const expected={'1':'ig','2':'igs','3':'dm','4':'x','5':'yt','6':'ytc','7':'ms','8':'cm','9':'eta','11':'story','12':'igs','13':'igs'};
  for(const [n,pl] of Object.entries(expected)){
   const p=P(n);
   assert.equal(p.bad,undefined,`${n}번: ${p.bad}`);
@@ -105,6 +108,8 @@ test('복사되는 11종 양식이 v54 파서로 경고 없이 인식돼요',()=
  const ms=P('7');assert.equal(ms.msKey,'m-sports-slug-01');assert.deepEqual(ms.msReactions,[0,120,45,12]);
  assert.equal(ms.msComments,true);assert.equal(ms.comments.length,2);assert.equal(ms.comments[0].up,12);
  const dm=P('3');assert.deepEqual(dm.members,['계정1','계정2']);assert.equal(dm.msgs.length,3);assert.ok(dm.msgs[1].media);
+ const muPrompt=P('12');assert.deepEqual(JSON.parse(f.run(`JSON.stringify(${JSON.stringify(muPrompt.mumu)})`)),{kind:'prompt',title:'무엇이든 물어보세요',question:'',asker:'',answer:''});
+ const muAnswer=P('13');assert.equal(muAnswer.mumu.kind,'answer');assert.equal(muAnswer.mumu.question,'오늘 경기 어땠어요?');assert.equal(muAnswer.mumu.asker,'익명');assert.equal(muAnswer.mumu.answer,'9회말 끝내기 역전승이었어요!');
  const st=P('11');assert.equal(st.no,'01');assert.equal(st.title,'에피소드 제목');
  assert.equal(st.date,'2026년 12월 20일');assert.equal(st.place,'잠실야구장');assert.equal(st.rightSpeaker,'인물A');
  for(const tag of ['[커뮤니티: 게시글 제목]','[에타: 에타 글 제목]','[인스타: @아이디 | 캡션 또는 본문 키워드]','[인스스: @아이디 | 스토리 키워드]','[인스타 DM: @아이디 | 메시지 키워드]','[유튜브: 영상 제목]','[유튜브 커뮤니티: 채널명 | 키워드]','[기사: 기사 제목]','[M스포츠: m-sports-slug-01]'])assert.ok(st.body.includes(tag),tag);

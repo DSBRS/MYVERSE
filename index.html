@@ -451,6 +451,28 @@ body:has(#app.dm-thread){padding-bottom:0}
 .bc-foot button{flex:1;min-width:120px;min-height:42px}
 .ms-bulk{margin:0 0 8px;min-height:38px}
 @media(max-width:420px){.bc-btn{font-size:11px;padding:6px 10px}.bc-foot button{flex:1 1 100%}}
+/* ---------- 인스타 스토리 무물 (Q&A 스티커) ---------- */
+.ov .bd.mu-bd{position:relative;padding:0;overflow:hidden}
+.ov .bd.mu-bd.has-img{background:#000}
+.mu-bg{display:block;width:100%;height:100%;object-fit:contain}
+.mu-desc{position:absolute;top:16px;left:0;right:0;padding:0 20px;font-size:13px;color:rgba(255,255,255,.78)}
+.mu-scrim{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(0,0,0,0) 0%,rgba(0,0,0,.42) 100%);pointer-events:none}
+.mu-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:26px 20px;text-align:center;overflow-y:auto}
+.mu-sticker{width:min(272px,80%);background:#fff;color:#1c1c1e;border-radius:16px;padding:18px 18px 14px;box-shadow:0 10px 28px rgba(0,0,0,.3);text-align:left}
+.mu-head{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.mu-qmark{width:22px;height:22px;border-radius:50%;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);color:#fff;font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.mu-kicker{font-size:12px;font-weight:700;color:#8e8e93;letter-spacing:.02em}
+.mu-title{font-size:19px;font-weight:800;line-height:1.3;color:#111;word-break:break-word}
+.mu-input{margin-top:12px;border:1px solid #dbdbdb;border-radius:12px;padding:9px 12px;font-size:13px;color:#8e8e93;background:#fafafa}
+.mu-qa{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}
+.mu-card{width:min(282px,84%);background:#fff;color:#1c1c1e;border-radius:16px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.3);text-align:left}
+.mu-band{display:flex;align-items:center;gap:6px;padding:9px 14px;background:#f0f0f2;border-bottom:1px solid #e6e6ea;font-size:12px;line-height:1.25}
+.mu-who{font-weight:800;color:#262626;flex:none}
+.mu-bandtitle{color:#8e8e93;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu-question{padding:14px 15px 15px;font-size:16px;font-weight:700;line-height:1.42;color:#111;word-break:break-word}
+.mu-empty{font-weight:500;color:#8e8e93}
+.mu-answer{max-width:90%;font-size:20px;font-weight:700;line-height:1.45;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5);word-break:break-word;white-space:pre-wrap}
+.mu-answer.mu-wait{font-size:13px;font-weight:600;color:rgba(255,255,255,.82);text-shadow:0 1px 6px rgba(0,0,0,.45)}
 </style></head><body><div id="app"></div>
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -576,6 +598,77 @@ function igCapSplit(v){
  const s=String(v??''),i=s.search(/[|｜]/);
  return i<0?{desc:s.trim(),cap:''}:{desc:s.slice(0,i).trim(),cap:s.slice(i+1).trim()};
 }
+/* ---------- 인스타 스토리 무물(Q&A 스티커) ---------- */
+const MUMU_TITLE='무엇이든 물어보세요';
+const igMumuNormKey=s=>String(s??'').replace(/\s+/g,'').replace(/^\*+|\*+$/g,'').toLowerCase();
+// 인스타 스토리 블록의 무물 메타 줄(`**무물**`·`**무물제목**`·`**질문**`·`**질문자**`·`**답변**`)과
+// 본문 속 `[무물: 질문 | 답변]`·`[무물질문: 질문]`·`[무물: 질문]` 태그를 읽어
+// {kind:'prompt'|'answer', title, question, asker, answer}로 모은다.
+// 질문·답변이 없으면 질문 스티커(prompt), 있으면 답변 스토리(answer)다.
+function igMumuParse(lines){
+ const L=Array.isArray(lines)?lines:[],out=[];
+ let found=false,hint='',title='',question='',asker='',answer='',cur=null;
+ const otherMeta=/^\s*(?:\*\*\s*(?:좋아요|좋아요\s*계정|작성일|조회수|리트윗|댓글|답글|기사|제목|영상\s*길이)\s*\*\*|(?:작성자|기사|인용)\s*[|｜]|\[\s*(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*[:：])/;
+ for(const raw of L){
+  const line=String(raw??'');
+  if(/\[\s*무물\s*(?:질문)?\s*[:：]/.test(line)){
+   let hit=false;
+   const rest=line.replace(/\[\s*(무물질문|무물)\s*[:：]\s*([^\]]*)\]/g,(m,kind,content)=>{
+    const q=kind==='무물질문'?String(content).trim():String(content).split('|')[0].trim();
+    const a=kind==='무물질문'?'':String(content).split('|').slice(1).join('|').trim();
+    // 이미 읽은 질문이 있으면 두 번째 태그는 건드리지 않고 글자 그대로 둔다.
+    if(question&&q&&q!==question)return m;
+    hit=true;found=true;
+    if(q&&!question)question=q;
+    if(a&&!answer)answer=a;
+    return '';
+   });
+   if(hit){if(rest.trim())out.push(rest);cur=null;continue}
+  }
+  let key='',val='';
+  const bm=line.match(/^\s*\*\*\s*([^*\n]{1,24}?)\s*\*\*\s*[:：]?\s*(.*)$/);
+  if(bm){key=igMumuNormKey(bm[1]);val=bm[2].trim()}
+  else{
+   const cm=line.match(/^\s*(무물\s*제목|무물제목|질문\s*제목|질문제목|질문\s*스티커|스티커\s*제목|질문자|보낸\s*사람|물어본\s*사람|무물\s*질문|무물질문|질문|답변|대답|무물)\s*[:：]\s*(.*)$/);
+   if(cm){key=igMumuNormKey(cm[1]);val=cm[2].trim()}
+  }
+  // 무물과 무관한 메타 줄(좋아요·이미지 슬롯 등)은 답변 이어쓰기를 끝내고 원래 줄로 돌려보낸다.
+  if(key&&!['무물','무물스토리','무물질문함','무물답변','무물제목','질문제목','질문스티커','스티커제목','질문','무물질문','질문자','보낸사람','물어본사람','답변','대답'].includes(key))key='';
+  if(otherMeta.test(line)){cur=null;out.push(line);continue}
+  if(key){
+   if(key==='무물'||key==='무물스토리'||key==='무물질문함'||key==='무물답변'){
+    found=true;
+    if(val){
+     if(/질문\s*스티커|질문\s*받|prompt/i.test(val))hint=hint||'prompt';
+     else if(/답변|대답|answer/i.test(val))hint='answer';
+     else if(!title)title=val;
+    }
+    cur=null;continue;
+   }
+   if(key==='무물제목'||key==='질문제목'||key==='질문스티커'||key==='스티커제목'){found=true;if(val)title=val;cur=val?null:'title';continue}
+   if(key==='질문'||key==='무물질문'){found=true;if(val)question=val;cur='q';continue}
+   if(key==='질문자'||key==='보낸사람'||key==='물어본사람'){found=true;if(val)asker=val;cur=val?null:'asker';continue}
+   if(key==='답변'||key==='대답'){found=true;if(val)answer=val;cur='a';continue}
+  }
+  if(cur){
+   if(!line.trim()){
+    if(cur==='a'){answer+='\n';continue}
+    cur=null;continue;
+   }
+   if(cur==='q')question+=(question?'\n':'')+line.trim();
+   else if(cur==='a')answer+=(answer&&!answer.endsWith('\n')?'\n':'')+line.trim();
+   else if(cur==='asker')asker+=(asker?'\n':'')+line.trim();
+   else if(cur==='title')title+=(title?'\n':'')+line.trim();
+   continue;
+  }
+  out.push(line);
+ }
+ if(!found)return {mumu:null,lines:L};
+ const hasQA=!!(question.trim()||answer.trim());
+ const kind=(hint==='answer'||hasQA)?'answer':'prompt';
+ const mumu={kind,title:title.trim()||MUMU_TITLE,question:kind==='answer'?question.trim():'',asker:kind==='answer'?(asker.trim()||'익명'):'',answer:kind==='answer'?answer.replace(/\n+$/,'').trim():''};
+ return {mumu,lines:out};
+}
 /* ---------- 양식 경고 ---------- */
 // 치명적 오류(bad)는 아니지만 등록 뒤 화면에서 깨져 보이는 양식 실수를 모은다.
 // 등록 자체는 막지 않는다: 의도한 표기라면 그대로 올릴 수 있어야 한다.
@@ -680,7 +773,10 @@ function parse(b){
  else if(em){p.platform='eta';p.board=String(em[1]||'').trim()||'자유게시판'}
  else if(/커뮤니티|게시판/.test(head))p.platform='cm';else return{bad:'플랫폼 인식 실패: '+head,raw:b};
  const ci=rest.findIndex(l=>/^\s*\*\*(댓글|답글)\*\*\s*$/.test(l)),main=ci<0?rest:rest.slice(0,ci),cl=ci<0?[]:rest.slice(ci+1),body=[];
- for(const l of main){let s;
+ // 인스타 스토리 블록이면 무물 메타 줄·태그를 먼저 걷어내 스토리 데이터로 모은다.
+ let mumuMain=main;
+ if(p.platform==='igs'){const mm=igMumuParse(main);if(mm.mumu){p.mumu=mm.mumu;mumuMain=mm.lines}}
+ for(const l of mumuMain){let s;
   if(p.platform==='cm'&&/^\s*\*\*(인물 ID|가상 IP)\*\*/.test(l)){(p.cmMetaLines ||= []).push(l);continue}
   if(p.platform==='eta'&&(s=l.match(/^\s*\*\*공감\*\*\s*([\d,]+)\s*(?:[|｜]\s*\*\*스크랩\*\*\s*([\d,]+))?\s*$/))){p.likes=+s[1].replace(/,/g,'');if(s[2]!=null)p.scrap=+s[2].replace(/,/g,'')}
   else if(p.platform==='eta'&&(s=l.match(/^\s*\*\*스크랩\*\*\s*([\d,]+)\s*$/))){p.scrap=+s[1].replace(/,/g,'')}
@@ -708,7 +804,7 @@ function parse(b){
  }
  const base=[];
  if(!p.author||((p.platform=='cm'||p.platform=='eta')&&!p.title))base.push('작성자/제목을 인식하지 못했습니다');
- if(!p.body&&!p.title&&!p.imgs.length)base.push('본문이 비어 있습니다');
+ if(!p.body&&!p.title&&!p.imgs.length&&!p.mumu)base.push('본문이 비어 있습니다');
  const warns=formWarnings(p);
  const lead=base.filter(w=>!warns.includes(w));
  if(lead.length)warns.unshift(...lead);
@@ -1323,7 +1419,7 @@ const epWhenPart=v=>{const s=String(v??'').trim();return !!s&&/\d/.test(s)&&/^(?
 // 인스타 게시물은 제목이 없고 본문(`p.body`) 없이 사진만 올린 경우가 흔하다.
 // 그때는 사진별 캡션(`p.imgs[i].cap`)을 이어 붙여 요약으로 쓰고, 둘 다 없으면 사진 수/`내용 없음`으로 돌아간다.
 const igCaps=p=>(Array.isArray(p&&p.imgs)?p.imgs:[]).map(s=>String(s&&s.cap||'').replace(/\s+/g,' ').trim()).filter(Boolean);
-function igSummary(p){const body=String(p&&p.body||'').replace(/\s+/g,' ').trim();return body||igCaps(p).join(' · ')}
+function igSummary(p){const body=String(p&&p.body||'').replace(/\s+/g,' ').trim();if(body)return body;const m=p&&p.mumu;if(m){if(m.kind!=='answer')return '[무물] '+(String(m.title||'').trim()||MUMU_TITLE);const q=String(m.question||'').replace(/\s+/g,' ').trim(),a=String(m.answer||'').replace(/\s+/g,' ').trim();return 'Q. '+(q||'질문')+(a?' · A. '+a:'')}return igCaps(p).join(' · ')}
 function igPostText(p){const s=igSummary(p);if(s)return s;const n=(Array.isArray(p&&p.imgs)?p.imgs:[]).length;return n?`사진 ${n}장`:'내용 없음'}
 function epLinkPost(w,platform,query,batch){
  const raw=String(query||'').trim();if(!raw)return null;
@@ -2044,14 +2140,29 @@ function cmbBody(w,text){
 const cmb=(p,w)=>p.body.split(/(\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\])/).map(s=>{const m=s.match(/^\[(?:이미지|영상|동영상|비디오|사진)\s*(\d+)\s*:/);if(m){const k=p.imgs.findIndex(x=>x.n==+m[1]);return k<0?'':slot(p,k,'cmi')}const world=w||W();return cmbBody(world,resolveEpTags(world,s))}).join('');
 const gridT=ps=>`<div class=grid>${ps.map(p=>{const s=p.imgs.find(x=>x.img&&IMG[x.img]);return s?`<div style="padding:0"><img src="${esc(IMG[s.img])}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`:`<div>${esc(p.body.slice(0,60))}</div>`}).join('')}</div>`;
 function icm(p,w){return replyTools.order(p.comments).map(({i,depth})=>{const c=p.comments[i],a=acc(w,c.a),left=depth?56+Math.min(depth-1,3)*16:16;return `<div class=row data-scroll-key="comment:${esc(p.id)}:${i}" style="flex-wrap:nowrap;align-items:flex-start;padding:6px 16px 6px ${left}px"><span onclick="ui.view={t:'prof',id:'${eventString(a.id)}'};render()">${av(a,depth?24:32)}</span><div style="flex:1;min-width:0;font-size:14px"><b>${esc(a.id)}</b> <span class=pw>${fmtx(c.t)}</span><div class=mut style="cursor:pointer" onclick="rt('${eventString(p.id)}',${i})">답글 달기</div></div></div>${replyBox(p,w,i,'ig')}`}).join('')}
-const sti=s=>{const o=s.imgs[0],im=o&&o.img&&IMG[o.img];return `<div class=bd style="${im?'background:#000;padding:0':''}">${im?`<img src="${esc(IMG[o.img])}" style="max-width:100%;max-height:100%;object-fit:contain">`:o?`<div style="opacity:.85">${esc(o.desc||'')}</div>`:''}</div><div style="padding:10px 16px 18px;text-align:center" onclick="event.stopPropagation()"><span class=pw>${fmt(s.body)}</span><div class=row style="justify-content:center;gap:8px;margin-top:8px"><span onclick="tgl('${eventString(s.id)}')">${hi(W(),s,24)}</span></div>${ui.edit?`<div class=row style="justify-content:center;margin-top:8px"><button onclick="sImg('${eventString(s.id)}',0)">${im?'사진 교체':'사진 추가'}</button>${im?`<button onclick="dImg('${eventString(s.id)}',0)">사진 삭제</button>`:''}<button onclick="ui.ed='${eventString(s.id)}';ui.story=null;render()">수정/삭제</button></div>`:''}</div>`};
+// 무물 Q&A 카드: 질문 스티커(prompt)와 답변 스토리(answer). 스토리 배경 위에 얹어 그린다.
+const mumuWho=m=>{const a=String(m&&m.asker||'').trim();return !a||/^익명/.test(a)?'익명':'@'+a.replace(/^@+/,'')};
+function mumuHtml(m){
+ if(!m)return '';
+ const title=String(m.title||'').trim()||MUMU_TITLE;
+ if(m.kind!=='answer'){
+  return `<div class="mu-sticker mu-prompt" data-mumu="prompt"><div class=mu-head><span class=mu-qmark>?</span><span class=mu-kicker>질문</span></div><div class=mu-title>${esc(title)}</div><div class=mu-input>무엇이든 입력해 보세요...</div></div>`;
+ }
+ const q=String(m.question||'').trim(),a=String(m.answer||'').trim();
+ return `<div class="mu-qa mu-answer-story" data-mumu="answer"><div class=mu-card><div class=mu-band><span class=mu-who>${esc(mumuWho(m))}</span><span class=mu-bandtitle>${esc(title)}</span></div><div class=mu-question>${q?fmt(q):'<span class=mu-empty>질문이 비어 있어요</span>'}</div></div>${a?`<div class=mu-answer>${fmt(a)}</div>`:'<div class="mu-answer mu-wait">답변을 기다리고 있어요</div>'}</div>`;
+}
+function mumuStage(s){
+ const o=(s.imgs||[])[0],im=o&&o.img&&IMG[o.img],desc=o&&!im?String(o.desc||'').trim():'';
+ return `<div class="bd mu-bd${im?' has-img':''}">${im?`<img class=mu-bg src="${esc(IMG[o.img])}" alt="">`:(desc?`<div class=mu-desc>${esc(desc)}</div>`:'')}<div class=mu-scrim></div><div class=mu-overlay>${mumuHtml(s.mumu)}</div></div>`;
+}
+const sti=s=>{const o=s.imgs[0],im=o&&o.img&&IMG[o.img],stage=s.mumu?mumuStage(s):`<div class=bd style="${im?'background:#000;padding:0':''}">${im?`<img src="${esc(IMG[o.img])}" style="max-width:100%;max-height:100%;object-fit:contain">`:o?`<div style="opacity:.85">${esc(o.desc||'')}</div>`:''}</div>`;return stage+`<div style="padding:10px 16px 18px;text-align:center" onclick="event.stopPropagation()"><span class=pw>${fmt(s.body)}</span><div class=row style="justify-content:center;gap:8px;margin-top:8px"><span onclick="tgl('${eventString(s.id)}')">${hi(W(),s,24)}</span></div>${ui.edit?`<div class=row style="justify-content:center;margin-top:8px"><button onclick="sImg('${eventString(s.id)}',0)">${im?'사진 교체':'사진 추가'}</button>${im?`<button onclick="dImg('${eventString(s.id)}',0)">사진 삭제</button>`:''}<button onclick="ui.ed='${eventString(s.id)}';ui.story=null;render()">수정/삭제</button></div>`:''}</div>`};
 const etb=p=>ui.edit?`<div class=row style="padding:4px 16px" onclick="event.stopPropagation()"><button onclick="event.stopPropagation();ui.ed='${eventString(p.id)}';render()">수정</button><button onclick="event.stopPropagation();dpost('${eventString(p.id)}')">${ui.arm=='p'+p.id?'정말 삭제':'삭제'}</button></div>`:'';
 function dpost(id){if(ui.arm!='p'+id){ui.arm='p'+id;return render()}const w=W(),p=FP(id);p.imgs.forEach(s=>s.img&&idel(s.img));w.posts=w.posts.filter(x=>x.id!=id);w.hashes=w.hashes.filter(h=>h!=p.h);w.uploads.forEach(u=>u.ids=u.ids.filter(x=>x!=id));ui.arm='';ui.view=null;save();render()}
-function appEd(){if(!ui.ed)return;const p=FP(ui.ed),g=id=>document.getElementById(id);if(!p||!g('e_b'))return;const time=readPostDate('e_tm');if(time===null)return false;const w=W(),identityPlan=p.platform==='cm'?cmIdentity.editPlan(w,p,g):null;if(p.platform==='cm'&&!identityPlan)return false;if(identityPlan)cmIdentity.commit(w,identityPlan);const nv=id=>+(g(id)||{value:0}).value||0;if(g('e_t'))p.title=g('e_t').value;p.author=g('e_a').value.trim()||(p.platform==='eta'?'익명':p.author);if(p.platform!='cm'&&p.platform!='eta'&&p.platform[0]!='y')ensure(w,p.author);p.body=g('e_b').value;if(p.platform=='x'&&g('e_q'))setQuote(w,p,g('e_q').value);if(p.platform=='eta'){const pick=g('e_board')?String(g('e_board').value||'').trim():'';const own=g('e_board_new')?String(g('e_board_new').value||'').trim():'';p.board=own||pick||etaBoard(p);p.likes=nv('e_l');if(g('e_s'))p.scrap=nv('e_s')}else if(p.platform=='cm'){p.club=(cmIdentity.titleClub(w,p.title)||{}).name||cmIdentity.clubName(w,p)||(clubOf(p.author,w)||{}).name||'';p.up=nv('e_l');p.likes=0}else p.likes=nv('e_l');p.views=nv('e_v');if(g('e_len'))p.len=g('e_len').value;if(g('e_r'))p.rt=nv('e_r');setPostTime(p,msDateField(p.time)===g('e_tm').value?p.time:time,w);p.imgs.forEach((s,k)=>{const el=g('e_id'+k);if(el)s.desc=String(el.value??'').trim();const ce=g('e_ic'+k);if(ce)s.cap=String(ce.value??'').trim()});p.comments.forEach((c,i)=>{if(g('e_ca'+i)){c.a=g('e_ca'+i).value.trim()||c.a;c.t=g('e_ct'+i).value;if(p.platform!='cm'&&p.platform!='eta'&&!(p.platform[0]=='y'&&c.op))ensure(w,c.a)}})}
+function appEd(){if(!ui.ed)return;const p=FP(ui.ed),g=id=>document.getElementById(id);if(!p||!g('e_b'))return;const time=readPostDate('e_tm');if(time===null)return false;const w=W(),identityPlan=p.platform==='cm'?cmIdentity.editPlan(w,p,g):null;if(p.platform==='cm'&&!identityPlan)return false;if(identityPlan)cmIdentity.commit(w,identityPlan);const nv=id=>+(g(id)||{value:0}).value||0;if(g('e_t'))p.title=g('e_t').value;p.author=g('e_a').value.trim()||(p.platform==='eta'?'익명':p.author);if(p.platform!='cm'&&p.platform!='eta'&&p.platform[0]!='y')ensure(w,p.author);p.body=g('e_b').value;if(p.platform==='igs'&&g('e_mk')){const mk=g('e_mk').value,mt=g('e_mt')?g('e_mt').value.trim():'',mq=g('e_mq')?g('e_mq').value.trim():'',mqa=g('e_mqa')?g('e_mqa').value.trim():'',ma=g('e_ma')?g('e_ma').value.trim():'';if(!mk&&!mt&&!mq&&!mqa&&!ma)delete p.mumu;else{const kind=mk||((mq||ma)?'answer':'prompt');p.mumu={kind,title:mt||MUMU_TITLE,question:kind==='answer'?mq:'',asker:kind==='answer'?(mqa||'익명'):'',answer:kind==='answer'?ma:''}}}if(p.platform=='x'&&g('e_q'))setQuote(w,p,g('e_q').value);if(p.platform=='eta'){const pick=g('e_board')?String(g('e_board').value||'').trim():'';const own=g('e_board_new')?String(g('e_board_new').value||'').trim():'';p.board=own||pick||etaBoard(p);p.likes=nv('e_l');if(g('e_s'))p.scrap=nv('e_s')}else if(p.platform=='cm'){p.club=(cmIdentity.titleClub(w,p.title)||{}).name||cmIdentity.clubName(w,p)||(clubOf(p.author,w)||{}).name||'';p.up=nv('e_l');p.likes=0}else p.likes=nv('e_l');p.views=nv('e_v');if(g('e_len'))p.len=g('e_len').value;if(g('e_r'))p.rt=nv('e_r');setPostTime(p,msDateField(p.time)===g('e_tm').value?p.time:time,w);p.imgs.forEach((s,k)=>{const el=g('e_id'+k);if(el)s.desc=String(el.value??'').trim();const ce=g('e_ic'+k);if(ce)s.cap=String(ce.value??'').trim()});p.comments.forEach((c,i)=>{if(g('e_ca'+i)){c.a=g('e_ca'+i).value.trim()||c.a;c.t=g('e_ct'+i).value;if(p.platform!='cm'&&p.platform!='eta'&&!(p.platform[0]=='y'&&c.op))ensure(w,c.a)}})}
 function saveEd(){if(appEd()===false)return;ui.ed=null;save();render()}
 function dcm(i){if(appEd()===false)return;if(ui.arm!='c'+i){ui.arm='c'+i;return render()}replyTools.remove(FP(ui.ed),i,W());ui.rt=null;ui.arm='';save();render()}
 function edHtml(w){const p=FP(ui.ed);if(!p){ui.ed=null;return''}const f=(id,l,v,t)=>`<label class=mut>${l}</label><input id=${id} value="${esc(v)}" ${t||''} style="width:100%;margin-bottom:6px">`;
-return `<div class=ov2><div class=top><button class=l onclick="ui.ed=null;render()">${I('back',24)}</button><span class=g>게시물 수정</span><button class=p onclick="saveEd()">저장</button></div><div class=sec>${p.platform=='cm'||p.platform=='yt'||p.platform=='eta'?f('e_t','제목',p.title||''):''}${f('e_a','작성자',p.author)}${p.platform==='eta'?'<div class=mut style="margin-bottom:6px">작성자를 비우면 익명으로 저장됩니다.</div>':''}${p.platform==='eta'?`<label class=mut for=e_board style="display:block">게시판</label><select id=e_board style="width:100%;margin-bottom:6px">${etaBoards(w).map(b=>`<option ${b===etaBoard(p)?'selected':''}>${esc(b)}</option>`).join('')}</select><input id=e_board_new placeholder="새 게시판 직접 입력(선택)" style="width:100%;margin-bottom:6px"><div class=mut>직접 입력하면 그 이름의 게시판으로 바뀝니다.</div>`:''}${p.platform==='cm'?`<div class=row>${cmIdentity.clubField(w,'e',cmIdentity.clubName(w,p),'e_a')}</div>`:''}${p.platform==='cm'?cmIdentity.fields(w,'e',p.cmPerson,p)+'<div class=mut>인물을 바꾸면 그 인물로 지정된 다른 글·댓글과 이름·색이 함께 바뀝니다. 별개 인물이면 새 인물을 선택하세요.</div>':''}<label class=mut>본문</label><textarea id=e_b>${esc(p.body)}</textarea>${p.platform=='x'?quotePicker(w,'e',p.quoteId,p.id):''}${f('e_l','좋아요/추천수',p.likes||p.up||0,'type=number')}${p.platform==='eta'?f('e_s','스크랩 수',p.scrap||0,'type=number'):''}${f('e_v','조회수',p.views||0,'type=number')}${p.platform=='yt'?f('e_len','영상 길이',p.len||''):''}${p.platform=='x'?f('e_r','리트윗',p.rt||0,'type=number'):''}${postDateInput('e_tm',p.time)}</div><div class=sec><b>이미지 슬롯</b>${p.imgs.map((s,k)=>`<div style="margin:4px 0"><div class=row style="flex-wrap:nowrap">${IMG[s.img]?`<img src="${esc(IMG[s.img])}" style="width:44px;height:44px;object-fit:cover">`:''}<span class=mut style="flex:1">${s.n}.</span><button onclick="sImg('${eventString(p.id)}',${k})">${IMG[s.img]?'교체':'추가'}</button>${IMG[s.img]?`<button onclick="dImg('${eventString(p.id)}',${k})">삭제</button>`:''}</div><input id=e_id${k} value="${esc(s.desc||'')}" placeholder="사진 묘사(선택)" style="width:100%;margin-top:4px">${p.platform==='ig'?`<input id=e_ic${k} value="${esc(s.cap||'')}" placeholder="사진 캡션(코멘트, 선택)" style="width:100%;margin-top:4px">`:''}</div>`).join('')}<button onclick="addSlot('${eventString(p.id)}')">+ 슬롯</button></div><div class=sec><b>댓글 ${p.comments.length}</b></div>${p.comments.map((c,i)=>`<div class=sec style="${c.re>=0?'margin-left:20px;background:var(--sub)':''}"><input id=e_ca${i} value="${esc(c.a)}" style="width:100%">${p.platform==='cm'?`<div class=row>${cmIdentity.clubField(w,'ec_'+i,cmIdentity.clubName(w,c),'e_ca'+i)}</div>`:''}${p.platform==='cm'?cmIdentity.fields(w,'ec_'+i,c.cmPerson,p):''}<textarea id=e_ct${i} style="min-height:60px;margin-top:4px">${esc(c.t)}</textarea><button onclick="dcm(${i})">${ui.arm=='c'+i?'정말 삭제':'삭제'}${c.re<0&&p.comments.some(x=>x.re==i)?' (답글 포함)':''}</button></div>`).join('')}</div>`}
+return `<div class=ov2><div class=top><button class=l onclick="ui.ed=null;render()">${I('back',24)}</button><span class=g>게시물 수정</span><button class=p onclick="saveEd()">저장</button></div><div class=sec>${p.platform=='cm'||p.platform=='yt'||p.platform=='eta'?f('e_t','제목',p.title||''):''}${f('e_a','작성자',p.author)}${p.platform==='eta'?'<div class=mut style="margin-bottom:6px">작성자를 비우면 익명으로 저장됩니다.</div>':''}${p.platform==='eta'?`<label class=mut for=e_board style="display:block">게시판</label><select id=e_board style="width:100%;margin-bottom:6px">${etaBoards(w).map(b=>`<option ${b===etaBoard(p)?'selected':''}>${esc(b)}</option>`).join('')}</select><input id=e_board_new placeholder="새 게시판 직접 입력(선택)" style="width:100%;margin-bottom:6px"><div class=mut>직접 입력하면 그 이름의 게시판으로 바뀝니다.</div>`:''}${p.platform==='cm'?`<div class=row>${cmIdentity.clubField(w,'e',cmIdentity.clubName(w,p),'e_a')}</div>`:''}${p.platform==='cm'?cmIdentity.fields(w,'e',p.cmPerson,p)+'<div class=mut>인물을 바꾸면 그 인물로 지정된 다른 글·댓글과 이름·색이 함께 바뀝니다. 별개 인물이면 새 인물을 선택하세요.</div>':''}<label class=mut>본문</label><textarea id=e_b>${esc(p.body)}</textarea>${p.platform==='igs'?`<label class=mut for=e_mk>무물 (인스타 스토리 전용)</label><select id=e_mk style="width:100%;margin-bottom:6px"><option value="" ${!p.mumu?'selected':''}>일반 스토리</option><option value="prompt" ${p.mumu&&p.mumu.kind!=='answer'?'selected':''}>무물 질문 스티커</option><option value="answer" ${p.mumu&&p.mumu.kind==='answer'?'selected':''}>무물 답변 스토리</option></select><input id=e_mt value="${esc(p.mumu?.title||'')}" placeholder="무물 제목 (기본: 무엇이든 물어보세요)" style="width:100%;margin-bottom:6px"><textarea id=e_mq placeholder="질문 (답변 스토리)" style="min-height:52px;margin-bottom:6px">${esc(p.mumu?.question||'')}</textarea><input id=e_mqa value="${esc(p.mumu?.asker&&p.mumu.asker!=='익명'?p.mumu.asker:'')}" placeholder="질문자 (비우면 익명)" style="width:100%;margin-bottom:6px"><textarea id=e_ma placeholder="답변 (답변 스토리)" style="min-height:64px">${esc(p.mumu?.answer||'')}</textarea><div class=mut style="margin-bottom:6px">질문 스티커는 질문 없이 ‘무엇이든 물어보세요’ 카드를 띄워요. 답변 스토리는 질문 카드와 답변을 함께 보여 줘요.</div>`:''}${p.platform=='x'?quotePicker(w,'e',p.quoteId,p.id):''}${f('e_l','좋아요/추천수',p.likes||p.up||0,'type=number')}${p.platform==='eta'?f('e_s','스크랩 수',p.scrap||0,'type=number'):''}${f('e_v','조회수',p.views||0,'type=number')}${p.platform=='yt'?f('e_len','영상 길이',p.len||''):''}${p.platform=='x'?f('e_r','리트윗',p.rt||0,'type=number'):''}${postDateInput('e_tm',p.time)}</div><div class=sec><b>이미지 슬롯</b>${p.imgs.map((s,k)=>`<div style="margin:4px 0"><div class=row style="flex-wrap:nowrap">${IMG[s.img]?`<img src="${esc(IMG[s.img])}" style="width:44px;height:44px;object-fit:cover">`:''}<span class=mut style="flex:1">${s.n}.</span><button onclick="sImg('${eventString(p.id)}',${k})">${IMG[s.img]?'교체':'추가'}</button>${IMG[s.img]?`<button onclick="dImg('${eventString(p.id)}',${k})">삭제</button>`:''}</div><input id=e_id${k} value="${esc(s.desc||'')}" placeholder="사진 묘사(선택)" style="width:100%;margin-top:4px">${p.platform==='ig'?`<input id=e_ic${k} value="${esc(s.cap||'')}" placeholder="사진 캡션(코멘트, 선택)" style="width:100%;margin-top:4px">`:''}</div>`).join('')}<button onclick="addSlot('${eventString(p.id)}')">+ 슬롯</button></div><div class=sec><b>댓글 ${p.comments.length}</b></div>${p.comments.map((c,i)=>`<div class=sec style="${c.re>=0?'margin-left:20px;background:var(--sub)':''}"><input id=e_ca${i} value="${esc(c.a)}" style="width:100%">${p.platform==='cm'?`<div class=row>${cmIdentity.clubField(w,'ec_'+i,cmIdentity.clubName(w,c),'e_ca'+i)}</div>`:''}${p.platform==='cm'?cmIdentity.fields(w,'ec_'+i,c.cmPerson,p):''}<textarea id=e_ct${i} style="min-height:60px;margin-top:4px">${esc(c.t)}</textarea><button onclick="dcm(${i})">${ui.arm=='c'+i?'정말 삭제':'삭제'}${c.re<0&&p.comments.some(x=>x.re==i)?' (답글 포함)':''}</button></div>`).join('')}</div>`}
 function eaHtml(w){const a=ga(ui.eda);if(!a){ui.eda=null;return''}const f=(id,l,v,t)=>`<label class=mut>${l}</label><input id=${id} value="${esc(v)}" ${t||''} style="width:100%;margin-bottom:6px">`;return `<div class=ov2><div class=top><button class=l onclick="ui.eda=null;render()">${I('back',24)}</button><span class=g>@${esc(a.id)} 프로필 편집</span><button class=p onclick="saveEa()">저장</button></div><div class=sec>${f('a_n','닉네임',a.nick)}${f('a_b','소개',a.bio||'')}${f('a_t','계정 유형',a.type||'')}${f('a_c','소속/응원 구단',a.club||'')}${f('a_f','팔로워',a.followers||0,'type=number')}${f('a_g','팔로잉',a.following||0,'type=number')}<label><input type=checkbox id=a_v ${a.verified?'checked':''}> 인증 배지</label></div></div>`}
 function saveEa(){const a=ga(ui.eda),g=id=>document.getElementById(id).value;a.nick=g('a_n');a.bio=g('a_b');a.type=g('a_t');a.club=g('a_c');a.followers=+g('a_f')||0;a.following=+g('a_g')||0;a.verified=document.getElementById('a_v').checked;ui.eda=null;save();render()}
 function dlBk(){mv.backup();document.getElementById('bkm').textContent='백업 다운로드를 요청했습니다.'}
@@ -2223,10 +2334,10 @@ if(mode=='eta')return `<div class=cpz data-composer-key="${esc(p.id)}:${rt}">${b
 if(mode=='ig')return `<div class=cpz data-composer-key="${esc(p.id)}:${rt}" style="border:0;padding:6px 16px">${ban}<div class=row style="flex-wrap:nowrap;font-size:11px;margin-bottom:4px" class=mut>${who}</div><div class=row style="flex-wrap:nowrap"><input id=cx_t value="${esc(pre)}" placeholder="댓글 달기..." style="flex:1;min-width:0;border:0;border-bottom:1px solid var(--ln);border-radius:0" onkeydown="if(event.key=='Enter'&&!event.isComposing)${sb}"><button class=l style="color:var(--ac);font-weight:700" onclick="${sb}">게시</button></div></div>`;
 if(mode=='x'){const ch=[...new Set([p.author,...p.comments.map(c=>c.a)])].slice(0,6).map(a=>`<span class=mn onclick="ins('@${esc(a)} ')">@${esc(a)}</span>`).join(' ');return `<div class=cpz data-composer-key="${esc(p.id)}:${rt}">${ban}<div class=mut style="margin-bottom:4px">${rt<0?mn(p.author)+' 님에게 보내는 답글':''}</div><div class=row style="flex-wrap:nowrap;margin-bottom:6px">${who}</div><textarea id=cx_t placeholder="답글 게시하기" style="min-height:60px;border:0;padding:4px 0">${esc(pre)}</textarea><div class=row style="justify-content:space-between"><span class=mut>멘션 ${ch}</span><button class=p style="border-radius:16px;padding:6px 16px" onclick="${sb}">답글</button></div></div>`}
 return `<div class=cpz data-composer-key="${esc(p.id)}:${rt}">${ban||'<div class=mut style="margin-bottom:4px">댓글 쓰기</div>'}<div class=row style="flex-wrap:nowrap;margin-bottom:6px">${who}</div><textarea id=cx_t placeholder="댓글을 입력하세요" style="min-height:70px"></textarea><div style="text-align:right;margin-top:6px"><button class=p onclick="${sb}">등록</button></div></div>`}
-function npPl(v){const note=document.getElementById('ms-share-note');if(note)note.hidden=v!=='x'&&v!=='cm'&&v!=='eta';const sq=document.getElementById('n_sq');if(sq)sq.style.display=v=='x'?'block':'none';document.getElementById('n_sa').style.display=v=='cm'||v=='eta'?'none':'flex';document.getElementById('n_sc').style.display=v=='cm'?'block':'none';const ec=document.getElementById('n_ec');if(ec)ec.style.display=v=='eta'?'block':'none'}
+function npPl(v){const note=document.getElementById('ms-share-note');if(note)note.hidden=v!=='x'&&v!=='cm'&&v!=='eta';const sq=document.getElementById('n_sq');if(sq)sq.style.display=v=='x'?'block':'none';document.getElementById('n_sa').style.display=v=='cm'||v=='eta'?'none':'flex';document.getElementById('n_sc').style.display=v=='cm'?'block':'none';const ec=document.getElementById('n_ec');if(ec)ec.style.display=v=='eta'?'block':'none';const mu=document.getElementById('n_mu');if(mu)mu.style.display=v=='igs'?'block':'none'}
 function npHtml(w){const L=w.last||{},pl=ui.np.pl,l=L.cm||{club:'',nick:'익명'},ac=pl=='x'?L.x:L.ig,o=(v,t)=>`<option value=${v} ${pl==v?'selected':''}>${t}</option>`;
-return `<div class=ov2><div class=top><button class=l onclick="ui.np=null;render()">${I('close',24)}</button><span class=g>새 게시물</span><button class=p onclick="npSave()">등록</button></div><div class=sec><select id=n_pl onchange="npPl(this.value)" style="margin-bottom:8px">${o('ig','인스타그램 게시물')}${o('igs','인스타그램 스토리')}${o('x','X')}${o('cm','커뮤니티')}${o('eta','에브리타임(에타)')}</select><div id=n_sa class=row style="display:${pl=='cm'||pl=='eta'?'none':'flex'};flex-wrap:nowrap;margin-bottom:8px"><select id=n_acc>${w.accounts.map(a=>`<option ${a.id==ac?'selected':''}>${esc(a.id)}</option>`).join('')}</select><input id=n_new placeholder="새 아이디(선택)" style="flex:1;min-width:0"></div><div id=n_sc style="display:${pl=='cm'?'block':'none'}"><div class=row style="flex-wrap:nowrap;margin-bottom:8px"><select id=n_club aria-label="응원 구단" onchange="cxClub(this,'n_nick')"><option value="" ${l.club===''?'selected':''}>구단 없음</option>${w.clubs.map(c=>`<option ${c.name==l.club?'selected':''}>${esc(c.name)}</option>`).join('')}</select><input id=n_nick class="cm-name cm-nick" style="${cmIdentity.toneStyle(w,l.club)}" value="${esc(l.nick)}" placeholder="닉네임"></div>${cmIdentity.fields(w,'n',l.person||'')}<input id=n_title placeholder="제목" value="${esc(ui.np.title||'')}" style="width:100%;margin-bottom:8px"></div><div id=n_ec style="display:${pl=='eta'?'block':'none'}"><div class=row style="flex-wrap:nowrap;margin-bottom:8px"><select id=n_eboard aria-label=게시판>${etaBoards(w).map(b=>`<option ${b===(ui.np.board||(w.last&&w.last.eta&&w.last.eta.board)||'자유게시판')?'selected':''}>${esc(b)}</option>`).join('')}</select><input id=n_enick placeholder="익명" value="${esc((w.last&&w.last.eta&&w.last.eta.nick)||'')}" style="flex:1;min-width:0"></div><div class=mut>게시판을 고르고 닉네임을 비우면 익명으로 올라갑니다.</div></div>${ui.np.msShare?`<div id=ms-share-note class="ms-share-note mut">M스포츠 기사 첨부 · ${esc(ui.np.title)}</div>`:''}<div id=n_sq style="display:${pl=='x'?'block':'none'}">${quotePicker(w,'n','',null)}</div>${postDateInput('n_tm',postNow(w))}<textarea id=n_body style="min-height:180px" placeholder="내용 (**볼드**, *이탤릭*, [이미지 1: 설명] 사용 가능)"></textarea></div></div>`}
-function npSave(){const w=W(),g=id=>document.getElementById(id).value.trim(),pl=g('n_pl'),body=g('n_body'),ref=(pl==='x'||pl==='cm'||pl==='eta')?ui.np.msShare:null,time=readPostDate('n_tm');if(time===null)return;let blk;if(pl=='eta'){const nick=g('n_enick')||'익명',bd=g('n_eboard')||'자유게시판',t=g('n_title').replace(/\n/g,' ');if(!t)return;blk='@: 에타 | '+bd+'\n\n**'+t+'**\n\n작성자 | **'+nick+'**\n\n'+body}else if(pl=='cm'){const nick=g('n_nick')||'익명',t=g('n_title').replace(/\n/g,' ');if(!t)return;blk='@: **커뮤니티**\n\n**'+t+'**\n\n작성자 | **'+nick+'**\n\n'+body}else{if(!body&&!ref)return;const id=(g('n_new')||g('n_acc')).replace(/^@/,'').replace(/\s/g,'');if(!id)return;LS(w)[pl=='x'?'x':'ig']=id;blk='@: **'+{ig:'Instagram',igs:'Instagram Story',x:'Twitter'}[pl]+' | '+id+'**\n\n'+body}
+return `<div class=ov2><div class=top><button class=l onclick="ui.np=null;render()">${I('close',24)}</button><span class=g>새 게시물</span><button class=p onclick="npSave()">등록</button></div><div class=sec><select id=n_pl onchange="npPl(this.value)" style="margin-bottom:8px">${o('ig','인스타그램 게시물')}${o('igs','인스타그램 스토리')}${o('x','X')}${o('cm','커뮤니티')}${o('eta','에브리타임(에타)')}</select><div id=n_sa class=row style="display:${pl=='cm'||pl=='eta'?'none':'flex'};flex-wrap:nowrap;margin-bottom:8px"><select id=n_acc>${w.accounts.map(a=>`<option ${a.id==ac?'selected':''}>${esc(a.id)}</option>`).join('')}</select><input id=n_new placeholder="새 아이디(선택)" style="flex:1;min-width:0"></div><div id=n_sc style="display:${pl=='cm'?'block':'none'}"><div class=row style="flex-wrap:nowrap;margin-bottom:8px"><select id=n_club aria-label="응원 구단" onchange="cxClub(this,'n_nick')"><option value="" ${l.club===''?'selected':''}>구단 없음</option>${w.clubs.map(c=>`<option ${c.name==l.club?'selected':''}>${esc(c.name)}</option>`).join('')}</select><input id=n_nick class="cm-name cm-nick" style="${cmIdentity.toneStyle(w,l.club)}" value="${esc(l.nick)}" placeholder="닉네임"></div>${cmIdentity.fields(w,'n',l.person||'')}<input id=n_title placeholder="제목" value="${esc(ui.np.title||'')}" style="width:100%;margin-bottom:8px"></div><div id=n_ec style="display:${pl=='eta'?'block':'none'}"><div class=row style="flex-wrap:nowrap;margin-bottom:8px"><select id=n_eboard aria-label=게시판>${etaBoards(w).map(b=>`<option ${b===(ui.np.board||(w.last&&w.last.eta&&w.last.eta.board)||'자유게시판')?'selected':''}>${esc(b)}</option>`).join('')}</select><input id=n_enick placeholder="익명" value="${esc((w.last&&w.last.eta&&w.last.eta.nick)||'')}" style="flex:1;min-width:0"></div><div class=mut>게시판을 고르고 닉네임을 비우면 익명으로 올라갑니다.</div></div><div id=n_mu style="display:${pl=='igs'?'block':'none'};margin-bottom:8px"><label class=mut for=n_mk>무물 (선택)</label><select id=n_mk style="width:100%;margin-bottom:6px"><option value="">일반 스토리</option><option value="prompt">무물 질문 스티커</option><option value="answer">무물 답변 스토리</option></select><input id=n_mt placeholder="무물 제목 (기본: 무엇이든 물어보세요)" style="width:100%;margin-bottom:6px"><textarea id=n_mq placeholder="질문 (답변 스토리)" style="min-height:52px;margin-bottom:6px"></textarea><input id=n_mqa placeholder="질문자 (비우면 익명)" style="width:100%;margin-bottom:6px"><textarea id=n_ma placeholder="답변 (답변 스토리)" style="min-height:64px"></textarea><div class=mut style="margin-top:4px">질문 스티커는 질문 없이 ‘무엇이든 물어보세요’ 카드를 띄워요. 답변 스토리는 질문 카드와 답변을 함께 보여 줘요.</div></div>${ui.np.msShare?`<div id=ms-share-note class="ms-share-note mut">M스포츠 기사 첨부 · ${esc(ui.np.title)}</div>`:''}<div id=n_sq style="display:${pl=='x'?'block':'none'}">${quotePicker(w,'n','',null)}</div>${postDateInput('n_tm',postNow(w))}<textarea id=n_body style="min-height:180px" placeholder="내용 (**볼드**, *이탤릭*, [이미지 1: 설명] 사용 가능)"></textarea></div></div>`}
+function npSave(){const w=W(),g=id=>document.getElementById(id).value.trim(),pl=g('n_pl'),body=g('n_body'),ref=(pl==='x'||pl==='cm'||pl==='eta')?ui.np.msShare:null,time=readPostDate('n_tm');if(time===null)return;let blk;if(pl=='eta'){const nick=g('n_enick')||'익명',bd=g('n_eboard')||'자유게시판',t=g('n_title').replace(/\n/g,' ');if(!t)return;blk='@: 에타 | '+bd+'\n\n**'+t+'**\n\n작성자 | **'+nick+'**\n\n'+body}else if(pl=='cm'){const nick=g('n_nick')||'익명',t=g('n_title').replace(/\n/g,' ');if(!t)return;blk='@: **커뮤니티**\n\n**'+t+'**\n\n작성자 | **'+nick+'**\n\n'+body}else{let bb=body;if(pl==='igs'){const gv=id=>{const el=document.getElementById(id);return el?String(el.value??'').trim():''};const mk=gv('n_mk'),mt=gv('n_mt'),mq=gv('n_mq'),mqa=gv('n_mqa'),ma=gv('n_ma');const k=mk||((mq||ma)?'answer':'');if(k==='prompt'||k==='answer'){let mu='\n**무물** '+(k==='answer'?'답변 스토리':'질문 스티커')+'\n';if(mt)mu+='**무물제목** '+mt.replace(/\n+/g,' ')+'\n';if(k==='answer'){if(mq)mu+='**질문** '+mq.replace(/\n+/g,' ')+'\n';if(mqa)mu+='**질문자** '+mqa.replace(/\n+/g,' ')+'\n';if(ma)mu+='**답변** '+ma+'\n'}bb=mu+(bb?'\n'+bb:bb)}}if(!bb&&!ref)return;const id=(g('n_new')||g('n_acc')).replace(/^@/,'').replace(/\s/g,'');if(!id)return;LS(w)[pl=='x'?'x':'ig']=id;blk='@: **'+{ig:'Instagram',igs:'Instagram Story',x:'Twitter'}[pl]+' | '+id+'**\n\n'+bb}
 const qel=pl==='x'?document.getElementById('n_q'):null,qpost=qel&&qel.value.trim()?w.posts.find(x=>x.id==qel.value.trim()&&x.platform==='x')||null:null,qhint=qpost?qKey(qpost.body).slice(0,24):'';
 if(qpost)blk+='\n인용 | @'+qpost.author+(qhint?' | '+qhint:'');
 if(ref)blk+='\n기사 | '+ref;
@@ -2536,7 +2647,7 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
    return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>이야기</span><b>EP.${esc(p.no)} ${esc(p.title)}</b>${meta?' <span class=mut>'+esc(meta)+'</span>':''}${epUniqueSlots(p.body).length?' <span class=mut>· 미디어 '+epUniqueSlots(p.body).length+'</span>':''}<span class=mut>${dup(i)}</span>${ex?`<div class="mut pw">${esc(ex)}</div>`:''}</div>`);
   }
   if(p.platform==='dm')return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>DM</span><b>@${esc(p.members[0])} ↔ @${esc(p.members[1])}</b>${p.postTime!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime).replace('T',' '))+'</span>':''} <span class=mut>메시지 ${p.msgs.length}${dup(i)}</span><div class="mut pw">${esc(p.msgs.map(m=>m.from+': '+dmPreview(m.text)).join(' ').slice(0,80))}</div></div>`);
-  return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${LABEL[p.platform]||esc(p.platform)}</span><b>${esc(p.author)}</b> ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''}${(p.postTime??p.msTime)!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime??p.msTime).replace('T',' '))+'</span>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.quote?' · 인용 @'+esc(p.quote)+(p.quoteHint!=null&&String(p.quoteHint).trim()?' · '+esc(String(p.quoteHint).slice(0,20)):''):''}${dup(i)}</span>${clubBits(p)}<div class="mut pw">${esc(String(p.body||'').slice(0,80))}</div></div>`);
+  return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${LABEL[p.platform]||esc(p.platform)}</span>${p.mumu?'<span class=tag>무물</span>':''}<b>${esc(p.author)}</b> ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''}${(p.postTime??p.msTime)!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime??p.msTime).replace('T',' '))+'</span>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.quote?' · 인용 @'+esc(p.quote)+(p.quoteHint!=null&&String(p.quoteHint).trim()?' · '+esc(String(p.quoteHint).slice(0,20)):''):''}${dup(i)}</span>${clubBits(p)}<div class="mut pw">${esc(String(p.platform==='igs'?igPostText(p):(p.body||'')).slice(0,80))}</div></div>`);
  };
  return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 이야기 ${S}${D?' · DM '+D:''}${A?` · 댓글 추가 ${A}(${AC}개${AF?` · 못 찾음 ${AF}`:''})`:''} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}${WN?` · <span class=pv-warnsum>⚠ 양식 주의 ${WN}</span>`:''}<div class=mut>작성일은 **작성일** YYYY-MM-DD HH:mm 또는 YYYY-MM-DD 형식으로 지정합니다(날짜만 입력하면 00:00). 생략하면 실제 현재시간을 기준으로 등록하며, 과거·미래 날짜와 관계없이 모두 바로 표시됩니다.</div>`+ps.map(row).join('')+
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
@@ -2557,7 +2668,7 @@ const upPosts=(u,w)=>(u&&Array.isArray(u.ids)?u.ids:[]).map(id=>w.posts.find(p=>
 function upSummaryHtml(u,w){
  const ps=upPosts(u,w);
  if(!ps.length)return `<div class="mut" style="padding:8px 0">이 업로드에는 원문이 남아 있지 않고, 남은 게시물도 없습니다.</div>`;
- return `<div class="mut" style="padding:2px 0 4px">이 업로드는 원문 코드가 저장되기 전에 기록되어 원문은 남아 있지 않습니다. 이 업로드로 만들어진 게시물을 요약해 보여 줍니다.</div><div class=up-sum>${ps.map(p=>`<div><span class=tag>${esc(UP_PLAT[p.platform]||p.platform||'')}</span><b>${esc(p.author)}</b> <span class=mut>${esc(String(p.title||p.body||'').replace(/\s+/g,' ').trim().slice(0,70))}</span></div>`).join('')}</div>`;
+ return `<div class="mut" style="padding:2px 0 4px">이 업로드는 원문 코드가 저장되기 전에 기록되어 원문은 남아 있지 않습니다. 이 업로드로 만들어진 게시물을 요약해 보여 줍니다.</div><div class=up-sum>${ps.map(p=>`<div><span class=tag>${esc(UP_PLAT[p.platform]||p.platform||'')}</span><b>${esc(p.author)}</b> <span class=mut>${esc(String(p.title||(p.platform==='igs'?igPostText(p):p.body)||'').replace(/\s+/g,' ').trim().slice(0,70))}</span></div>`).join('')}</div>`;
 }
 function upRecHtml(w){
  const us=w.uploads,open=!!ui.ur;
@@ -2582,7 +2693,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v54 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v55 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
@@ -2590,6 +2701,7 @@ const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v54 기준)]
 - 사진/영상 슬롯: [이미지 1: 장면 묘사 | 사진 캡션], [영상 1: 설명] (숫자 필수, | 뒤는 실제 사진 아래 캡션)
 - 대댓글 깊이: ㄴ (1단계), ㄴㄴ (2단계), ㄴㄴㄴ (3단계)
 - 이야기 시점: 오른쪽: 인물명 한 줄을 쓰면 그 아래부터 그 인물이 오른쪽 말풍선(오른쪽: 없음 = 모두 왼쪽), 장면이 바뀔 때는 --- 아래에 다시 적어요
+- 인스타 스토리 무물: **무물**(질문 스티커/답변 스토리)·**무물제목**·**질문**·**질문자**·**답변**을 쓰거나 본문에 [무물: 질문 | 답변]·[무물질문: 질문]·[무물: 질문] 태그 (예시는 12~13번)
 
 ---
 
@@ -2758,7 +2870,28 @@ EP.01 | 에피소드 제목
 
 ---
 오른쪽: 인물B
-@인물B: **장면이 바뀐 뒤 대사입니다.**`;
+@인물B: **장면이 바뀐 뒤 대사입니다.**
+
+---
+
+12) 인스타 스토리 무물 — 질문 스티커
+@: Instagram Story | 계정아이디
+**작성일** 2026-12-20 22:30
+[이미지 1: 스토리 배경 묘사]
+**무물** 질문 스티커
+**무물제목** 무엇이든 물어보세요
+
+---
+
+13) 인스타 스토리 무물 — 답변 스토리
+@: Instagram Story | 계정아이디
+**작성일** 2026-12-20 22:40
+[이미지 1: 스토리 배경 묘사]
+**무물** 답변 스토리
+**무물제목** 무엇이든 물어보세요
+**질문** 오늘 경기 어땠어요?
+**질문자** 익명
+**답변** 9회말 끝내기 역전승이었어요!`;
 let fcToastTimer=0;
 function copyTextFallback(text){
  const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='-1000px';t.style.opacity='0';
@@ -2815,7 +2948,13 @@ function adminView(w){let h=`<div class=top><span class=g>관리</span><button c
 ---
 
 @: 댓글 추가 | 인스타 | @seoa.daily | 꽃
-**petal_cloud** 꽃 너무 예뻐요</pre></details>${msImportHelp()}</div>`+pvHtml(w);
+**petal_cloud** 꽃 너무 예뻐요</pre></details><details><summary>인스타 스토리 무물 (질문 스티커·답변 스토리)</summary><p class=mut><code>@: Instagram Story | 아이디</code> 블록 안에 <code>**무물**</code>(또는 <code>**무물** 질문 스티커</code>·<code>**무물** 답변 스토리</code>)과 <code>**무물제목**</code>(비우면 무엇이든 물어보세요)·<code>**질문**</code>·<code>**질문자**</code>(비우면 익명)·<code>**답변**</code>을 적으면 스토리가 무물 카드로 표시됩니다. 질문·답변이 없으면 질문 스티커, 있으면 답변 스토리로 보여 주며, <code>**답변**</code> 아래에 이어 쓴 줄은 답변의 줄바꿈으로 들어갑니다. 본문에 <code>[무물: 질문 | 답변]</code>·<code>[무물질문: 질문]</code>·<code>[무물: 질문]</code> 태그를 써도 됩니다. 직접 작성(+)에서 인스타그램 스토리를 고르거나 수정 화면에서도 무물을 고를 수 있습니다.</p><pre class=pw>@: Instagram Story | seoa.daily
+**작성일** 2026-12-20 22:40
+[이미지 1: 밤 하늘]
+**무물** 답변 스토리
+**질문** 오늘 경기 어땠어요?
+**질문자** 익명
+**답변** 9회말 끝내기 역전승이었어요!</pre></details>${msImportHelp()}</div>`+pvHtml(w);
  h+=upRecHtml(w);
  h+=`<div class=sec><b>세계관</b> (현재: ${esc(w.name)})<div class=row style="margin:6px 0"><select id=ws onchange="S.cur=this.value;ui.view=null;go(()=>0)">${S.worlds.map(x=>`<option value="${esc(x.id)}" ${x.id==S.cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select><input id=wn placeholder="새 세계관 이름" style="flex:1;min-width:0"><button onclick="addW()">생성</button></div>
  <div class=row style="margin-top:6px"><button onclick="arm('dw',()=>{if(S.worlds.length>1){S.worlds=S.worlds.filter(x=>x.id!=S.cur);S.cur=S.worlds[0].id}})">${ui.arm=='dw'?'정말 삭제':'이 세계관 삭제'}</button><button onclick="arm('rs',()=>{const x=W();x.posts=[];x.uploads=[];x.hashes=[];x.liked={};x.scrapped={}})">${ui.arm=='rs'?'정말 초기화':'게시물 전체 삭제'}</button></div></div>`;
