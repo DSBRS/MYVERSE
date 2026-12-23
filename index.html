@@ -1720,6 +1720,23 @@ function mumuCard(p){
  return {title:(isX?`[${box}] `:'')+'Q. '+(q||'질문 없음'),body:a?'A. '+a:'답변 대기'};
 }
 function mumuSummary(p){const c=mumuCard(p);return c?(c.body?c.title+' · '+c.body:c.title):''}
+// 연결 카드 단어 폴백에서 뜻없이 어디에나 나오는 말(대명사·접속·부사·어미)은 뺀다.
+// 이런 말 하나만 겹쳐 엉뚱한 글이 붙지 않게, 뜻 있는 단어가 2개 이상·절반 이상 겹칠 때만 고른다.
+const EP_LINK_STOP=new Set(('제가 저는 저도 저를 저의 내가 나는 나도 나를 너는 너가 네가 니가 너를 우리 저희 그가 그녀 그들 자기 본인 당신 여러분 '+
+ '오늘 어제 내일 지금 아직 이미 다시 요즘 이번 저번 다음 지난 이거 그거 저거 이것 그것 저것 이런 그런 저런 여기 거기 저기 '+
+ '너무 진짜 정말 그냥 근데 그리고 하지만 그래서 그러나 또는 그러니까 그니까 아니면 그런데 왜냐하면 '+
+ '많이 조금 약간 살짝 완전 엄청 되게 매우 아주 제일 가장 항상 자주 가끔 벌써 잠깐 좀 '+
+ '해요 했어요 있어요 없어요 같아요 같은 같이 좋은 좋아요 있는 없는 하는 하고 해서 하니 하나 했다 한다 했다고 했고 하고요 하여 이며 이고 이에요 예요 거예요 건데 는데 는데요 니까 으니까 면서 라고 이라고 라는 이라는 에게 에서 으로 로는 까지 부터 보다 처럼 만큼 한테 한테서 밖에 마다 조차 커녕 '+
+ '했어 있어 없어 같아 돼요 되요 합니다 있습니다 없습니다 했습니다 하세요 해주세요 해줘 해줘요 주세요 싶어요 싶어 싶다 좋다 아니다 입니다 입니까 이죠 것 수 건 들').split(/\s+/).filter(Boolean));
+function epLinkMeaningWords(tails){
+ const out=[],seen=new Set();
+ for(const t of tails)for(const raw of String(t||'').split(/[\s,·…]+/)){
+  const w=raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'').toLowerCase();
+  if(w.length<2||/^[ㄱ-ㅎㅏ-ㅣ]+$/.test(w)||seen.has(w)||EP_LINK_STOP.has(w))continue;
+  seen.add(w);out.push(w);
+ }
+ return out;
+}
 function epLinkPost(w,platform,query,batch){
  const raw=String(query||'').trim();if(!raw)return null;
  const strip=v=>String(v||'').replace(/^@/,'').trim().toLowerCase();
@@ -1739,13 +1756,23 @@ function epLinkPost(w,platform,query,batch){
  else{const term=norm(strip(raw));hits=w.posts.filter(p=>p.platform===platform&&(authorIs(p,raw)||(!!term&&(hay(p).includes(term)||tightHit(p,raw)))))}
  // `|` 앞이 작성자·채널이 아니고 글 내용에 `|`가 들어 있으면 전체 문자열로 본문을 다시 찾는다.
  if(!hits.length&&parts.length>1){const term=norm(raw);hits=w.posts.filter(p=>p.platform===platform&&!!term&&hay(p).includes(term))}
- // 중간에 낀 날짜·시간 파트를 빼고 다시 찾고, 그래도 없으면 작성자의 글에서 본문 단어로 폴백한다.
+ // 중간에 낀 날짜·시간 파트를 빼고 다시 찾는다. 온전한 본문 조각(tail)이 들어 있는 글을 먼저 찾고,
+ // 그래도 없으면 작성자의 글에서 뜻 있는 단어가 2개 이상이고 절반 이상 겹치는 글만 고른다.
+ // 단어 하나만 스친 글(같은 작성자의 다른 트윗에 '제가'가 있다는 이유 등)은 붙이지 않는다.
  if(!hits.length&&parts.length>1){
   const who=parts[0],tail=parts.slice(1).filter(x=>!epWhenPart(x)).map(norm).filter(Boolean);
   const mine=w.posts.filter(p=>p.platform===platform&&authorIs(p,who));
-  const words=tail.flatMap(t=>t.split(/[\s,·…]+/)).filter(t=>t.length>=2);
-  for(const tier of [p=>tail.some(t=>t.length>=2&&(hay(p).includes(t)||tightHit(p,t))),p=>words.some(t=>hay(p).includes(t)||tightHit(p,t))]){
-   const hit=epPickBest(mine.filter(tier),batch);if(hit)return hit;
+  const hasWord=(p,t)=>hay(p).includes(t)||tightHit(p,t);
+  const clause=mine.filter(p=>tail.some(t=>t.length>=2&&hasWord(p,t)));
+  if(clause.length)return epPickBest(clause,batch);
+  const words=epLinkMeaningWords(tail);
+  if(words.length>=2){
+   const need=Math.ceil(words.length/2);
+   const scored=mine.map(p=>({p,n:words.filter(t=>hasWord(p,t)).length})).filter(s=>s.n>=2&&s.n>=need);
+   if(scored.length){
+    const top=Math.max(...scored.map(s=>s.n));
+    return epPickBest(scored.filter(s=>s.n===top).map(s=>s.p),batch);
+   }
   }
  }
  return epPickBest(hits,batch);
@@ -3027,7 +3054,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v62 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v63 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)

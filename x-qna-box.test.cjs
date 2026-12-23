@@ -310,7 +310,7 @@ test('수정 화면에서 질문함을 추가·변경·제거할 수 있고 일�
 test('FULL_FORM_TEXT(v56)와 관리 탭 도움말에 X 익명 질문함 양식이 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v62 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v63 기준\)\]/);
  assert.ok(form.includes('14) X 익명 질문함 (페잉·스핀스핀·에스크)'));
  assert.ok(form.includes('15) X 익명 질문함 — 한 줄 태그'));
  assert.ok(form.includes('**질문함** 스핀스핀'));
