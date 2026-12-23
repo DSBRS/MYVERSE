@@ -144,3 +144,19 @@ test('조회수는 상세 메타 줄에서 한국식 만 단위로 줄이고 1�
  assert.equal(f.run(`xStamp(new Date(2026,10,21,13,30,0,0).getTime())`),'오후 1:30 · 2026. 11. 21.');
  assert.equal(f.run(`xStamp(new Date(2026,0,5,0,5,0,0).getTime())`),'오전 12:05 · 2026. 1. 5.');
 });
+
+test('X 사진 자리 표시(1·2·3·4장)는 타일 높이를 꽉 채워 아이콘·설명을 세로·가로 가운데 정렬한다 — v67',()=>{
+ // .xg .slot>.ph가 height:100%로 타일 전체를 채우고 flex 가운데 정렬을 명시한다.
+ assert.ok(html.includes('.xg .slot>.ph{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}'));
+ assert.ok(html.includes('.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;'));
+ // 1·2·3·4장 모두 같은 .slot>.ph 자리 표시 구조를 쓴다.
+ const f=fixture();
+ const mk=n=>Array.from({length:n},(_,k)=>({n:k+1,desc:'사진 '+(k+1),img:null}));
+ for(const count of [1,2,3,4]){
+  const h=f.run(`(()=>{const p=${JSON.stringify(post(f.run,mk(count)))};return xims(p)})()`);
+  assert.equal((h.match(/<div class=ph>/g)||[]).length,count,count+'장: 자리 표시 수');
+  assert.equal((h.match(/class="slot /g)||[]).length,count,count+'장: 슬롯 수');
+ }
+ // 실제 이미지 타일은 그대로 cover로 타일을 꽉 채운다.
+ assert.ok(html.includes('.xg .slot img{width:100%;height:100%;object-fit:cover}'));
+});
