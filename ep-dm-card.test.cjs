@@ -251,7 +251,7 @@ test('이야기 도움말·관리 탭 안내·전체 양식 11)이 [인스타 DM
  assert.match(admin,/\[인스타 DM: @아이디 \| 메시지 키워드\]/);
  assert.match(admin,/인스타 DM에서 키워드가 들어간 메시지/);
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v70 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v71 기준\)\]/);
  const sec11=form.split(/\n\n---\n\n(?=\d+\) )/).find(c=>c.startsWith('11) '));
  assert.ok(sec11&&sec11.includes('[인스타 DM: @아이디 | 메시지 키워드]'),sec11);
  assert.ok(sec11.includes('[인스타: @아이디 | 캡션 또는 본문 키워드]'));
