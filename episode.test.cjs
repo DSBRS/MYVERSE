@@ -352,7 +352,7 @@ test('인스타 카드 상세 화면: 뒤로 가기·좋아요·댓글·프로�
  assert.match(html,/예뻐요/);
  assert.match(html,/id=cx_t/);
  assert.match(html,/data-composer-key=\"ig9:-1\"/);
- assert.match(html,/ui\.view=\{t:'prof',id:'seoa\.daily'\}/);
+ assert.match(html,/ui\.view=\{t:'prof',id:'seoa\.daily'(?:,pl:'ig')?\}/);
  assert.match(html,/data-carousel/);
  assert.doesNotMatch(html,/dpost\('ig9'\)/);
  run('ui.edit=true');

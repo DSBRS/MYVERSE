@@ -133,8 +133,8 @@ test('DM 채팅방: 기본은 members[0]이 오른쪽 파랑, members[1]이 왼�
  const html=run(`dmThreadView(W())`);
  // 상단: 왼쪽·오른쪽 두 참가자(프로필 이동)와 ⇄ 시점 버튼
  assert.match(html,/aria-label=뒤로/);
- assert.match(html,/class=dm-p onclick="ui\.view=\{t:'prof',id:'bob'\};render\(\)"/);
- assert.match(html,/class=dm-p onclick="ui\.view=\{t:'prof',id:'alice'\};render\(\)"/);
+ assert.match(html,/class=dm-p onclick="ui\.view=\{t:'prof',id:'bob'(?:,pl:'ig')?\};render\(\)"/);
+ assert.match(html,/class=dm-p onclick="ui\.view=\{t:'prof',id:'alice'(?:,pl:'ig')?\};render\(\)"/);
  assert.ok(html.indexOf("id:'bob'")<html.indexOf("id:'alice'"),'헤더는 왼쪽 사람부터 보여 준다');
  assert.match(html,/aria-label="시점 바꾸기"[^>]*onclick="dmFlip\('t1'\)">⇄/);
  assert.match(html,/aria-label="대화방 삭제"/);
