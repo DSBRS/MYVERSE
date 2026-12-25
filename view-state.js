@@ -70,7 +70,7 @@ const viewState=(()=>{
  }
  function before(){
   cancelAnimationFrame(recordFrame);recordFrame=0;remember();rememberDrafts();stop();observer?.disconnect();
-  if(current&&key(route())!==current){ui.rt=null;ui.msReply=null;ui.ce=null;ui.bc=null;ui.dmEd=null;ui.igc=null;ui.hws=false;ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.bkMsg='';}
+  if(current&&key(route())!==current){ui.rt=null;ui.msReply=null;ui.ce=null;ui.bc=null;ui.dmEd=null;ui.igc=null;ui.hws=false;ui.wr=null;ui.wrMsg='';ui.wrDone='';ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.bkMsg='';}
   return Array.from(root()?.querySelectorAll('.ov2')||[],el=>({top:el.scrollTop,id:el.querySelector('input,textarea,form')?.id||''}));
  }
  function after(overlays=[]){
@@ -125,7 +125,7 @@ const viewState=(()=>{
   const view=keep?r.view:null;
   fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;ui.epBack=null;
   ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.igc=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;
-  ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';ui.bc=null;ui.hws=false;ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.bkMsg='';
+  ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';ui.bc=null;ui.hws=false;ui.wr=null;ui.wrMsg='';ui.wrDone='';ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.bkMsg='';
   render();
  }
  function clearComposer(){

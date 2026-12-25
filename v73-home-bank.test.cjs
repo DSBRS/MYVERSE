@@ -64,12 +64,13 @@ test('기본 탭은 home이고, 진입하면 9개 SVG 앱 아이콘·위젯·독
  assert.equal(apps.length,9);
  for(const b of apps)assert.ok(b.includes('<svg'),'앱 아이콘은 인라인 SVG');
  for(const label of ['인스타','X','커뮤니티','에타','유튜브','M스포츠','이야기','은행','관리'])assert.ok(h.includes(`<span class="hm-lb">${label}</span>`),label);
- // 하단 독 4개(인스타·에타·이야기·은행)
+ // v74: 하단 독 5개(인스타·커뮤니티·X·은행·관리) — 사용자가 정한 순서 그대로
  assert.ok(h.includes('<nav><div class="hdock">'));
  const dock=h.match(/<div class="hdock">([\s\S]*?)<\/div><\/nav>/);
  assert.ok(dock);
- assert.equal((dock[1].match(/class="hd-btn"/g)||[]).length,4);
- for(const k of ['ig','eta','story','bank'])assert.ok(dock[1].includes(`class="hd-btn" type=button data-app="${k}"`),k);
+ assert.equal((dock[1].match(/class="hd-btn"/g)||[]).length,5);
+ assert.deepEqual([...dock[1].matchAll(/class="hd-btn" type=button data-app="([^"]+)"/g)].map(m=>m[1]),['ig','cm','x','bank','ad']);
+ for(const label of ['인스타','커뮤니티','X','은행','관리'])assert.ok(dock[1].includes(`aria-label="${label}"`),label);
  // 홈에서는 +·연필 FAB와 예전 8탭 바를 그리지 않는다
  assert.equal(h.includes('class="fab'),false);
  assert.equal(h.includes('<span>커뮤니티</span>'),false);
@@ -102,9 +103,10 @@ test('홈 위젯: 게시물 수·은행 잔액·에타 안 읽음 N 배지를 �
  const dockAll=run('homeDockHtml(W())');
  const dock=dockAll.match(/<div class="hdock">([\s\S]*?)<\/div><\/nav>/);
  assert.ok(dock);
- assert.equal((dock[1].match(/class="hd-btn"/g)||[]).length,4);
- for(const k of ['ig','eta','story','bank'])assert.ok(dock[1].includes(`class="hd-btn" type=button data-app="${k}"`),k);
- assert.ok(dockAll.includes('hm-badge hd-badge'));
+ assert.equal((dock[1].match(/class="hd-btn"/g)||[]).length,5);
+ assert.deepEqual([...dock[1].matchAll(/class="hd-btn" type=button data-app="([^"]+)"/g)].map(m=>m[1]),['ig','cm','x','bank','ad']);
+ // v74: 에타는 독에서 빠졌으므로 독에는 배지가 없다(에타 그리드 아이콘에만 배지)
+ assert.equal(dockAll.includes('hm-badge'),false);
  assert.ok(home.includes('<b class="hmw-red">2</b><span>에타 안 읽음</span>'));
  // 다 읽으면 배지·안 읽음 통계가 사라진다
  run(`W().posts.forEach(p=>{delete p.unread;(p.comments||[]).forEach(c=>delete c.unread)})`);
@@ -561,10 +563,10 @@ test('은행 앱의 일괄 등록 시트에서 붙여넣으면 통장·거래가
 });
 
 /* ---------- 9. 전체 양식·버전 ---------- */
-test('전체 양식(v73)에 은행 안내와 16번 예시가 들어 있고, 16번 예시가 경고 없이 파싱된다',()=>{
+test('전체 양식(v74)에 은행 안내와 16번 예시가 들어 있고, 16번 예시가 경고 없이 파싱된다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v73 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v74 기준\)\]/);
  assert.ok(form.includes('은행(통장 놀이)'));
  assert.ok(form.includes('16) 은행 (통장 놀이)'));
  assert.ok(form.includes('통장: 생활비 통장 (루나뱅크 | 1002-123-456789)'));
@@ -573,12 +575,16 @@ test('전체 양식(v73)에 은행 안내와 16번 예시가 들어 있고, 16�
  const p=P(run,sec16);
  assert.equal(p.platform,'bank');assert.equal(p.bad,undefined);assert.deepEqual(p.warns||[],[]);
  assert.equal(p.accounts[0].name,'생활비 통장');assert.equal(p.accounts[0].baseBalance,1500000);
- assert.deepEqual(p.accounts[0].txns.map(t=>t.amount),[-6500,2400000]);
+ // v74: 멤버 2명이면 자동 공유통장, 다섯 번째 칸은 결제자/입금자
+ assert.equal(p.accounts[0].shared,true);assert.deepEqual(p.accounts[0].members,['이설','강현우']);
+ assert.deepEqual(p.accounts[0].txns.map(t=>t.amount),[-6500,-18000,2400000]);
+ assert.equal(p.accounts[0].txns[1].by,'강현우');assert.equal(p.accounts[0].txns[1].memo,'생일 축하');
+ assert.equal(p.accounts[0].txns[0].by,undefined);assert.equal(p.accounts[0].txns[2].by,undefined);
  // 관리 탭 안내 접기 + 실행 코드
  const admin=run('adminView(W())');
  assert.ok(admin.includes('은행 (통장 놀이) 함께 붙여넣기'));
  // 서비스워커 캐시 버전
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v73';"));
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v74';"));
 });
 
 /* ---------- 10. view-state 호환 ---------- */

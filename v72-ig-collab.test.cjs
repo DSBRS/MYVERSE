@@ -374,7 +374,7 @@ test('이야기 카드(epCard)는 공동작업자를 작게 보여 주고, 기�
 test('전체 양식(v72)에 공동작업자 안내·예시가 들어 있고 1번 인스타 예시가 공동작업자까지 경고 없이 파싱된다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v73 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v74 기준\)\]/);
  assert.ok(form.includes('인스타 공동작업자(Collab)'));
  assert.ok(form.includes('공동작업자: @계정B'));
  assert.ok(form.includes('공동작업자: @계정B, @계정C'));
