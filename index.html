@@ -680,7 +680,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const eventString=s=>esc(String(s).replace(/['\\\n\r\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
 const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/~~(.+?)~~/g,'<s>$1</s>');
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
-const CL=[['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#292B32','#9aa0a6'],['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6']];
+const CL=[['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#292B32','#9aa0a6'],['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6'],['아렌 베어스','AREN BEARS','🧸','#131230','#7C85B8']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
 let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:''};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
@@ -3505,7 +3505,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v75 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v76 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
@@ -4953,7 +4953,8 @@ function parseBank(p,head,rest){
  const sections=[];let cur=null;
  const newSec=()=>{const s={name:'',owner:'',bank:'',number:'',baseBalance:0,hasBase:false,color:'',shared:false,members:[],txns:[],defaultTime:null,warns:[]};sections.push(s);return s};
  const accLine=/^\s*\*{0,2}(통장|계좌|계좌명|통장명)\*{0,2}\s*[:：]\s*(.+)$/i;
- const kvLine=/^\s*\*{0,2}(은행|뱅크|계좌번호|예금주|소유자|주인|초기잔액|기본잔액|초기잔고|잔액|잔고|작성일|색|컬러|멤버|멤버들|공유멤버|공유|공유통장)\*{0,2}\s*[:：]\s*(.*)$/i;
+ // v76: 띄어쓰기를 넣어 적어도 읽는다 — '초기 잔액: 0'·'계좌 번호: …'·'공유 멤버: …'·'공유 통장: 예'
+ const kvLine=/^\s*\*{0,2}(은행|뱅크|계좌\s*번호|예금주|소유자|주인|초기\s*잔액|기본\s*잔액|초기\s*잔고|잔액|잔고|작성일|색|컬러|멤버들|멤버|공유\s*멤버|공유\s*통장|공유)\*{0,2}\s*[:：]\s*(.*)$/i;
  let lineIdx=0;
  for(const rawLine of rest){
   const line=String(rawLine??'').trim();
@@ -4961,9 +4962,10 @@ function parseBank(p,head,rest){
   const am=line.match(accLine);
   if(am){if(cur&&(cur.name||cur.txns.length||cur.owner||cur.bank||cur.number||cur.hasBase))cur=newSec();else if(!cur)cur=newSec();const h=bkAccHeaderParse(am[2]);if(h.name)cur.name=h.name;if(h.owner)cur.owner=h.owner;if(h.bank)cur.bank=h.bank;if(h.number)cur.number=h.number;if(h.baseBalance!=null){cur.baseBalance=h.baseBalance;cur.hasBase=true}if(h.color)cur.color=h.color;continue}
   const km=line.match(kvLine);
-  if(km&&!(/^(잔액|잔고)$/.test(km[1])&&cur&&cur.txns.length)){
+  const kmKey=km?km[1].replace(/\s+/g,''):'';
+  if(km&&!(/^(잔액|잔고)$/.test(kmKey)&&cur&&cur.txns.length)){
    if(!cur)cur=newSec();
-   const key=km[1],val=km[2].replace(/^\*+\s*/,'').trim();
+   const key=kmKey,val=km[2].replace(/^\*+\s*/,'').trim();
    if(/은행|뱅크/.test(key))cur.bank=cur.bank||val;
    else if(/계좌번호/.test(key))cur.number=cur.number||val.replace(/\s/g,'');
    else if(/예금주|소유자|주인/.test(key))cur.owner=cur.owner||val;

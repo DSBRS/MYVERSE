@@ -192,7 +192,7 @@ test('일괄 등록한 X 글도 본문의 [기사: 제목] 태그가 기사 카�
 test('FULL_FORM_TEXT(v58)와 관리 탭 도움말에 X·커뮤니티·에타 본문 기사 태그 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v75 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v76 기준\)\]/);
  assert.ok(form.includes('X·커뮤니티·에타 본문에 [기사: 기사 제목] 또는 [M스포츠: 기사ID] 태그'));
  const admin=run('adminView(W())');
  assert.ok(admin.includes('[기사: 기사 제목]'));

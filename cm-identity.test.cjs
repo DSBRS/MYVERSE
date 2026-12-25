@@ -422,11 +422,12 @@ test('세계관이 아직 없을 때(예시 데이터 생성)에도 구단 표�
 });
 
 /* ---------- 작성자 줄의 짧은 구단명 + [인물: id] ---------- */
-const AREnClub=`W().clubs.push({name:'아렌 브루인스',short:'아렌',en:'AREN BRUINS',emoji:'⚾',color:'#1F3A5F',sub:'#6f8fb5'})`;
+// v76 기본 구단에 '아렌 베어스'(짧은 이름 '아렌')가 생겼으므로, 기존 세계관처럼 아렌 브루인스를 등록한 세계관은 기본 구단에 아렌 베어스가 없다.
+const AREnClub=`W().clubs=W().clubs.filter(c=>c.name!=='아렌 베어스');W().clubs.push({name:'아렌 브루인스',short:'아렌',en:'AREN BRUINS',emoji:'⚾',color:'#1F3A5F',sub:'#6f8fb5'})`;
 const authorCase=(who,title)=>`@: **커뮤니티**\n**작성일** 2026-11-21 11:23\n**${title}**\n작성자 | ${who}\n본문입니다.`;
 test('작성자 줄의 [루나]·[루나 래빗츠]·[아렌 브루인스]는 뒤에 [인물: id]가 붙어도 구단·인물로 읽고 미리보기 경고가 없다',()=>{
  const f=fixture();
- f.run(`W().clubs.push({name:'아렌 브루인스',short:'아렌',en:'AREN BRUINS',emoji:'⚾',color:'#1F3A5F',sub:'#6f8fb5'})`);
+ f.run(AREnClub);
  const cases=[
   {who:'**분홍토끼** [루나] [인물: pink_rabbit]',title:'[루나] 이도하 결혼 발표',author:'분홍토끼',club:'루나 래빗츠',person:'text:pink_rabbit'},
   {who:'**분홍토끼** [루나 래빗츠] [인물: pink_rabbit]',title:'[루나] 이도하 결혼 발표',author:'분홍토끼',club:'루나 래빗츠',person:'text:pink_rabbit'},
