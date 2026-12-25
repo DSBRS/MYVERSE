@@ -327,7 +327,7 @@ test('새 게시물(+)에서도 멘트 없이 [이미지 1: 설명]만 있는 �
 test('전체 양식(v72)에 인스스 장면 묘사 연결·미리보기 안내가 들어 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v78 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v79 기준\)\]/);
  assert.ok(form.includes('인스스 미리보기'));
  assert.ok(form.includes('[인스스: @아이디 | 장면 묘사]'));
  assert.ok(form.includes('스토리 사진'));

@@ -329,7 +329,7 @@ test('수정 화면에서 무물을 추가·변경·제거할 수 있고 일반 
 test('FULL_FORM_TEXT(v56)에 질문 스티커·답변 스토리 양식이 있고 그대로 파싱된다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v78 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v79 기준\)\]/);
  assert.ok(form.includes('**무물** 질문 스티커'));
  assert.ok(form.includes('**무물** 답변 스토리'));
  assert.ok(form.includes('**무물제목** 무엇이든 물어보세요'));
