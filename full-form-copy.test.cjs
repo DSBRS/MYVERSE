@@ -51,7 +51,7 @@ test('관리 탭 일괄 업로드 영역에 전체 양식 복사 버튼과 안�
  assert.notEqual(view.indexOf('전체 양식 복사'),-1);
  assert.ok(view.indexOf('전체 양식 복사')<view.indexOf('<textarea id=ut'),'양식 복사 버튼은 입력창 가까이, 입력창보다 위에 있어요');
 });
-test('복사되는 양식에 v77 기준 16종과 2026-12-14 정정·에타 기사 카드·인스타 DM 카드·인스타 스토리 무물·X 익명 질문함·은행·작성일 안내가 들어 있어요',()=>{
+test('복사되는 양식에 v78 기준 16종과 2026-12-14 정정·에타 기사 카드·인스타 DM 카드·인스타 스토리 무물·X 익명 질문함·은행·작성일 안내가 들어 있어요',()=>{
  const f=fixture();
  const form=f.run('FULL_FORM_TEXT');
  for(const s of [

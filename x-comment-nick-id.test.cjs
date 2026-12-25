@@ -229,7 +229,7 @@ test('게시물 수정 화면의 X·인스타 댓글도 아이디 (@ 없이)·�
 test('FULL_FORM_TEXT(v70)와 관리 탭 도움말에 댓글·대댓글 닉네임·아이디 분리 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v77 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v78 기준\)\]/);
  assert.ok(form.includes('**피피의당근 (@pipi_carrot)**'));
  assert.ok(form.includes('ㄴ **달빛 (@dalbit_01)**'));
  assert.ok(form.includes('댓글·대댓글도 **닉네임 (@아이디)**'));

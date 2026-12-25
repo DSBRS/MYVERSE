@@ -393,7 +393,7 @@ test('팔로워/팔로잉: 숫자·콤마·12.4만·1.2K를 그대로 표시하�
 test('v75 전체 양식에 비계 해제일·글별 잠금·팔로워/팔로잉 안내와 예시가 들어 있고 예시가 경고 없이 파싱된다',()=>{
  const f=fixture(),run=f.run;
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v77 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v78 기준\)\]/);
  for(const s of ['비계 해제일: 2026-12-21','공개전환일','비계: 예','공개: 예','잠금 상태','프로필 팔로워·팔로잉','12.4만·1.2K','팔로워: 12800','팔로잉: 88','팔로워: 52000','팔로잉: 12'])assert.ok(form.includes(s),s);
  const sec=form.split(/\n\n---\n\n(?=\d+\) )/).map(c=>c.replace(/^\d+\) [^\n]*\n/,''));
  const xSec=sec.find(c=>c.startsWith('@: X | 계정아이디'));
@@ -413,7 +413,7 @@ test('v75 전체 양식에 비계 해제일·글별 잠금·팔로워/팔로잉 
  assert.ok(pv.includes('<span class=tag>비계 해제일 2026-12-21</span>'));
  assert.ok(pv.includes('<span class=tag>항상 비계</span>'));
  // 버전·CSS
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v77';"));
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v78';"));
  assert.ok(html.includes('.grid>.xdiv{'));
  assert.ok(html.includes('label.tog:has(>#e_prot),label.tog:has(>#n_prot){display:none}'));
  assert.ok(html.includes('class="ov2 ea-sheet"'));

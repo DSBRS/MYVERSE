@@ -566,7 +566,7 @@ test('은행 앱의 일괄 등록 시트에서 붙여넣으면 통장·거래가
 test('전체 양식(v74)에 은행 안내와 16번 예시가 들어 있고, 16번 예시가 경고 없이 파싱된다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v77 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v78 기준\)\]/);
  assert.ok(form.includes('은행(통장 놀이)'));
  assert.ok(form.includes('16) 은행 (통장 놀이)'));
  assert.ok(form.includes('통장: 생활비 통장 (루나뱅크 | 1002-123-456789)'));
@@ -584,7 +584,7 @@ test('전체 양식(v74)에 은행 안내와 16번 예시가 들어 있고, 16�
  const admin=run('adminView(W())');
  assert.ok(admin.includes('은행 (통장 놀이) 함께 붙여넣기'));
  // 서비스워커 캐시 버전
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v77';"));
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v78';"));
 });
 
 /* ---------- 10. view-state 호환 ---------- */
