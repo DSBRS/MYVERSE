@@ -70,7 +70,7 @@ const viewState=(()=>{
  }
  function before(){
   cancelAnimationFrame(recordFrame);recordFrame=0;remember();rememberDrafts();stop();observer?.disconnect();
-  if(current&&key(route())!==current){ui.rt=null;ui.msReply=null;ui.ce=null;ui.bc=null;ui.dmEd=null;ui.igc=null;}
+  if(current&&key(route())!==current){ui.rt=null;ui.msReply=null;ui.ce=null;ui.bc=null;ui.dmEd=null;ui.igc=null;ui.hws=false;ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.bkMsg='';}
   return Array.from(root()?.querySelectorAll('.ov2')||[],el=>({top:el.scrollTop,id:el.querySelector('input,textarea,form')?.id||''}));
  }
  function after(overlays=[]){
@@ -119,12 +119,13 @@ const viewState=(()=>{
    if(r.view.t==='prof'||r.view.t==='ch')keep=true;
    else if(r.view.t==='dm')keep=!r.view.id||(w.dms||[]).some(t=>t.id===r.view.id);
    else if(r.view.t==='ep')keep=episode;
+   else if(r.view.t==='bankacc')keep=!!(w.bank&&Array.isArray(w.bank.accounts)&&w.bank.accounts.some(a=>a.id===r.view.id));
    else keep=hasPost;
   }
   const view=keep?r.view:null;
   fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;ui.epBack=null;
   ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.igc=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;
-  ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';ui.bc=null;
+  ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';ui.bc=null;ui.hws=false;ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.bkMsg='';
   render();
  }
  function clearComposer(){

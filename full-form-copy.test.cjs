@@ -51,7 +51,7 @@ test('관리 탭 일괄 업로드 영역에 전체 양식 복사 버튼과 안�
  assert.notEqual(view.indexOf('전체 양식 복사'),-1);
  assert.ok(view.indexOf('전체 양식 복사')<view.indexOf('<textarea id=ut'),'양식 복사 버튼은 입력창 가까이, 입력창보다 위에 있어요');
 });
-test('복사되는 양식에 v72 기준 15종과 2026-12-14 정정·에타 기사 카드·인스타 DM 카드·인스타 스토리 무물·X 익명 질문함·작성일 안내가 들어 있어요',()=>{
+test('복사되는 양식에 v73 기준 16종과 2026-12-14 정정·에타 기사 카드·인스타 DM 카드·인스타 스토리 무물·X 익명 질문함·은행·작성일 안내가 들어 있어요',()=>{
  const f=fixture();
  const form=f.run('FULL_FORM_TEXT');
  for(const s of [
@@ -69,22 +69,24 @@ test('복사되는 양식에 v72 기준 15종과 2026-12-14 정정·에타 기�
   '[무물: 질문 | 답변]·[무물질문: 질문]·[무물: 질문]',
   '14) X 익명 질문함 (페잉·스핀스핀·에스크)','15) X 익명 질문함 — 한 줄 태그',
   '**질문함** 스핀스핀','**질문** 디자인팀에서 제일 힘든 순간은?','**답변** 마감 하루 전날... 그래도 재밌어요!',
-  '[페잉: 오늘 뭐 입었어? | 응원 유니폼 입고 직관 갔다!]','[페잉: 질문 | 답변]·[스핀스핀: 질문 | 답변]·[에스크: 질문 | 답변]'
+  '[페잉: 오늘 뭐 입었어? | 응원 유니폼 입고 직관 갔다!]','[페잉: 질문 | 답변]·[스핀스핀: 질문 | 답변]·[에스크: 질문 | 답변]',
+  '16) 은행 (통장 놀이)','@: 은행','통장: 생활비 통장 (루나뱅크 | 1002-123-456789)','예금주: 이설','초기잔액: 1500000',
+  '2026-12-25 14:20 | -6,500 | 스타벅스 | 아아, 딸기라떼','2026-12-25 09:00 | +2,400,000 | 구단 급여 | 12월 월급'
  ])assert.ok(form.includes(s),s);
- assert.equal((form.match(/^\d+\) /gm)||[]).length,15);
+ assert.equal((form.match(/^\d+\) /gm)||[]).length,16);
  assert.ok(!form.includes('**[루멘 폭시스]**'),'댓글 [구단명]은 ** 밖에 있어야 해요');
 });
-test('복사되는 15종 양식이 v56 파서로 경고 없이 인식돼요',()=>{
+test('복사되는 16종 양식이 v56 파서로 경고 없이 인식돼요',()=>{
  const f=fixture(),form=f.run('FULL_FORM_TEXT'),sec=sections(form);
- assert.deepEqual(Object.keys(sec).sort((a,b)=>Number(a)-Number(b)),['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15']);
+ assert.deepEqual(Object.keys(sec).sort((a,b)=>Number(a)-Number(b)),['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16']);
  const P=n=>JSON.parse(f.run(`JSON.stringify(parse(${JSON.stringify(sec[n])}))`));
- const expected={'1':'ig','2':'igs','3':'dm','4':'x','5':'yt','6':'ytc','7':'ms','8':'cm','9':'eta','11':'story','12':'igs','13':'igs','14':'x','15':'x'};
+ const expected={'1':'ig','2':'igs','3':'dm','4':'x','5':'yt','6':'ytc','7':'ms','8':'cm','9':'eta','11':'story','12':'igs','13':'igs','14':'x','15':'x','16':'bank'};
  for(const [n,pl] of Object.entries(expected)){
   const p=P(n);
   assert.equal(p.bad,undefined,`${n}번: ${p.bad}`);
   assert.equal(p.platform,pl,`${n}번 플랫폼`);
   assert.deepEqual(p.warns||[],[],`${n}번 경고`);
-  assert.equal(p.dateMissing,false,`${n}번 작성일 인식`);
+  if(n!=='16')assert.equal(p.dateMissing,false,`${n}번 작성일 인식`);
  }
  const cm=P('8');
  assert.equal(cm.title,'[루나 래빗츠] 커뮤니티 글 제목입니다');

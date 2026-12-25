@@ -570,7 +570,7 @@ async function lock(revoke=true){
   if(revoke)savedCode=undefined;
   document.getElementById('mv-panel')?.remove();
   document.getElementById('mv-photo')?.remove();
-  ui={tab:'ig',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:''};
+  ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:''};
   status('로그인 필요');
   authScreen();
   try{
