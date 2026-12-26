@@ -190,12 +190,12 @@ test('다른 시트·오버레이는 그대로다: 전체 화면 .ov2 시트는 
  assert.match(ov,/padding:env\(safe-area-inset-top,0px\) 0 env\(safe-area-inset-bottom,0px\)/);
 });
 
-test('서비스워커 캐시는 myverse-cloud-shell-v85, 전체 양식은 v85 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v86, 전체 양식은 v86 기준이다',()=>{
  const sw=fs.readFileSync(path.join(__dirname,'sw.js'),'utf8');
- assert.ok(sw.includes("const cacheName='myverse-cloud-shell-v85';"));
+ assert.ok(sw.includes("const cacheName='myverse-cloud-shell-v86';"));
  assert.match(sw,/const cacheName='myverse-cloud-shell-v\d+';/);
  const {run}=fixture();
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v85 기준\)\]/);
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v86 기준\)\]/);
 });
 
 test('모아보기 아래 바: 홈 오른쪽에 등록 버튼이 있고, 누르면 텍스트 일괄 업로드가 있는 관리 화면 맨 위로 간다',()=>{

@@ -111,6 +111,6 @@ test('은행 양식: 초기 잔액·기본 잔액·초기 잔고·계좌 번호�
 test('v81 전체 양식 머리글과 서비스워커 캐시 이름이 v81이다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v85 기준\)\]/);
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v85';"));
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v86 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v86';"));
 });

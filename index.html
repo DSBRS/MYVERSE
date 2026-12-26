@@ -555,6 +555,12 @@ nav .homebar button.hbtn{flex:none;display:inline-flex;flex-direction:row;align-
 /* v85: 모아보기 아래 바에는 홈 오른쪽에 등록(텍스트 일괄 업로드) 바로가기를 둔다 */
 nav .homebar button.hbtn.hbtn-reg{border-color:transparent;background:var(--ac);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 28%,transparent)}
 nav .homebar button.hbtn svg{display:block}
+/* v86: 일괄 등록을 마치면 결과 배너 안에 모아보기 바로가기 버튼을 띄운다(등록된 것이 있을 때만). */
+.reg-done{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--ac) 26%,var(--ln));border-radius:12px;background:color-mix(in srgb,var(--ac) 7%,var(--bg))}
+.reg-done .reg-done-msg{flex:1 1 150px;min-width:0;font-size:12.5px;line-height:1.45;color:var(--fg)}
+.reg-done button.reg-all-go{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;margin-left:auto;min-height:40px;padding:8px 14px 8px 16px;border:0;border-radius:999px;background:var(--ac);color:#fff;font-size:13.5px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 28%,transparent)}
+.reg-done button.reg-all-go svg{display:block;flex:none}
+.reg-done button.reg-all-go:active{transform:scale(.97)}
 /* v85: 세계관 시트가 화면 위로 넘치지 않게 카드 높이를 안전 영역(상태바·다이내믹 아일랜드) 안으로 묶고(flex 열),
    머리글과 아래 버튼(.hmw-foot)은 고정한 채 세계관 목록(.hmw-list)만 스크롤한다. */
 .hmwsheet{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.36);display:flex;align-items:flex-end;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 0;overflow:hidden;overscroll-behavior:contain}
@@ -726,7 +732,7 @@ const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
 const CL=[['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#5E6672','#B4BCC7'],['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6'],['아렌 베어스','AREN BEARS','🧸','#1F3F8C','#93B4EB']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
-let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:'',allSort:'date_asc',allPlat:'all',dmFocusMsg:null,dmScrollTop:false,dmJumpPending:false,dmJumpSeq:0};
+let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',regGo:false,arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:'',allSort:'date_asc',allPlat:'all',dmFocusMsg:null,dmScrollTop:false,dmJumpPending:false,dmJumpSeq:0};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
 let mem=null;
 const IMG=Object.create(null);
@@ -3737,7 +3743,7 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
 function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),posts=good.filter(b=>{const p=parse(b).platform;return p!=='ca'&&p!=='clubadd'&&p!=='accadd'}),base=postNow(w)-Math.max(0,posts.length-1)*180000;
  const u=reg(w,good,base,'붙여넣기/TXT'),added=(u.commentAdds||[]).reduce((s,x)=>s+x.count,0);
- ui.msg=`등록 ${u.ids.length}개`+(u.clubAdds?` · 구단 ${u.clubAdds}개`:'')+(u.accAdds?` · 계정 ${u.accAdds}개`:'')+`, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`+(added?` · 기존 글에 댓글 ${added}개 추가`:'')+(u.commentFails?` · 댓글 추가 실패 ${u.commentFails}개`:'')+(u.errors?.length?' · 오류: '+u.errors.join(' / '):'');ui.pv=null;save();render();scrollTopAfterReg()}
+ ui.msg=`등록 ${u.ids.length}개`+(u.clubAdds?` · 구단 ${u.clubAdds}개`:'')+(u.accAdds?` · 계정 ${u.accAdds}개`:'')+`, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`+(added?` · 기존 글에 댓글 ${added}개 추가`:'')+(u.commentFails?` · 댓글 추가 실패 ${u.commentFails}개`:'')+(u.errors?.length?' · 오류: '+u.errors.join(' / '):'');ui.regGo=!!(u.ids.length||(u.commentAdds||[]).length||u.clubAdds||u.accAdds);ui.pv=null;save();render();scrollTopAfterReg()}
 // 일괄 등록 뒤에는 결과 메시지가 있는 맨 위로: viewState가 기억한 위치(미리보기 아래)를 0으로 바꿔야
 // render() 직후 복원·이미지 로딩 보정에 다시 끌려 내려가지 않는다. viewState가 없으면 직접 스크롤.
 function scrollTopAfterReg(){
@@ -3745,6 +3751,10 @@ function scrollTopAfterReg(){
  if(typeof window==='undefined'||!window.scrollTo)return;
  try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(e){window.scrollTo(0,0)}
 }
+// v86: 일괄 등록을 마치면 결과 배너 안에 모아보기 바로가기 버튼을 띄운다(등록된 것이 있을 때만).
+// 버튼은 등록 결과가 있는 동안(새 분석·다른 복원 전까지) 결과 메시지와 함께 남는다.
+function regMsgHtml(){if(!ui.msg)return'';return `<div class="reg-done" role=status><div class="reg-done-msg">${esc(ui.msg)}</div>${ui.regGo?`<button type=button class="reg-all-go" onclick="regGoAll()">모아보기 보기${I('chev',15)}</button>`:''}</div>`}
+function regGoAll(){homeOpen('all');scrollTopAfterReg()}
 /* ---------- upload records ---------- */
 const UP_PLAT={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',eta:'에타',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠',story:'이야기',dm:'DM'};
 const upCodeOf=u=>u&&typeof u.code==='string'?u.code:'';
@@ -3777,7 +3787,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v85 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v86 기준)]
 
 ■ 작성 분량·디테일 요청 (가장 중요 — 꼭 지켜 주세요)
 - 분량은 넉넉하게: 요약하거나 생략하지 말고 본문·댓글·대댓글·답글·대화 흐름을 충분히 길고 풍성하게 써 주세요. 1~2줄짜리 짧은 자리표시 글은 쓰지 마세요.
@@ -4121,7 +4131,7 @@ async function copyFullForm(btn){
  return ok;
 }
 function adminView(w){let h=`<div class=top><span class=g>관리</span><button class=l onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme=='dark'?'light':'dark'">${I('moon',20)}</button></div>`;
- h+=`<div class=sec><div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:6px"><b>텍스트 일괄 업로드</b><button type=button class=fc-copy onclick="copyFullForm(this)">전체 양식 복사</button></div><div id=fc-toast class=fc-toast role=status aria-live=polite hidden></div><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더, 이야기는 EP.01 | 제목)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${ui.msg?`<div class=mut style="margin-top:4px">${esc(ui.msg)}</div>`:''}<details><summary>커뮤니티 인물 지정</summary><p class=mut>같은 사람으로 지정하려면 같은 인물 ID를 사용하세요. 닉네임만 같은 사람은 서로 연결하지 않습니다. 댓글 앞에 <b>[구단명]</b>(예: <code>[오션]</code>)을 넣으면 그 댓글 작성자가 그 구단 색으로 표시되고, 표기는 본문에서 지워집니다(<code>[인물: ...]</code>과 순서가 섞여도 됩니다). 구단이 아닌 <code>[후기]</code> 같은 말머리는 그대로 본문에 남습니다. 작성자도 <code>작성자 | **닉네임** [구단명]</code>처럼 구단을 적으면 닉네임에서 떨어져 작성자 색이 되고, 작성자 구단을 적지 않으면 제목 <code>[팀명]</code>의 구단으로 색을 칠합니다(제목 말머리는 게시판 분류로 그대로 남습니다). 작성자 배지는 원글 작성자 댓글이면 <code>**글쓴이** 내용</code>으로 쓰거나 댓글 맨 앞에 <code>[글쓴이]</code>·<code>(글쓴이)</code>·<code>[작성자]</code>·<code>(작성자)</code>·<code>글쓴이 </code>를 붙이면 자동으로 붙고(이미 올린 댓글도 표시에서 떼어 내 배지를 답니다), 수정 화면 댓글마다 <b>작성자 배지</b> 체크박스로 켜고 끌 수 있습니다. 예전 배치의 <b>가상 IP</b> 줄과 [IP: ...] 표기는 계속 읽어 들이지만 화면에는 표시하지 않습니다.</p><pre class=pw>**인물 ID** aren-fan-1
+ h+=`<div class=sec><div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:6px"><b>텍스트 일괄 업로드</b><button type=button class=fc-copy onclick="copyFullForm(this)">전체 양식 복사</button></div><div id=fc-toast class=fc-toast role=status aria-live=polite hidden></div><textarea id=ut placeholder="ChatGPT에서 복사한 텍스트를 붙여넣으세요 (--- 로 게시물 구분, @: 헤더, 이야기는 EP.01 | 제목)"></textarea><div class=row style="margin-top:6px"><input type=file id=uf accept=.txt,text/plain style="flex:1;min-width:0"><button class=p onclick="mkPv()">분석</button></div>${regMsgHtml()}<details><summary>커뮤니티 인물 지정</summary><p class=mut>같은 사람으로 지정하려면 같은 인물 ID를 사용하세요. 닉네임만 같은 사람은 서로 연결하지 않습니다. 댓글 앞에 <b>[구단명]</b>(예: <code>[오션]</code>)을 넣으면 그 댓글 작성자가 그 구단 색으로 표시되고, 표기는 본문에서 지워집니다(<code>[인물: ...]</code>과 순서가 섞여도 됩니다). 구단이 아닌 <code>[후기]</code> 같은 말머리는 그대로 본문에 남습니다. 작성자도 <code>작성자 | **닉네임** [구단명]</code>처럼 구단을 적으면 닉네임에서 떨어져 작성자 색이 되고, 작성자 구단을 적지 않으면 제목 <code>[팀명]</code>의 구단으로 색을 칠합니다(제목 말머리는 게시판 분류로 그대로 남습니다). 작성자 배지는 원글 작성자 댓글이면 <code>**글쓴이** 내용</code>으로 쓰거나 댓글 맨 앞에 <code>[글쓴이]</code>·<code>(글쓴이)</code>·<code>[작성자]</code>·<code>(작성자)</code>·<code>글쓴이 </code>를 붙이면 자동으로 붙고(이미 올린 댓글도 표시에서 떼어 내 배지를 답니다), 수정 화면 댓글마다 <b>작성자 배지</b> 체크박스로 켜고 끌 수 있습니다. 예전 배치의 <b>가상 IP</b> 줄과 [IP: ...] 표기는 계속 읽어 들이지만 화면에는 표시하지 않습니다.</p><pre class=pw>**인물 ID** aren-fan-1
 **가상 IP** 223.38
 
 **댓글**
@@ -4197,9 +4207,9 @@ function adminView(w){let h=`<div class=top><span class=g>관리</span><button c
  h+=`<div class=sec><b>계정</b> <span class=mut>(한 줄: 아이디 | 닉네임 | 이모지 | 유형 | 구단 | 파딱 Y | 비계 Y)</span><textarea id=at style="min-height:60px"></textarea><button onclick="addAcc()">추가/수정</button><div class=mut style="margin-top:6px">${w.accounts.map(a=>esc(a.id)+(a.verified?' [파딱]':'')+(xProtAcc(a)?' [비계]':'')+(a.unprivAt?' [비계 해제일 '+esc(a.unprivAt)+']':'')+' ('+esc(a.type)+')').join(' · ')}</div></div>`;
  h+=`<div class=sec><b>백업 / 복원</b><div class=mut>이미지를 포함한 전체 데이터를 JSON 파일로 저장합니다. 이전 형식 백업도 복원됩니다.</div><div class=row style="margin-top:6px"><button class=p onclick="dlBk()">백업 파일 다운로드</button><input type=file id=rf accept=.json,.txt style="flex:1;min-width:0" onchange="rd(this,restore)"></div><div class=mut id=bkm></div></div>`;return h}
 function mkPv(){const t=document.getElementById('ut').value.trim(),f=document.getElementById('uf').files[0];
- const run=t=>{ui.pv={blocks:splitBlocks(t)};ui.msg='';render()};if(f)rd(document.getElementById('uf'),run);else if(t)run(t)}
+ const run=t=>{ui.pv={blocks:splitBlocks(t)};ui.msg='';ui.regGo=false;render()};if(f)rd(document.getElementById('uf'),run);else if(t)run(t)}
 function rd(el,cb){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);r.readAsText(f)}
-async function restore(t){try{await mv.restore(JSON.parse(t))}catch(e){ui.msg='복원 실패 · MYVERSE JSON 백업을 선택하세요.';render()}}
+async function restore(t){try{await mv.restore(JSON.parse(t))}catch(e){ui.regGo=false;ui.msg='복원 실패 · MYVERSE JSON 백업을 선택하세요.';render()}}
 function arm(k,f){if(ui.arm==k){ui.arm='';f();save();render()}else{ui.arm=k;render()}}
 function undo(id){if(ui.arm!='u'+id){ui.arm='u'+id;return render()}const w=W(),u=w.uploads.find(x=>x.id==id);
  // 이 배치로 이어 붙인 댓글만 지운다. 나중에 달린 댓글이 있어도 표시(addedBy)로 골라내고,
