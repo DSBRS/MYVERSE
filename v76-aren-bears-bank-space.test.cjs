@@ -30,14 +30,14 @@ test('기본 구단 CL은 기존 6종을 그대로 두고 아렌 베어스를 �
   ['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],
   ['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],
   ['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],
-  ['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#292B32','#9aa0a6'],
+  ['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#5E6672','#B4BCC7'],
   ['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],
   ['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6']
  ]);
- assert.deepEqual(CL[6],['아렌 베어스','AREN BEARS','🧸','#131230','#7C85B8']);
+ assert.deepEqual(CL[6],['아렌 베어스','AREN BEARS','🧸','#1F3F8C','#93B4EB']);
  const clubs=JSON.parse(run('JSON.stringify(mkClubs())'));
  assert.equal(clubs.length,7);
- assert.deepEqual(clubs[6],{name:'아렌 베어스',en:'AREN BEARS',short:'아렌',emoji:'🧸',color:'#131230',sub:'#7C85B8'});
+ assert.deepEqual(clubs[6],{name:'아렌 베어스',en:'AREN BEARS',short:'아렌',emoji:'🧸',color:'#1F3F8C',sub:'#93B4EB'});
  // 새 세계관(mkWorld)에는 7종이 들어간다
  const made=JSON.parse(run("JSON.stringify(mkWorld('새 세계관').clubs.map(c=>c.name))"));
  assert.equal(made.length,7);assert.equal(made[6],'아렌 베어스');
@@ -108,9 +108,9 @@ test('은행 양식: 초기 잔액·기본 잔액·초기 잔고·계좌 번호�
 });
 
 /* ---------- 3. 전체 양식·서비스워커 버전 ---------- */
-test('v80 전체 양식 머리글과 서비스워커 캐시 이름이 v80이다',()=>{
+test('v81 전체 양식 머리글과 서비스워커 캐시 이름이 v81이다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v80 기준\)\]/);
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v80';"));
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v81 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v81';"));
 });

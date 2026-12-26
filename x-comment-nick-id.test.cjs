@@ -50,7 +50,7 @@ test('일괄 등록에서 X 댓글·대댓글의 **닉네임 (@아이디)** 를 
  assert.equal(x.comments[2].t,'골뱅이');
 });
 
-test('인스타그램 댓글도 나뉘고, 닉네임이 다르면 닉네임 @아이디로 보여 준다',()=>{
+test('인스타그램 댓글은 아이디와 닉네임을 나눠 저장하고, 화면에는 실제 인스타처럼 아이디만 보여 준다',()=>{
  const {run}=fixture();
  const src=`@: Instagram | 루나 (@luna.archive)${DATE}\n[이미지 1: 사진 | 캡션]\n본문\n**댓글**\n**달빛 (@dalbit_01)** 꽃 예뻐요\nㄴ **루나 (@luna.archive)** 고마워요\n**plain_fan** 닉네임 없는 댓글`;
  run(`reg(W(),splitBlocks(${JSON.stringify(src)}),postNow(W()),'ig')`);
@@ -61,9 +61,12 @@ test('인스타그램 댓글도 나뉘고, 닉네임이 다르면 닉네임 @아
  assert.equal(w.accounts.find(a=>a.id==='dalbit_01').nick,'달빛');
  assert.equal(w.accounts.find(a=>a.id==='plain_fan').nick,'plain_fan');
  const markup=run(`icm(FP(${JSON.stringify(p.id)}),W())`);
- assert.match(markup,/<b>달빛<\/b> <span class=mut>@dalbit_01<\/span>/);
- assert.match(markup,/<b>루나<\/b> <span class=mut>@luna\.archive<\/span>/);
+ assert.match(markup,/<b>dalbit_01<\/b> <span class=pw>꽃 예뻐요<\/span>/);
+ assert.match(markup,/<b>luna\.archive<\/b> <span class=pw>고마워요<\/span>/);
  assert.ok(markup.includes('<b>plain_fan</b>'));
+ assert.ok(!markup.includes('@dalbit_01'));
+ assert.ok(!markup.includes('달빛'));
+ assert.ok(!markup.includes('루나'));
  assert.ok(!markup.includes('@plain_fan'));
 });
 
@@ -223,13 +226,14 @@ test('게시물 수정 화면의 X·인스타 댓글도 아이디 (@ 없이)·�
  const w2=W(run),ip=w2.posts.find(x=>x.id===ipid);
  assert.equal(ip.comments[0].a,'dalbit_09');
  assert.equal(w2.accounts.find(a=>a.id==='dalbit_09').nick,'달빛');
- assert.match(run(`icm(FP(${JSON.stringify(ipid)}),W())`),/<b>달빛<\/b> <span class=mut>@dalbit_09<\/span>/);
+ assert.match(run(`icm(FP(${JSON.stringify(ipid)}),W())`),/<b>dalbit_09<\/b> <span class=pw>인스타 댓글 고침<\/span>/);
+ assert.ok(!run(`icm(FP(${JSON.stringify(ipid)}),W())`).includes('@dalbit_09'));
 });
 
 test('FULL_FORM_TEXT(v70)와 관리 탭 도움말에 댓글·대댓글 닉네임·아이디 분리 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v80 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v81 기준\)\]/);
  assert.ok(form.includes('**피피의당근 (@pipi_carrot)**'));
  assert.ok(form.includes('ㄴ **달빛 (@dalbit_01)**'));
  assert.ok(form.includes('댓글·대댓글도 **닉네임 (@아이디)**'));

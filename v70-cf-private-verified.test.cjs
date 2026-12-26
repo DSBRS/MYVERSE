@@ -53,7 +53,7 @@ const IG_HEAD='@: Instagram Story | pipi_daily';
 const X_HEAD='@: X | luna_rabbits';
 const DATE='\n**작성일** 2026-12-24 10:00';
 // 파딱·비계·친친 글에 이모지/문자 기호가 새로 끼어들지 않았는지 본다.
-const NO_EMOJI=/[🔒🔓⭐★☆✓✔☑✅]/;
+const NO_EMOJI=/[🔒🔓⭐★☆✓✔☑✅]/u;
 
 /* ---------- 1. 인스스 친친 파싱 ---------- */
 test('인스스 친친: **친친**·**친한친구**·**공개범위** 줄의 예/네/true/O/y/1을 cf로 읽고 본문에서 줄을 지운다',()=>{
@@ -494,7 +494,7 @@ W().posts=[{id:'old_x',platform:'x',author:'old_a',body:'옛 트윗',time:100,im
 test('전체 양식(v70)에 친친·비계·파딱 규칙이 들어 있고 안내 문구에 이모지가 없다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v80 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v81 기준\)\]/);
  assert.ok(form.includes('**친친** 예'));
  assert.ok(form.includes('[친친]'));
  assert.ok(form.includes('**비계** 예'));

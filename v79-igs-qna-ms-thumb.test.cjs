@@ -297,15 +297,15 @@ ${thumbLines}
 
 /* ---------- 4. 버전·양식 ---------- */
 
-test('전체 양식(v80)·서비스워커 캐시 v80에 [질문:]·[질문 스티커:]·M스포츠 썸네일 줄바꿈 안내가 있다',()=>{
+test('전체 양식(v81)·서비스워커 캐시 v81에 [질문:]·[질문 스티커:]·M스포츠 썸네일 줄바꿈 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v80 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v81 기준\)\]/);
  assert.ok(form.includes('[질문: 질문 내용]'));
  assert.ok(form.includes('[질문: 질문 | 답변]'));
  assert.ok(form.includes('[질문 스티커: 제목]'));
  assert.ok(form.includes('**썸네일** 줄만 쓰고 다음 줄에 설명'));
  const admin=run('adminView(W())');
  assert.ok(admin.includes('[질문 스티커: 제목]'));
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v80';"));
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v81';"));
 });

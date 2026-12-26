@@ -706,7 +706,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const eventString=s=>esc(String(s).replace(/['\\\n\r\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
 const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/~~(.+?)~~/g,'<s>$1</s>');
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
-const CL=[['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#292B32','#9aa0a6'],['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6'],['아렌 베어스','AREN BEARS','🧸','#131230','#7C85B8']];
+const CL=[['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#5E6672','#B4BCC7'],['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6'],['아렌 베어스','AREN BEARS','🧸','#1F3F8C','#93B4EB']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
 let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:'',allSort:'asc',allPlat:'all'};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
@@ -1158,6 +1158,76 @@ function xExtraMeta(lines){
  }
  return {lines:out,unprivAt,priv};
 }
+/* ---------- v81: `@: 구단 추가` · `@: 계정 추가` 블록 ---------- */
+const CLUB_ADD_HEAD=/^(?:구단\s*추가|club\s*add|add\s*clubs?)(?:\s*[|｜].*)?$/i;
+const ACC_ADD_HEAD=/^(?:계정\s*추가|account\s*add|add\s*accounts?)(?:\s*[|｜].*)?$/i;
+const addHexColor=v=>{const s=String(v??'').trim();return /^#[0-9a-f]{3,8}$/i.test(s)?s:''};
+const addBoolFlag=v=>{if(v==null)return null;const s=String(v).replace(/\*\*/g,'').trim();if(!s)return null;if(audFlagOn(s))return true;if(audFlagOff(s))return false;return null};
+function parseClubAdd(raw,rest){
+ const items=[];let cur=null;
+ const start=()=>{cur={name:'',en:'',emoji:'',color:'',sub:'',short:''};items.push(cur);return cur};
+ for(const rawLine of rest||[]){
+  const line=String(rawLine??'').trim();
+  if(!line||/^-{3,}$/.test(line)||/^[■※#]/.test(line))continue;
+  if(/[|｜]/.test(line)){
+   const c=line.replace(/\*\*/g,'').split(/[|｜]/).map(s=>s.trim());
+   cur=null;
+   if(!c[0])continue;
+   items.push({name:c[0],en:c[1]||'',emoji:c[2]||'',color:addHexColor(c[3]),sub:addHexColor(c[4]),short:c[5]||''});
+   continue;
+  }
+  const m=line.match(/^(?:[-•*]\s*)?([^:：]{1,24})\s*[:：]\s*(.*)$/);
+  if(m){
+   const k=m[1].replace(/\s+/g,'').toLowerCase(),v=m[2].replace(/\*\*/g,'').trim();
+   if(/^(?:이름|구단|구단명|name)$/.test(k)){if(!cur||cur.name)start();cur.name=v;continue}
+   if(/^(?:영문|영문명|en|english)$/.test(k)){(cur||start()).en=v;continue}
+   if(/^(?:이모지|emoji|아이콘)$/.test(k)){(cur||start()).emoji=v;continue}
+   if(/^(?:대표색|색|메인색|color)$/.test(k)){(cur||start()).color=addHexColor(v);continue}
+   if(/^(?:보조색|서브색|sub)$/.test(k)){(cur||start()).sub=addHexColor(v);continue}
+   if(/^(?:약칭|짧은이름|태그|short)$/.test(k)){(cur||start()).short=v;continue}
+  }
+  if(!cur||cur.name)start();
+  cur.name=line.replace(/\*\*/g,'').trim();
+ }
+ const out=items.filter(x=>x.name);
+ if(!out.length)return{bad:'구단 추가 형식 오류: 한 줄에 이름 | 영문 | 이모지 | 대표색 | 보조색',raw};
+ return {raw,platform:'clubadd',items:out,comments:[],imgs:[],likes:0,views:0,rt:0,up:0,lk:[]};
+}
+function parseAccAdd(raw,rest){
+ const items=[];let cur=null;
+ const start=()=>{cur={id:'',nick:'',emoji:'',type:'',club:'',bio:'',platform:'',verified:null,protected:null,unprivAt:'',followers:null,following:null};items.push(cur);return cur};
+ for(const rawLine of rest||[]){
+  const line=String(rawLine??'').trim();
+  if(!line||/^-{3,}$/.test(line)||/^[■※#]/.test(line))continue;
+  if(/[|｜]/.test(line)){
+   const c=line.replace(/\*\*/g,'').split(/[|｜]/).map(s=>s.trim());
+   cur=null;
+   const id=c[0].replace(/^@+/,'').replace(/\s/g,'');
+   if(!id)continue;
+   const un=c[7]?(unprivNorm(c[7])||''):'';
+   items.push({id,nick:c[1]||'',emoji:c[2]||'',type:c[3]||'',club:c[4]||'',verified:addBoolFlag(c[5]),protected:addBoolFlag(c[6]),unprivAt:un,followers:countValue(c[8]||''),following:countValue(c[9]||''),bio:c.slice(10,11).join('')||'',platform:c[11]||''});
+   continue;
+  }
+  const m=line.match(/^(?:[-•*]\s*)?([^:：]{1,24})\s*[:：]\s*(.*)$/);
+  if(!m)continue;
+  const k=m[1].replace(/\s+/g,'').toLowerCase(),v=m[2].replace(/\*\*/g,'').trim();
+  if(/^(?:아이디|계정|계정id|id|handle|핸들)$/.test(k)){if(!cur||cur.id)start();cur.id=v.replace(/^@+/,'').replace(/\s/g,'');continue}
+  if(/^(?:닉네임|이름|nick|name)$/.test(k)){(cur||start()).nick=v;continue}
+  if(/^(?:이모지|emoji)$/.test(k)){(cur||start()).emoji=v;continue}
+  if(/^(?:유형|계정유형|type)$/.test(k)){(cur||start()).type=v;continue}
+  if(/^(?:소개|바이오|한줄소개|bio)$/.test(k)){(cur||start()).bio=v;continue}
+  if(/^(?:플랫폼|platform|sns)$/.test(k)){(cur||start()).platform=v;continue}
+  if(/^(?:소속구단|구단|응원구단|club)$/.test(k)){(cur||start()).club=v;continue}
+  if(/^(?:파딱|인증|공식|verified)$/.test(k)){(cur||start()).verified=addBoolFlag(v);continue}
+  if(/^(?:비계|비공개|잠금|priv|protected)$/.test(k)){(cur||start()).protected=addBoolFlag(v);continue}
+  if(/^(?:비계해제일|해제일|공개전환일|unprivat)$/.test(k)){(cur||start()).unprivAt=unprivNorm(v)||'';continue}
+  if(/^(?:팔로워|followers)$/.test(k)){(cur||start()).followers=countValue(v);continue}
+  if(/^(?:팔로잉|following)$/.test(k)){(cur||start()).following=countValue(v);continue}
+ }
+ const out=items.filter(x=>x.id);
+ if(!out.length)return{bad:'계정 추가 형식 오류: 아이디: 로 시작하는 줄이 필요해요',raw};
+ return {raw,platform:'accadd',items:out,comments:[],imgs:[],likes:0,views:0,rt:0,up:0,lk:[]};
+}
 function parse(b){
  const story=parseStory(b);
  if(story){const ws=formWarnings(story);if(ws.length)story.warns=ws;return story}
@@ -1168,6 +1238,9 @@ function parse(b){
  if(ca)return ca;
  // v73: `@: 은행` 블록은 게시물이 아니라 은행 앱의 통장·거래 내역이 된다.
  if(/^(?:은행|bank)(?:\s*[|｜].*)?$/i.test(head))return parseBank({raw:b},head,rest);
+ // v81: `@: 구단 추가` · `@: 계정 추가` 블록은 구단·계정을 등록·수정한다.
+ if(CLUB_ADD_HEAD.test(head))return parseClubAdd(b,rest);
+ if(ACC_ADD_HEAD.test(head))return parseAccAdd(b,rest);
  const p={raw:b,comments:[],likes:0,views:0,rt:0,up:0,lk:[]},m=head.match(/^(instagram story|instagram|twitter|x)\s*\|\s*(.+)$/i);
  if(/^(?:m\s*sports|m스포츠)(?:\s|\||$)/i.test(head)){
   const mp=msParse(p,head,rest);
@@ -2015,6 +2088,9 @@ const isBlockHead=chunk=>{
  if(/^(?:댓글\s*추가|comment\s*add)\s*\|/i.test(head))return true;
  // `@: 은행`은 통장·거래 블록이다.
  if(/^(?:은행|bank)(?:\s*[|｜].*)?$/i.test(head))return true;
+ // v81: `@: 구단 추가`·`@: 계정 추가`는 구단·계정 등록 블록이다.
+ if(/^(?:구단\s*추가|club\s*add|add\s*clubs?)(?:\s*[|｜].*)?$/i.test(head))return true;
+ if(/^(?:계정\s*추가|account\s*add|add\s*accounts?)(?:\s*[|｜].*)?$/i.test(head))return true;
  if(/^(?:에브리타임|에타|everytime|eta)(?:\s*[|｜]|\s|$)/i.test(head))return true;
  if(head.length<=40&&/커뮤니티|게시판/.test(head))return true;
  return STORY_HEAD.test(head);
@@ -2331,6 +2407,33 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
    let added;try{added=bulkCommentCommit(w,target,p.comments,-1,up.id)}catch(e){(up.errors ||= []).push(e.message);up.commentFails=(up.commentFails||0)+1;continue}
    (up.commentAdds ||= []).push({postId:target.id,count:added});continue;
   }
+  // v81: `@: 구단 추가` — 구단을 등록·수정한다(같은 이름이 있으면 값을 덮어씀).
+  if(p.platform==='clubadd'){
+   for(const it of p.items||[]){
+    let c=w.clubs.find(x=>String(x.name||'').trim()===it.name);
+    if(!c){c={name:it.name,en:it.en||'',short:it.short||it.name.split(/\s+/)[0]||it.name,emoji:it.emoji||'⚾',color:it.color||'#333',sub:it.sub||'#999'};w.clubs.push(c);(up.clubNew||(up.clubNew=[])).push(c.name)}
+    else{
+     if(!up.clubPrev||!up.clubPrev.some(x=>x.name===c.name))(up.clubPrev||(up.clubPrev=[])).push({name:c.name,before:JSON.parse(JSON.stringify(c))});
+     if(it.en)c.en=it.en;if(it.emoji)c.emoji=it.emoji;if(it.color)c.color=it.color;if(it.sub)c.sub=it.sub;if(it.short)c.short=it.short;
+    }
+   }
+   up.clubAdds=(up.clubAdds||0)+(p.items||[]).length;continue;
+  }
+  // v81: `@: 계정 추가` — 계정을 등록·수정한다(없는 아이디는 기본값으로 새로 만듬).
+  if(p.platform==='accadd'){
+   for(const it of p.items||[]){
+    const existed=w.accounts.find(x=>x.id===it.id);
+    if(existed){if(!up.accPrev||!up.accPrev.some(x=>x.id===it.id))(up.accPrev||(up.accPrev=[])).push({id:it.id,before:JSON.parse(JSON.stringify(existed))})}
+    else{(up.accNew||(up.accNew=[])).push(it.id)}
+    ensure(w,it.id);const a=w.accounts.find(x=>x.id===it.id);if(!a)continue;
+    if(it.nick)a.nick=it.nick;if(it.emoji)a.emoji=it.emoji;if(it.type)a.type=it.type;if(it.bio)a.bio=it.bio;if(it.club)a.club=it.club;if(it.platform)a.platform=it.platform;
+    if(it.verified!=null)a.verified=!!it.verified;
+    if(it.unprivAt){a.unprivAt=it.unprivAt;a.protected=true}
+    if(it.protected!=null){if(it.protected)a.protected=true;else{delete a.protected;delete a.private}}
+    if(it.followers!=null)a.followers=it.followers;if(it.following!=null)a.following=it.following;
+   }
+   up.accAdds=(up.accAdds||0)+(p.items||[]).length;continue;
+  }
   const h=hash(b);if(w.hashes.includes(h)||(p.platform==='ms'&&p.msKey&&msByKey(w,p.msKey))){up.skip++;continue}
   let identityPlan;if(p.platform==='cm'){try{identityPlan=cmIdentity.importPlan(w,p,cmAuthor)}catch(e){(up.errors ||= []).push(e.message);continue}}
   w.hashes.push(h);
@@ -2375,7 +2478,7 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
   }
  }
  // 댓글만 추가한 배치나 대상 미발견 오류도 올린 기록에 남겨 원문 코드를 잃지 않게 한다.
- if(up.ids.length||(up.commentAdds&&up.commentAdds.length)||(up.bankTxns&&up.bankTxns.length)||up.errors?.length)w.uploads.unshift(up);return up}
+ if(up.ids.length||(up.commentAdds&&up.commentAdds.length)||(up.bankTxns&&up.bankTxns.length)||up.clubAdds||up.accAdds||up.errors?.length)w.uploads.unshift(up);return up}
 /* ---------- seed ---------- */
 const SAMPLE=`@: **커뮤니티**
 
@@ -2986,7 +3089,7 @@ function xProfGrid(w,a,ps){
  });
  return `<div class="grid xpg">${cells.join('')}</div>`;
 }
-function icm(p,w){return replyTools.order(p.comments).map(({i,depth})=>{const c=p.comments[i],a=acc(w,c.a),left=depth?56+Math.min(depth-1,3)*16:16,ed=ui.ce&&ui.ce.pid==p.id&&ui.ce.i==i,nm=(a.nick&&a.nick!==a.id?`<b>${esc(a.nick)}</b> <span class=mut>@${esc(a.id)}</span>`:`<b>${esc(a.id)}</b>`)+vf(a,'ig');return `<div class=row data-scroll-key="comment:${esc(p.id)}:${i}" style="flex-wrap:nowrap;align-items:flex-start;padding:6px 16px 6px ${left}px"><span onclick="ui.view={t:'prof',id:'${eventString(a.id)}',pl:'ig'};render()">${av(a,depth?24:32)}</span><div style="flex:1;min-width:0;font-size:14px">${ed?ceEditor(w,p,c,i):`${nm} <span class=pw>${fmtx(c.t)}</span>`}<div class=mut style="cursor:pointer" onclick="rt('${eventString(p.id)}',${i})">답글 달기</div>${ui.edit&&!ed?`<div class=mut style="cursor:pointer" onclick="ui.ce={pid:'${eventString(p.id)}',i:${i}};render()">댓글 수정</div>`:''}</div></div>${replyBox(p,w,i,'ig')}`}).join('')}
+function icm(p,w){return replyTools.order(p.comments).map(({i,depth})=>{const c=p.comments[i],a=acc(w,c.a),left=depth?56+Math.min(depth-1,3)*16:16,ed=ui.ce&&ui.ce.pid==p.id&&ui.ce.i==i,nm=`<b>${esc(a.id||a.nick||c.a||'')}</b>`+vf(a,'ig');return `<div class=row data-scroll-key="comment:${esc(p.id)}:${i}" style="flex-wrap:nowrap;align-items:flex-start;padding:6px 16px 6px ${left}px"><span onclick="ui.view={t:'prof',id:'${eventString(a.id)}',pl:'ig'};render()">${av(a,depth?24:32)}</span><div style="flex:1;min-width:0;font-size:14px">${ed?ceEditor(w,p,c,i):`${nm} <span class=pw>${fmtx(c.t)}</span>`}<div class=mut style="cursor:pointer" onclick="rt('${eventString(p.id)}',${i})">답글 달기</div>${ui.edit&&!ed?`<div class=mut style="cursor:pointer" onclick="ui.ce={pid:'${eventString(p.id)}',i:${i}};render()">댓글 수정</div>`:''}</div></div>${replyBox(p,w,i,'ig')}`}).join('')}
 // 무물 Q&A 카드: 질문 스티커(prompt)와 답변 스토리(answer). 스토리 배경 위에 얹어 그린다.
 const mumuWho=m=>{const a=String(m&&m.asker||'').trim();return !a||/^익명/.test(a)?'익명':'@'+a.replace(/^@+/,'')};
 function mumuHtml(m){
@@ -3521,9 +3624,9 @@ function pvWarns(w,p,pvWorld,pvBatch){
  }
  return out;
 }
-function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let P=0,S=0,C=0,R=0,B=0,IM=0,D=0,A=0,AC=0,AF=0,BK=0,BKtx=0;const batch=[];
+function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let P=0,S=0,C=0,R=0,B=0,IM=0,D=0,A=0,AC=0,AF=0,BK=0,BKtx=0,CLB=0,ACB=0;const batch=[];
  // 이번 배치에서 실제 글이 되는 블록을 앞에 붙인 임시 세계관 — 이야기 태그·X 인용·기사 참조가 붙는지 본다.
- const pvBatch=ps.map((p,i)=>(!p.bad&&p.platform!=='ca'&&p.platform!=='story'&&p.platform!=='dm'&&p.platform!=='bank')?{...p,id:'pv'+i,time:p.postTime??postNow(w)}:null).filter(Boolean);
+ const pvBatch=ps.map((p,i)=>(!p.bad&&p.platform!=='ca'&&p.platform!=='story'&&p.platform!=='dm'&&p.platform!=='bank'&&p.platform!=='clubadd'&&p.platform!=='accadd')?{...p,id:'pv'+i,time:p.postTime??postNow(w)}:null).filter(Boolean);
  const pvWorld={...w,posts:[...pvBatch,...(w.posts||[])]};
  ps.forEach((p,i)=>{
   if(p.bad){B++;return}
@@ -3531,7 +3634,7 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
    A++;const hit=caFind(w,p,batch);p.caHit=hit?{id:hit.id,title:hit.title||hit.body||'',author:hit.author}:null;if(!hit)AF++;
    AC+=p.comments.length;return;
   }
-  if(p.platform==='story'){S++;return}if(p.platform==='dm'){D++;return}if(p.platform==='bank'){BK++;p.accounts.forEach(a=>{BKtx+=a.txns.length});return}P++;IM+=p.imgs.length;p.comments.forEach(c=>c.re>=0?R++:C++);
+  if(p.platform==='story'){S++;return}if(p.platform==='dm'){D++;return}if(p.platform==='bank'){BK++;p.accounts.forEach(a=>{BKtx+=a.txns.length});return}if(p.platform==='clubadd'){CLB+=(p.items||[]).length;return}if(p.platform==='accadd'){ACB+=(p.items||[]).length;return}P++;IM+=p.imgs.length;p.comments.forEach(c=>c.re>=0?R++:C++);
   // 미리보기에서도 앞쪽 글을 먼저 올린 것으로 보고 `댓글 추가` 대상 매칭에 쓴다.
   batch.push({...p,id:'pv'+i,time:p.postTime??postNow(w)});
  });
@@ -3541,7 +3644,7 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
  const warnBox=(i,list)=>`<div class=pv-warn role=alert><b>⚠ 양식 확인 ${list.length}</b><ul>${list.map(x=>`<li>${fwRich(x)}</li>`).join('')}</ul><textarea style="min-height:70px" oninput="ui.pv.blocks[${i}]=this.value" aria-label="이 블록 고치기">${esc(bl[i])}</textarea><div class=pv-warn-foot>고친 뒤 <b>재분석</b>을 누르면 바로 다시 검사해요. 의도한 표기라면 이대로 <b>전체 등록</b>해도 됩니다.</div></div>`;
  const block=(i,core)=>{const list=warns[i]||[];return list.length?`<div class="pv-block pv-has-warn">${core}${warnBox(i,list)}</div>`:`<div class=pv-block>${core}</div>`};
  const dup=i=>w.hashes.includes(hash(bl[i]))||(ps[i].msKey&&(msByKey(w,ps[i].msKey)||ps.slice(0,i).some(prev=>prev.msKey===ps[i].msKey)))?' · 이미 등록됨(건너뜀)':'';
- const LABEL={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',eta:'에타',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'};
+  const LABEL={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',eta:'에타',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠'};
  // 커뮤니티 글에 실제로 먹은 구단 색을 점으로 보여 준다(`[로열]` 오타면 점이 없다).
  const clubBits=p=>{
   if(p.platform!=='cm')return '';
@@ -3561,14 +3664,16 @@ function pvHtml(w){if(!ui.pv)return'';const bl=ui.pv.blocks,ps=bl.map(parse);let
    return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>이야기</span><b>EP.${esc(p.no)} ${esc(p.title)}</b>${meta?' <span class=mut>'+esc(meta)+'</span>':''}${epUniqueSlots(p.body).length?' <span class=mut>· 미디어 '+epUniqueSlots(p.body).length+'</span>':''}<span class=mut>${dup(i)}</span>${ex?`<div class="mut pw">${esc(ex)}</div>`:''}</div>`);
   }
   if(p.platform==='dm')return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>DM</span><b>@${esc(p.members[0])} ↔ @${esc(p.members[1])}</b>${p.postTime!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime).replace('T',' '))+'</span>':''} <span class=mut>메시지 ${p.msgs.length}${dup(i)}</span><div class="mut pw">${esc(p.msgs.map(m=>m.from+': '+dmPreview(m.text)).join(' ').slice(0,80))}</div></div>`);
+  if(p.platform==='clubadd')return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>구단 추가</span>${p.items.map(c=>`<b>${esc(c.name)}</b>${c.emoji?' '+esc(c.emoji):''}${c.en?` <span class=mut>${esc(c.en)}</span>`:''}${c.color?` <span class=mut>${esc(c.color)}${c.sub?' · '+esc(c.sub):''}</span>`:''}`).join(' <span class=mut>|</span> ')}</div>`);
+  if(p.platform==='accadd')return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>계정 추가</span>${p.items.map(a=>`<b>@${esc(a.id)}</b>${a.nick?` <span class=mut>${esc(a.nick)}</span>`:''}${a.platform?` <span class=tag>${esc(a.platform)}</span>`:''}${a.club?` <span class=mut>${esc(a.club)}</span>`:''}${a.verified===true?' <span class=tag>파딱</span>':''}${a.protected===true||a.unprivAt?' <span class=tag>비계</span>':''}${a.unprivAt?` <span class=mut>해제일 ${esc(a.unprivAt)}</span>`:''}`).join(' <span class=mut>|</span> ')}</div>`);
   if(p.platform==='bank')return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>은행</span>${p.accounts.map(a=>`<b>${esc(a.name)}</b>${bkIsShared(a)?' <span class=tag>공유</span>':''}${a.bank?` <span class=mut>${esc(a.bank)}</span>`:''}${a.owner?` <span class=mut>예금주 ${esc(a.owner)}</span>`:''}${bkMembers(a).length?` <span class=mut>멤버 ${esc(bkMembers(a).join(', '))}</span>`:''} <span class=mut>초기 ${n(a.baseBalance||0)}원 · 거래 ${a.txns.length}건</span>`).join(' <span class=mut>|</span> ')}<span class=mut>${dup(i)}</span><div class="mut pw">${esc(p.accounts.flatMap(a=>a.txns.slice(0,2).map(t=>`${bkDayLabel(t.time)} ${bkTimeLabel(t.time)} ${t.amount>=0?'+':'-'}${n(Math.abs(t.amount))}원 ${t.title}${t.by?` (${t.by})`:''}`)).join(' · ').slice(0,100))}</div></div>`);
   return block(i,`<div style="border-top:1px solid var(--ln);padding:4px 0"><span class=tag>${LABEL[p.platform]||esc(p.platform)}</span>${(p.platform==='igs'?igMumuView(p).mumu:p.mumu)?`<span class=tag>${p.platform==='x'?'질문함':'무물'}</span>`:''}${p.cf?'<span class=tag>친친</span>':''}${p.protected?'<span class=tag>비계</span>':''}${p.unprivAt?`<span class=tag>비계 해제일 ${esc(p.unprivAt)}</span>`:''}${p.priv===true?'<span class=tag>항상 비계</span>':p.priv===false?'<span class=tag>항상 공개</span>':''}${p.authorVerified?'<span class=tag>파딱</span>':''}<b>${esc(p.authorNick||p.author)}</b>${p.authorNick?` <span class=mut>@${esc(p.author)}</span>`:''}${Array.isArray(p.collabs)&&p.collabs.length?` <span class=tag>공동작업자</span><span class=mut>${p.collabs.map(x=>'@'+esc(x)).join(', ')}</span>`:''} ${esc(p.title||'')}${p.msKey?' <code>'+esc(p.msKey)+'</code>':''}${(p.postTime??p.msTime)!=null?' <span class=mut>작성일 '+esc(msDateField(p.postTime??p.msTime).replace('T',' '))+'</span>':''} <span class=mut>댓글 ${p.comments.length}${p.imgs.length?' · 이미지 '+p.imgs.length:''}${p.likes?' · 좋아요 '+n(p.likes):''}${p.quote?' · 인용 @'+esc(p.quote)+(p.quoteHint!=null&&String(p.quoteHint).trim()?' · '+esc(String(p.quoteHint).slice(0,20)):''):''}${dup(i)}</span>${clubBits(p)}<div class="mut pw">${esc(String(p.platform==='igs'?igPostText(p):(p.platform==='x'&&p.mumu?((xqNorm(p.body)?xqNorm(p.body)+' · ':'')+xqSummary(p)):(p.body||''))).slice(0,80))}</div></div>`);
  };
- return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 이야기 ${S}${D?' · DM '+D:''}${BK?' · 은행 '+BK+'개(거래 '+BKtx+'건)':''}${A?` · 댓글 추가 ${A}(${AC}개${AF?` · 못 찾음 ${AF}`:''})`:''} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}${WN?` · <span class=pv-warnsum>⚠ 양식 주의 ${WN}</span>`:''}<div class=mut>작성일은 **작성일** YYYY-MM-DD HH:mm 또는 YYYY-MM-DD 형식으로 지정합니다(날짜만 입력하면 00:00). 생략하면 실제 현재시간을 기준으로 등록하며, 과거·미래 날짜와 관계없이 모두 바로 표시됩니다.</div>`+ps.map(row).join('')+
+ return `<div class=sec><b>미리보기</b> — 게시물 ${P} · 이야기 ${S}${D?' · DM '+D:''}${BK?' · 은행 '+BK+'개(거래 '+BKtx+'건)':''}${CLB?' · 구단 추가 '+CLB:''}${ACB?' · 계정 추가 '+ACB:''}${A?` · 댓글 추가 ${A}(${AC}개${AF?` · 못 찾음 ${AF}`:''})`:''} · 댓글 ${C} · 대댓글 ${R} · 미인식 ${B} · 이미지 슬롯 ${IM}${WN?` · <span class=pv-warnsum>⚠ 양식 주의 ${WN}</span>`:''}<div class=mut>작성일은 **작성일** YYYY-MM-DD HH:mm 또는 YYYY-MM-DD 형식으로 지정합니다(날짜만 입력하면 00:00). 생략하면 실제 현재시간을 기준으로 등록하며, 과거·미래 날짜와 관계없이 모두 바로 표시됩니다.</div>`+ps.map(row).join('')+
  `<div class=row style="margin-top:8px"><button onclick="render()">재분석</button><button class=p onclick="doReg()">전체 등록</button></div></div>`}
-function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),posts=good.filter(b=>parse(b).platform!=='ca'),base=postNow(w)-Math.max(0,posts.length-1)*180000;
+function doReg(){const w=W(),good=ui.pv.blocks.filter(b=>!parse(b).bad),posts=good.filter(b=>{const p=parse(b).platform;return p!=='ca'&&p!=='clubadd'&&p!=='accadd'}),base=postNow(w)-Math.max(0,posts.length-1)*180000;
  const u=reg(w,good,base,'붙여넣기/TXT'),added=(u.commentAdds||[]).reduce((s,x)=>s+x.count,0);
- ui.msg=`등록 ${u.ids.length}개, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`+(added?` · 기존 글에 댓글 ${added}개 추가`:'')+(u.commentFails?` · 댓글 추가 실패 ${u.commentFails}개`:'')+(u.errors?.length?' · 오류: '+u.errors.join(' / '):'');ui.pv=null;save();render();scrollTopAfterReg()}
+ ui.msg=`등록 ${u.ids.length}개`+(u.clubAdds?` · 구단 ${u.clubAdds}개`:'')+(u.accAdds?` · 계정 ${u.accAdds}개`:'')+`, 중복 건너뜀 ${u.skip}개, 미인식 ${ui.pv.blocks.length-good.length}개 제외`+(added?` · 기존 글에 댓글 ${added}개 추가`:'')+(u.commentFails?` · 댓글 추가 실패 ${u.commentFails}개`:'')+(u.errors?.length?' · 오류: '+u.errors.join(' / '):'');ui.pv=null;save();render();scrollTopAfterReg()}
 // 일괄 등록 뒤에는 결과 메시지가 있는 맨 위로: viewState가 기억한 위치(미리보기 아래)를 0으로 바꿔야
 // render() 직후 복원·이미지 로딩 보정에 다시 끌려 내려가지 않는다. viewState가 없으면 직접 스크롤.
 function scrollTopAfterReg(){
@@ -3608,7 +3713,17 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v80 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v81 기준)]
+
+■ 작성 분량·디테일 요청 (가장 중요 — 꼭 지켜 주세요)
+- 분량은 넉넉하게: 요약하거나 생략하지 말고 본문·댓글·대댓글·답글·대화 흐름을 충분히 길고 풍성하게 써 주세요. 1~2줄짜리 짧은 자리표시 글은 쓰지 마세요.
+- 살아 있는 디테일: 세계관 분위기, 팬들 티키타카, 과몰입 반응, 인물마다 다른 말투(존댓말·반말·커뮤니티체·트위터체), 짤/사진 묘사([이미지 1: ...]), 해시태그, 시간차 댓글까지 꼼꼼하게 넣어 주세요.
+- 여러 플랫폼 섞어서: 한 에피소드 안에서도 인스타·인스스·X·커뮤니티·에타·유튜브·M스포츠·은행 등 어울리는 채널을 다양하게 활용해 주세요. 특히 댓글은 1~2개만 쓰지 말고 여러 명의 반응과 대댓글까지 풍부하게 달아 주세요.
+- 대댓글(답글)은 꼭 넣어 주세요: 댓글을 평평한 한 줄 목록으로만 쓰지 말고, 대댓글을 반드시 여러 개 섞어 주세요(맨날 빼먹지 말기!). 원글 작성자·선수·지인의 직접 답글과 팬끼리 주고받는 티키타카 대댓글을 꼭 넣어요. 대댓글은 댓글 바로 아래에 ㄴ (1단계), ㄴㄴ (2단계), ㄴㄴㄴ (3단계)로 이어 쓰고, 예: **피피의당근 (@pipi_carrot)** 답글 내용 / ㄴ **달빛 (@dalbit_01)** 대댓글 내용 / ㄴ **계정아이디** 대댓글 내용. 커뮤니티·에타에서는 원글 작성자 답글을 **글쓴이** 내용으로 쓰고, 에타에서는 **익명1**·**익명2**와 **글쓴이**가 서로 주고받게 써요.
+
+■ 에타·커뮤니티 글쓴이 배지 (꼭 지켜 주세요)
+- 에타·커뮤니티 댓글에서 원글 작성자가 답할 때는 반드시 **글쓴이** 내용처럼 써 주세요(MYVERSE가 자동으로 ‘글쓴이’ 배지를 붙여요). 커뮤니티는 **글쓴이** 내용 또는 댓글 맨 앞에 [글쓴이]·(글쓴이)·[작성자]·(작성자) 또는 글쓴이 를 붙여도 되고, 에타는 **글쓴이** 내용 또는 작성자와 같은 [인물: id]를 단 댓글(예: **익명(글쓴이)** [인물: writer])이 글쓴이로 보여요.
+- 댓글을 전부 평범한 익명으로만 채우지 말고, 에타에서는 **익명1**·**익명2** 같은 여러 익명과 **글쓴이**가 대댓글로 주고받는 흐름을 꼭 넣어 주세요(예: **익명1** 질문이요 / ㄴ **글쓴이** 답글입니다 / ㄴ **익명2** 아 진짜요? / ㄴ **글쓴이** 네 맞아요).
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
@@ -3631,6 +3746,51 @@ const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v80 기준)]
 - 인스타 공동작업자(Collab): 인스타그램 피드에 \`공동작업자: @계정B\` 줄(여러 명은 \`공동작업자: @계정B, @계정C\`, \`협업:\`도 같아요)을 넣거나 \`작성자 | @계정A, @계정B\`처럼 쉼표로 여러 계정을 적으면(첫 번째가 작성자, 나머지가 공동작업자) 피드 헤더에 겹친 프로필 사진과 \`a님과 b님\`(3명 이상은 \`a님 외 N명\`)이 보이고, 헤더를 누르면 프로필을 고를 수 있어요. 공동작업자 프로필에도 그 글이 함께 보여요(인스타 피드만)
 - 은행(통장 놀이): '@: 은행' 블록은 홈 화면의 은행 앱에 통장과 거래 내역을 넣어요. '통장: 이름 (은행 | 계좌번호)'·'예금주: 이름'·'초기잔액: 1500000' 머리줄 아래에 '날짜 시간 | 금액 | 거래처 | 메모' 줄을 적고(금액은 +입금/−출금 또는 입금/출금, 시간·메모는 생략 가능), 여러 통장은 '통장:' 줄로 나눠요(예시는 16번). 같은 통장 이름이 이미 있으면 그 통장에 거래만 이어 붙여요. 공유통장(커플·모임통장)은 머리줄에 '멤버: 이설, 강현우'(2명 이상이면 자동으로 공유통장) 또는 '공유: 예'를 적고, 거래 줄 맨 뒤 다섯 번째 칸에 결제자/입금자를 붙여요(예: '… | 케이크 | 생일 축하 | 강현우') 자동 이자 계산 기능은 없으므로, 입출금·예금·적금 통장의 이자는 연이율 기준 세후(15.4% 공제) 월 이자를 직접 계산해 매월 정해진 날 입금 내역(예: '2026-12-25 | +금액 | 은행명 이자 | 12월 예금 이자')으로 넣어 주세요.
 - 커뮤니티 작성자 배지: 원글 작성자(글쓴이) 댓글은 작성자 이름 대신 **글쓴이** 내용으로 쓰거나, 닉네임을 그대로 쓰고 댓글 맨 앞에 [글쓴이]·(글쓴이)·[작성자]·(작성자) 또는 글쓴이 를 붙이면 이름 옆에 작성자 배지가 자동으로 붙어요(이미 올린 댓글도 바로 적용). 수정 화면에서는 댓글마다 작성자 배지 체크박스로 켜고 끌 수 있어요
+
+---
+
+■ 기본 구단 목록 (7종 — 새 세계관 기본값)
+- 루나 래빗츠 | LUNA RABBITS | 🐰 | #D68FA5 | 보조 #f3c6d4
+- 루멘 폭시스 | LUMEN FOXES | 🦊 | #E87932 | 보조 #fbb68a
+- 오로라 스태그스 | AURORA STAGS | 🦌 | #164C43 | 보조 #6bc2b3
+- 버텍스 팬서스 | VERTEX PANTHERS | 🐈‍⬛ | #5E6672 | 보조 #B4BCC7
+- 제니스 이글스 | ZENITH EAGLES | 🦅 | #679FCB | 보조 #b3d4ee
+- 마린 돌핀스 | MARINE DOLPHINS | 🐬 | #7868B2 | 보조 #bdb2e6
+- 아렌 베어스 | AREN BEARS | 🧸 | #1F3F8C | 보조 #93B4EB
+※ 커뮤니티 글 제목·댓글·계정의 [구단명]은 이 목록(또는 세계관에 등록된 구단)에서 읽고, 짧은 태그는 구단 이름의 첫 단어예요(예: [루나], [아렌]). 아렌 브루인스와 아렌 베어스가 한 세계관에 함께 있으면 [아렌] 짧은 태그는 먼저 나온 구단에 붙어요 — 둘 다 있으면 헷갈리지 않게 전체 이름([아렌 베어스]·[아렌 브루인스])이나 서로 다른 짧은 태그를 써 주세요.
+
+■ 구단 추가 양식 (새 구단 등록·수정 — 이 블록 그대로 복붙하면 한 번에 등록돼요)
+한 줄에 구단 하나: 이름 | 영문 | 이모지 | 대표색 | 보조색(생략 가능). 같은 이름이 이미 있으면 그 구단을 수정해요.
+@: 구단 추가
+별빛 세이버스 | STARLIGHT SABERS | ⚔️ | #5B6EE1 | #b8c2ff
+네뷸라 위스퍼스 | NEBULA WHISPER | 🌌 | #7A4FB5 | #c9b3ea
+
+■ 계정 추가 양식 (새 계정 등록·수정 — 이 블록 그대로 복붙하면 한 번에 등록돼요)
+계정 하나를 아이디: 줄로 시작하고 아래에 필요한 항목을 한 줄씩 써요. 다음 계정은 다시 아이디: 줄로 시작하면 돼요(여러 계정을 한 블록에 이어 쓸 수 있어요). 항목: 아이디, 닉네임, 플랫폼(인스타·X·유튜브 등), 유형, 소속 구단, 소개, 이모지, 파딱(Y/N — 파란 인증 배지), 비계(Y/N — X 비공개 계정), 비계 해제일(YYYY-MM-DD HH:mm — 공개 전환일), 팔로워, 팔로잉.
+@: 계정 추가
+아이디: seoa.daily
+닉네임: 윤서아
+플랫폼: 인스타
+유형: 인플루언서
+소속 구단: 루나 래빗츠
+소개: 일상·뷰티·패션
+이모지: 🌷
+파딱: Y
+비계: N
+팔로워: 240000
+팔로잉: 88
+아이디: chadoyoon31
+닉네임: 차도윤
+플랫폼: X
+유형: 선수
+소속 구단: 루나 래빗츠
+소개: 루나 래빗츠 #31 외야수
+이모지: ⚾
+파딱: Y
+비계: Y
+비계 해제일: 2026-12-31 18:00
+팔로워: 18.2만
+팔로잉: 12
 
 ---
 
@@ -3874,9 +4034,24 @@ function showFullFormToast(msg){
  clearTimeout(fcToastTimer);
  fcToastTimer=setTimeout(()=>{if(t.isConnected)t.hidden=true},2000);
 }
+// v81: 세계관에 기본 7종과 다른 구단이 등록돼 있으면, 복사하는 양식의 구단 안내 바로 아래에 실제 등록 구단을 붙인다.
+function fullFormText(w){
+ let t=FULL_FORM_TEXT;
+ try{
+  const cs=(w&&Array.isArray(w.clubs))?w.clubs:[],def=mkClubs();
+  const same=cs.length===def.length&&cs.every((c,i)=>{const d=def[i];return !!d&&c.name===d.name&&(c.en||'')===(d.en||'')&&(c.emoji||'')===(d.emoji||'')&&String(c.color||'').toLowerCase()===String(d.color||'').toLowerCase()&&String(c.sub||'').toLowerCase()===String(d.sub||'').toLowerCase()});
+  if(!same&&cs.length){
+   const lines=cs.map(c=>`- ${c.name} | ${c.en||''} | ${c.emoji||'⚾'} | ${c.color||''}${c.sub?' | 보조 '+c.sub:''}`);
+   const sec=`■ 현재 세계관 등록 구단 (실제 반영 · ${cs.length}종)\n- 이 세계관 커뮤니티 글의 [구단명]과 구단 색은 아래 등록 구단을 따라요. ChatGPT는 아래 구단 이름을 그대로 써 주세요.\n${lines.join('\n')}\n\n`;
+   if(t.includes('■ 구단 추가 양식'))t=t.replace('■ 구단 추가 양식',sec+'■ 구단 추가 양식');else t+='\n\n'+sec.trim();
+  }
+ }catch(e){}
+ return t;
+}
 async function copyFullForm(btn){
+ let text=FULL_FORM_TEXT;try{if(typeof W==='function')text=fullFormText(W())}catch(e){}
  let ok=false;
- try{await navigator.clipboard.writeText(FULL_FORM_TEXT);ok=true}catch(e){ok=copyTextFallback(FULL_FORM_TEXT)}
+ try{await navigator.clipboard.writeText(text);ok=true}catch(e){ok=copyTextFallback(text)}
  showFullFormToast(ok?'전체 양식을 복사했어요!':'복사하지 못했어요. 길게 눌러 직접 복사해 주세요.');
  if(btn){const label=btn.dataset?.label||btn.textContent;if(btn.dataset)btn.dataset.label=label;btn.textContent=ok?'복사됨':'복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent=label},1600)}
  return ok;
@@ -3977,6 +4152,9 @@ function undo(id){if(ui.arm!='u'+id){ui.arm='u'+id;return render()}const w=W(),u
  if(u&&u.dms)for(const g of u.dms){const box=dmBox(w),k=box.findIndex(x=>x.id==g.t);if(k<0)continue;const t=box[k];t.msgs=t.msgs.filter(m=>!g.ids.includes(m.id));if(g.created&&!t.msgs.length)box.splice(k,1)}
  // v73: 이 배치로 넣은 은행 거래·새로 만든 통장만 되돌린다. 이미 있던 통장에 붙인 거래는 그 통장을 지우지 않는다.
  if(u&&w.bank&&((u.bankTxns&&u.bankTxns.length)||(u.bankNewAccs&&u.bankNewAccs.length))){const gone=new Set(u.bankNewAccs||[]),tx=new Set(u.bankTxns||[]);w.bank.txns=(w.bank.txns||[]).filter(t=>!tx.has(t.id)&&!gone.has(t.accountId));w.bank.accounts=(w.bank.accounts||[]).filter(a=>!gone.has(a.id));if(!w.bank.accounts.length&&!w.bank.txns.length)delete w.bank;if(ui.view&&ui.view.t==='bankacc'&&gone.has(ui.view.id))ui.view=null}
+ // v81: 이 배치로 새로 만든 구단·계정은 지우고, 고친 구단·계정은 이전 값으로 되돌린다.
+ if(u&&(u.clubNew||u.clubPrev)){const gone=new Set(u.clubNew||[]);w.clubs=w.clubs.filter(c=>!gone.has(c.name));for(const s of u.clubPrev||[]){const c=w.clubs.find(x=>x.name===s.name);if(c){for(const k of Object.keys(c))delete c[k];Object.assign(c,s.before)}}}
+ if(u&&(u.accNew||u.accPrev)){const gone=new Set(u.accNew||[]);const used=id=>w.posts.some(p=>p.author==id||p.quote==id||(p.comments||[]).some(c=>c.a==id)||(p.collabs||[]).includes(id));w.accounts=w.accounts.filter(a=>!(gone.has(a.id)&&!used(a.id)));for(const s of u.accPrev||[]){const a=w.accounts.find(x=>x.id===s.id);if(a){for(const k of Object.keys(a))delete a[k];Object.assign(a,s.before)}}}
  w.posts=w.posts.filter(p=>p.upl!=id);w.episodes=epList(w).filter(e=>e.upl!=id);w.hashes=w.hashes.filter(h=>w.posts.some(p=>p.h==h)||epList(w).some(e=>e.h==h));w.uploads=w.uploads.filter(x=>x.id!=id);ui.arm='';save();render()}
 function addW(){const v=document.getElementById('wn').value.trim();if(!v)return;const x=mkWorld(v);ui.wr=null;ui.wrMsg='';ui.wrDone='';S.worlds.push(x);S.cur=x.id;ui.view=null;save();render()}
 function setEtaName(){const w=W(),v=document.getElementById('etn').value.trim();if(v)w.etaName=v;else delete w.etaName;save();render()}

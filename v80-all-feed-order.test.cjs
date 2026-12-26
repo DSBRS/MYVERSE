@@ -299,8 +299,8 @@ test('새 은행 통장·거래도 nextRegSeq로 등록 번호를 받고, 화면
 
 /* ---------- 7. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v80, 전체 양식은 v80 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v81, 전체 양식은 v81 기준이다',()=>{
  const {run}=fixture();
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v80';"));
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v80 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v81';"));
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v81 기준\)\]/);
 });
