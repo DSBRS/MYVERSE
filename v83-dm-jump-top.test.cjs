@@ -251,21 +251,21 @@ test('모아보기의 기본 정렬은 날짜순(오래된→최신)이고, 알�
  assert.ok(h.includes('class="on" aria-pressed="true" data-sort="date_asc" onclick="ui.allSort=\'date_asc\';render()">날짜순</button>'));
  assert.ok(h.includes("ui.allSort='date_desc';render()"));
  assert.ok(h.includes("ui.allSort='asc';render()"));
- // 우주 안 날짜(오래된→최신): 인스스(11-01) → 커뮤(11-10) → X(11-20) → 통장(11-21 09:00) → 거래 09:00(#6) → 거래 14:20(#5) → 인스타(11-23) → DM1(11-25 18:01) → DM2(11-26 20:02)
+ // v84 우주 안 날짜(오래된→최신, 전체): 인스스(11-01) → 커뮤(11-10) → X(11-20) → 거래 09:00(#6) → 거래 14:20(#5) → 인스타(11-23) → DM1(11-25) → DM2(11-26)
+ // (통장 잔액 카드 #4는 전체에서 빠지고 은행 칩에서만 보인다)
  assert.ok(h.includes('총 9개'));
- assert.deepEqual(nos(h),[9,3,8,4,6,5,1,2,7]);
- assert.deepEqual(kinds(h).map(k=>k[0]),['igs','cm','x','bank','bank','bank','ig','dm','dm']);
- assert.deepEqual(kinds(h).map(k=>k[1]),['post','post','post','bankacc','banktx','banktx','post','dm','dm']);
+ assert.deepEqual(nos(h),[9,3,8,6,5,1,2,7]);
+ assert.deepEqual(kinds(h).map(k=>k[0]),['igs','cm','x','bank','bank','ig','dm','dm']);
+ assert.deepEqual(kinds(h).map(k=>k[1]),['post','post','post','banktx','banktx','post','dm','dm']);
+ assert.ok(!h.includes('data-all-bankacc'));
  // #N은 정렬과 무관하게 등록 번호 그대로다
  assert.deepEqual(J(run,'W().dms.map(t=>t.seq)'),[2,7]);
  assert.deepEqual(J(run,'W().bank.accounts.map(a=>a.seq)'),[4]);
- // 같은 시각(11-21 09:00)인 통장(#4)·거래(#6)는 등록 번호(seq) 차례
- assert.ok(plain(cards(h)[3]).includes('#4 은행')&&plain(cards(h)[3]).includes('생활비 통장'));
- assert.ok(plain(cards(h)[4]).includes('#6 은행 생활비 통장 2030. 11. 21. 09:00'));
- assert.ok(plain(cards(h)[5]).includes('#5 은행 생활비 통장 2030. 11. 21. 14:20'));
+ assert.ok(plain(cards(h)[3]).includes('#6 은행 생활비 통장 2030. 11. 21. 09:00'));
+ assert.ok(plain(cards(h)[4]).includes('#5 은행 생활비 통장 2030. 11. 21. 14:20'));
  // v84 DM 카드는 그날 날짜를 보여 주고, 그날 첫 메시지 시각이 곧 날짜순 기준이다
- assert.ok(plain(cards(h)[7]).includes('#2 DM @yuha.zip ↔ @seojun 2030. 11. 25.'));
- assert.ok(plain(cards(h)[8]).includes('#7 DM @yuha.zip ↔ @haeun.k 2030. 11. 26.'));
+ assert.ok(plain(cards(h)[6]).includes('#2 DM @yuha.zip ↔ @seojun 2030. 11. 25.'));
+ assert.ok(plain(cards(h)[7]).includes('#7 DM @yuha.zip ↔ @haeun.k 2030. 11. 26.'));
  // 플랫폼 필터 칩 10개는 그대로
  assert.deepEqual([...h.matchAll(/data-chip="([^"]+)"[^>]*>([^<]+)<\/button>/g)].map(m=>[m[1],m[2]]),
   [['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행'],['dm','DM']]);
@@ -277,18 +277,18 @@ test('최신순(date_desc)은 늦은 날짜부터, 등록순(asc)은 #1→#N 그
  run("ui.allSort='date_desc'");
  let h=run('allView(W())');
  assert.ok(h.includes('class="on" aria-pressed="true" data-sort="date_desc" onclick="ui.allSort=\'date_desc\';render()">최신순</button>'));
- // 11-26 20:02 → 11-25 18:01 → 11-23 → 11-21 14:20 → 11-21 09:00(같은 시각은 seq 차례 #4→#6) → 11-20 → 11-10 → 11-01
- assert.deepEqual(nos(h),[7,2,1,5,4,6,8,3,9]);
+ // v84 11-26 → 11-25 → 11-23 → 11-21 14:20(#5) → 11-21 09:00(#6) → 11-20 → 11-10 → 11-01 (통장 #4는 빠짐)
+ assert.deepEqual(nos(h),[7,2,1,5,6,8,3,9]);
  run("ui.allSort='asc'");
  h=run('allView(W())');
  assert.ok(h.includes('class="on" aria-pressed="true" data-sort="asc" onclick="ui.allSort=\'asc\';render()">등록순</button>'));
- assert.deepEqual(nos(h),[1,2,3,4,5,6,7,8,9]);
- assert.deepEqual(kinds(h).map(k=>k[0]),['ig','dm','cm','bank','bank','bank','dm','x','igs']);
+ assert.deepEqual(nos(h),[1,2,3,5,6,7,8,9]);
+ assert.deepEqual(kinds(h).map(k=>k[0]),['ig','dm','cm','bank','bank','dm','x','igs']);
  run("ui.allSort='desc'");
- assert.deepEqual(nos(run('allView(W())')),[9,8,7,6,5,4,3,2,1]);
+ assert.deepEqual(nos(run('allView(W())')),[9,8,7,6,5,3,2,1]);
  // 알 수 없는 값은 날짜순으로 돌아온다
  run("ui.allSort='weird'");
- assert.deepEqual(nos(run('allView(W())')),[9,3,8,4,6,5,1,2,7]);
+ assert.deepEqual(nos(run('allView(W())')),[9,3,8,6,5,1,2,7]);
 });
 
 test('날짜순에서도 필터 칩이 같이 먹는다 — DM 칩은 날짜순, 은행 칩은 통장·거래 날짜순',()=>{
@@ -330,7 +330,7 @@ test('DM 방은 여러 날에 걸치면 날짜마다 카드로 나뉘어 그날 
  assert.deepEqual(nos(run('allView(W())')),[5,2,1,3,4]);
 });
 
-test('날짜를 모르는 항목(거래 없는 새 통장·메시지 없는 빈 방)은 숨기지 않고 날짜순 맨 뒤에 둔다',()=>{
+test('전체에서는 통장 잔액 카드를 숨기고, 은행 칩에서는 날짜 없는 통장·메시지 없는 빈 방까지 숨기지 않고 날짜순 맨 뒤에 둔다',()=>{
  const {run}=fixture();
  add(run,BLOCKS.IG); // 11-23
  run(`W().bank={accounts:[
@@ -341,23 +341,33 @@ test('날짜를 모르는 항목(거래 없는 새 통장·메시지 없는 빈 
  ]};
  W().dms.push({id:'emptyRoom',members:['yuha.zip','seojun'],seq:8,msgs:[]});
  W().seq=8;`);
- let h=run('allView(W())');   // 날짜순
- assert.ok(h.includes('총 5개'),'날짜 없는 항목도 개수에 들어간다');
- // 거래(11-05) → 통장 hasTx(가장 이른 거래 11-05, 같은 시각 tie는 seq 6<7) → 인스타(11-23) → 날짜 모르는 통장·빈 방은 뒤(seq 차례)
- assert.deepEqual(kinds(h).map(k=>k[0]),['bank','bank','ig','bank','dm']);
- assert.deepEqual(kinds(h).slice(3).map(k=>k[1]),['bankacc','dm']);
+ let h=run('allView(W())');   // 전체 · 날짜순
+ assert.ok(h.includes('총 5개'),'개수는 전체 항목 기준 그대로');
+ // 전체: 거래(11-05 #4) → 인스타(11-23 #1) → 메시지 없는 빈 방(#5, 날짜 모름). 통장 잔액 #2·#3은 빠진다.
+ assert.deepEqual(kinds(h).map(k=>k[0]),['bank','ig','dm']);
+ assert.deepEqual(kinds(h).map(k=>k[1]),['banktx','post','dm']);
+ assert.deepEqual(nos(h),[4,1,5]);
+ assert.ok(!h.includes('data-all-bankacc'));
  const cs=cards(h);
- assert.ok(plain(cs[3]).includes('날짜 없는 통장'));
- assert.ok(plain(cs[4]).includes('대화를 시작해 보세요'));
- // 최신순에서도 날짜를 모르는 항목은 맨 뒤
+ assert.ok(plain(cs[2]).includes('대화를 시작해 보세요'));
+ // 최신순에서도 날짜를 모르는 빈 방은 맨 뒤
  run("ui.allSort='date_desc'");
  h=run('allView(W())');
- assert.deepEqual(kinds(h).slice(3).map(k=>k[1]),['bankacc','dm']);
- // 등록순에서는 seq 그대로 섞여 보인다
+ assert.deepEqual(kinds(h).map(k=>k[1]),['post','banktx','dm']);
+ assert.deepEqual(nos(h),[1,4,5]);
+ // 등록순에서도 전체에는 통장 잔액 없이 게시물·거래·빈 방만
  run("ui.allSort='asc'");
  h=run('allView(W())');
- assert.deepEqual(nos(h),[1,2,3,4,5]);
- assert.deepEqual(kinds(h).map(k=>k[1]),['post','bankacc','bankacc','banktx','dm']);
+ assert.deepEqual(nos(h),[1,4,5]);
+ assert.deepEqual(kinds(h).map(k=>k[1]),['post','banktx','dm']);
+ // 은행 칩에서는 통장 2개(날짜 없는 통장 포함)와 거래가 모두 보이고, 날짜 모르는 통장은 날짜순 맨 뒤
+ run("ui.allPlat='bank';ui.allSort='date_asc'");
+ h=run('allView(W())');
+ // 통장 hasTx(가장 이른 거래 11-05, 같은 시각 tie는 seq 6<7, #3) → 거래 11-05 #4 → 날짜 모르는 통장(#2)
+ assert.deepEqual(kinds(h).map(k=>k[1]),['bankacc','banktx','bankacc']);
+ assert.deepEqual(nos(h),[3,4,2]);
+ assert.ok(plain(cards(h)[2]).includes('날짜 없는 통장'));
+ run("ui.allPlat='all';ui.allSort='date_asc'");
 });
 
 /* ---------- 3. 버전 ---------- */

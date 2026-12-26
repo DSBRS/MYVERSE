@@ -64,14 +64,15 @@ test('모아보기 한 줄에 DM 대화방이 게시물·은행과 등록한 차
  seedMain(run);
  const h=run('allView(W())');
  assert.ok(h.includes('총 9개'));
- // #1 인스타 → #2 DM1 → #3 커뮤 → #4 은행 통장 → #5·#6 은행 거래 → #7 DM2 → #8 X → #9 인스스
- assert.deepEqual(nos(h),[1,2,3,4,5,6,7,8,9]);
- assert.deepEqual(kinds(h).map(k=>k[0]),['ig','dm','cm','bank','bank','bank','dm','x','igs']);
- assert.deepEqual(kinds(h).map(k=>k[1]),['post','dm','post','bankacc','banktx','banktx','dm','post','post']);
+ // v84 전체: #1 인스타 → #2 DM1 → #3 커뮤 → #5·#6 은행 거래 → #7 DM2 → #8 X → #9 인스스 (통장 잔액 #4는 전체에서 빠진다)
+ assert.deepEqual(nos(h),[1,2,3,5,6,7,8,9]);
+ assert.deepEqual(kinds(h).map(k=>k[0]),['ig','dm','cm','bank','bank','dm','x','igs']);
+ assert.deepEqual(kinds(h).map(k=>k[1]),['post','dm','post','banktx','banktx','dm','post','post']);
+ assert.ok(!h.includes('data-all-bankacc'),'전체 모아보기에는 통장 잔액 카드가 없다');
  const dmIds=J(run,'W().dms.map(t=>t.id)');
  const firstIds=J(run,'W().dms.map(t=>t.msgs[0].id)');
  assert.equal(kinds(h)[1][2],dmIds[0]);
- assert.equal(kinds(h)[6][2],dmIds[1]);
+ assert.equal(kinds(h)[5][2],dmIds[1]);
  const cs=cards(h);
  // v84 DM1: @yuha.zip ↔ @seojun · 닉네임 정유하 ↔ 한서준 · 그날 첫 메시지 미리보기 · 그날 메시지 2개 · 날짜(11-25)
  const dm1=cs[1];
@@ -86,7 +87,7 @@ test('모아보기 한 줄에 DM 대화방이 게시물·은행과 등록한 차
  assert.ok(p1.includes('@yuha.zip: 오늘 경기 보는데 심장 터질 것 같아 ㅠㅠ'),p1);
  assert.ok(p1.includes('그날 메시지 2개')&&p1.includes('그날 첫 메시지로'),p1);
  // DM2: @yuha.zip ↔ @haeun.k · 김하은 · 그날 메시지 3개 · 날짜(11-26)
- const dm2=cs[6];
+ const dm2=cs[5];
  assert.ok(dm2.includes(`data-all-dm="${dmIds[1]}"`));
  const p2=plain(dm2);
  assert.ok(p2.includes('#7 DM @yuha.zip ↔ @haeun.k 2030. 11. 26.'),p2);
@@ -112,12 +113,12 @@ test('최근 등록순 N→1 토글은 DM 카드까지 포함해 차례만 거�
  seedMain(run);
  run("ui.allSort='desc'");
  const h=run('allView(W())');
- assert.deepEqual(nos(h),[9,8,7,6,5,4,3,2,1]);
- assert.deepEqual(kinds(h).map(k=>k[0]),['igs','x','dm','bank','bank','bank','cm','dm','ig']);
+ assert.deepEqual(nos(h),[9,8,7,6,5,3,2,1]);
+ assert.deepEqual(kinds(h).map(k=>k[0]),['igs','x','dm','bank','bank','cm','dm','ig']);
  assert.ok(plain(cards(h)[2]).includes('#7 DM @yuha.zip ↔ @haeun.k'));
- assert.ok(plain(cards(h)[7]).includes('#2 DM @yuha.zip ↔ @seojun'));
+ assert.ok(plain(cards(h)[6]).includes('#2 DM @yuha.zip ↔ @seojun'));
  run("ui.allSort='asc'");
- assert.deepEqual(nos(run('allView(W())')),[1,2,3,4,5,6,7,8,9]);
+ assert.deepEqual(nos(run('allView(W())')),[1,2,3,5,6,7,8,9]);
 });
 
 /* ---------- 2. DM 필터 칩 ---------- */

@@ -324,6 +324,41 @@ test('날짜별로 나눠 그려도 저장된 DM 방·메시지 데이터는 그
  assert.equal(cards(run("ui.allPlat='dm';allView(W())")).length,2);
 });
 
+test('전체 모아보기에서는 통장 잔액 카드를 숨기고 실제 거래만 보여 주며, 은행 칩에서는 통장과 거래를 둘 다 보여 준다',()=>{
+ const {run}=fixture();
+ const txDay=mk(2026,3,10,9),postDay=mk(2026,3,11,9),tx2Day=mk(2026,3,12,10);
+ run(`W().posts=[{id:'p1',platform:'ig',author:'yuha.zip',body:'게시물',time:${postDay},seq:1,comments:[],imgs:[],likes:0}];
+W().uploads=[];
+W().bank={accounts:[
+ {id:'acc-no-date',name:'이서 개인통장',baseBalance:120000,seq:2},
+ {id:'acc-with-tx',name:'가족 비상금통장',baseBalance:50000,seq:3}
+],txns:[
+ {id:'tx1',accountId:'acc-with-tx',amount:-6500,title:'커피',memo:'라떼',time:${txDay},seq:4},
+ {id:'tx2',accountId:'acc-with-tx',amount:100000,title:'용돈',memo:'',time:${tx2Day},seq:5}
+]};W().seq=5;`);
+ // 전체: 통장 잔액 카드(bankacc)는 숨고 게시물·실제 거래만 날짜순으로 보인다
+ run("ui.allPlat='all';ui.allSort='date_asc'");
+ const all=run('allView(W())');
+ assert.equal((all.match(/data-all-bankacc=/g)||[]).length,0,'전체에는 통장 잔액 카드가 없다');
+ assert.ok(!all.includes('통장 잔액'));
+ assert.ok(!all.includes('이서 개인통장'),'거래 없는 통장 카드도 전체에서 빠진다');
+ assert.ok(!all.includes('120,000원')&&!all.includes('50,000원'),'통장 잔액 숫자도 통장 카드에는 안 뜬다');
+ assert.equal((all.match(/data-all-banktx=/g)||[]).length,2,'실제 거래 카드 2장은 그대로');
+ assert.equal(cards(all).length,3,'전체 카드 = 게시물 1 + 거래 2');
+ const seqAll=['data-all-banktx="tx1"','data-all-post="p1"','data-all-banktx="tx2"'].map(t=>all.indexOf(t));
+ assert.ok(seqAll.every(i=>i>=0)&&seqAll[0]<seqAll[1]&&seqAll[1]<seqAll[2],'거래·게시물이 날짜순으로 섞인다');
+ // 은행 칩: 통장 잔액 카드와 거래 카드를 둘 다 보여 주고, 날짜 없는 통장은 맨 뒤에 둔다
+ run("ui.allPlat='bank';ui.allSort='date_asc'");
+ const bank=run('allView(W())');
+ assert.equal((bank.match(/data-all-bankacc=/g)||[]).length,2,'은행 칩에는 통장 카드 2장');
+ assert.equal((bank.match(/data-all-banktx=/g)||[]).length,2,'은행 칩에는 거래 카드 2장');
+ assert.ok(bank.includes('data-all-bankacc="acc-no-date"')&&bank.includes('data-all-bankacc="acc-with-tx"'));
+ assert.equal(cards(bank).length,4);
+ const last=cards(bank)[cards(bank).length-1];
+ assert.ok(plain(last).includes('이서 개인통장')&&!plain(last).includes('2026.'),'날짜 없는 통장은 은행 칩 날짜순 맨 뒤');
+ run("ui.allPlat='all';ui.allSort='date_asc'");
+});
+
 test('서비스워커 캐시는 myverse-cloud-shell-v84, 전체 양식은 v84 기준이다',()=>{
  const {run}=fixture();
  assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v84';"));

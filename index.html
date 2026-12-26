@@ -5130,7 +5130,9 @@ function allFeedCmp(a,b){
  return a.idx-b.idx;
 }
 function allFeedMatch(it,chip){
- if(chip==='all')return true;
+ // v84: 전체 모아보기에서는 통장 잔액(계좌) 카드(kind:'bankacc')를 빼고 실제 거래 카드·게시물·DM만 보여 준다.
+ // 은행 칩에서는 통장과 거래를 둘 다 그대로 보여 준다.
+ if(chip==='all')return it.kind!=='bankacc';
  if(it.kind==='dm')return chip==='dm';
  if(it.kind!=='post')return chip==='bank';
  const pl=it.p.platform;

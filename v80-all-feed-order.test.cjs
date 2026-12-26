@@ -91,7 +91,7 @@ function index_src(){return html;}
 
 /* ---------- 2. 등록한 순서(1→N) · 최근 등록순(N→1) ---------- */
 
-test('우주 안 날짜(time)가 뒤죽박죽이어도 등록한 차례대로 #1→#7 (인스타 → 커뮤 → X → 은행 → 인스스)로 보여 준다',()=>{
+test('우주 안 날짜(time)가 뒤죽박죽이어도 등록한 차례대로 #1→#7 (인스타 → 커뮤 → X → 은행 거래 → 인스스)로 보여 준다',()=>{
  const {run}=fixture();
  assert.equal(run('ui.allSort'),'asc');
  seedMain(run);
@@ -102,10 +102,11 @@ test('우주 안 날짜(time)가 뒤죽박죽이어도 등록한 차례대로 #1
  assert.ok(run('W().posts[3].time')<run('W().posts[0].time'));
  const h=run('allView(W())');
  assert.ok(h.includes('총 7개'));
- // 기본 차례: #1 인스타 → #2 커뮤 → #3 X → #4 은행 통장 → #5·#6 은행 거래 → #7 인스스
- assert.deepEqual(nos(h),[1,2,3,4,5,6,7]);
- assert.deepEqual(kinds(h).map(k=>k[0]),['ig','cm','x','bank','bank','bank','igs']);
- assert.deepEqual(kinds(h).map(k=>k[1]),['post','post','post','bankacc','banktx','banktx','post']);
+ // v84 전체 차례: #1 인스타 → #2 커뮤 → #3 X → #5·#6 은행 거래 → #7 인스스 (통장 잔액 카드 #4는 전체에서 빠진다)
+ assert.deepEqual(nos(h),[1,2,3,5,6,7]);
+ assert.deepEqual(kinds(h).map(k=>k[0]),['ig','cm','x','bank','bank','igs']);
+ assert.deepEqual(kinds(h).map(k=>k[1]),['post','post','post','banktx','banktx','post']);
+ assert.ok(!h.includes('data-all-bankacc'),'전체 모아보기에는 통장 카드가 없다');
  const cs=cards(h);
  assert.ok(plain(cs[0]).includes('#1 Instagram @yuha.zip 2030. 11. 23.'));
  assert.ok(plain(cs[0]).includes('오늘 유니폼 공개했어요'));
@@ -114,16 +115,14 @@ test('우주 안 날짜(time)가 뒤죽박죽이어도 등록한 차례대로 #1
  assert.ok(plain(cs[1]).includes('유하님 유니폼 미쳤다')&&plain(cs[1]).includes('추천 48')&&plain(cs[1]).includes('댓글 1'));
  assert.ok(plain(cs[2]).includes('#3 X @seojun 2030. 11. 20.'));
  assert.ok(plain(cs[2]).includes('리트윗 45')&&plain(cs[2]).includes('조회 12,000'));
- // 은행: 통장 카드(잔액) → 거래 카드(금액·메모·날짜)
- assert.ok(plain(cs[3]).includes('#4 은행'));
- assert.ok(plain(cs[3]).includes('생활비 통장')&&plain(cs[3]).includes('3,893,500원'));
- assert.ok(plain(cs[4]).includes('#5 은행 생활비 통장 2030. 11. 21. 14:20'));
- assert.ok(plain(cs[4]).includes('스타벅스')&&plain(cs[4]).includes('-6,500원'));
- assert.ok(cs[4].includes('all-amt all-out')&&plain(cs[4]).includes('아아, 딸기라떼'));
- assert.ok(plain(cs[5]).includes('#6 은행 생활비 통장 2030. 11. 21. 09:00'));
- assert.ok(plain(cs[5]).includes('구단 급여')&&plain(cs[5]).includes('+2,400,000원')&&plain(cs[5]).includes('11월 월급'));
- assert.ok(cs[5].includes('all-amt all-in'));
- assert.ok(plain(cs[6]).includes('#7 인스스 @yuha.zip 2030. 11. 1.'));
+ // 은행: 전체에서는 거래 카드(금액·메모·날짜)만 — #5 14:20 → #6 09:00
+ assert.ok(plain(cs[3]).includes('#5 은행 생활비 통장 2030. 11. 21. 14:20'));
+ assert.ok(plain(cs[3]).includes('스타벅스')&&plain(cs[3]).includes('-6,500원'));
+ assert.ok(cs[3].includes('all-amt all-out')&&plain(cs[3]).includes('아아, 딸기라떼'));
+ assert.ok(plain(cs[4]).includes('#6 은행 생활비 통장 2030. 11. 21. 09:00'));
+ assert.ok(plain(cs[4]).includes('구단 급여')&&plain(cs[4]).includes('+2,400,000원')&&plain(cs[4]).includes('11월 월급'));
+ assert.ok(cs[4].includes('all-amt all-in'));
+ assert.ok(plain(cs[5]).includes('#7 인스스 @yuha.zip 2030. 11. 1.'));
  // 등록 번호(seq): 게시물 1·2·3 → 은행 통장 4·거래 5·6 → 인스스 7
  assert.deepEqual(J(run,'W().posts.map(p=>p.seq)'),[1,2,3,7]);
  assert.deepEqual(J(run,'W().bank.accounts.map(a=>a.seq)'),[4]);
@@ -131,7 +130,7 @@ test('우주 안 날짜(time)가 뒤죽박죽이어도 등록한 차례대로 #1
  assert.equal(run('W().seq'),7);
  // 새 글을 더 올리면 맨 뒤(#8)에 붙는다 — 날짜가 아무리 예전이어도.
  add(run,`@: Instagram | yuha.zip\n**작성일** 2029-01-01 09:00\n\n한참 예전 날짜의 새 글`);
- assert.deepEqual(nos(run('allView(W())')),[1,2,3,4,5,6,7,8]);
+ assert.deepEqual(nos(run('allView(W())')),[1,2,3,5,6,7,8]);
  assert.deepEqual(kinds(run('allView(W())')).pop(),['ig','post',run('W().posts[4].id')]);
 });
 
@@ -147,11 +146,11 @@ test('최근 등록순 N→1 토글은 순서만 거꾸로 뒤집고 등록 번�
  // 예전 등록 역순('desc')도 순서만 거꾸로 뒤집고 등록 번호(#N)는 그대로 남긴다
  run("ui.allSort='desc'");
  const h=run('allView(W())');
- assert.deepEqual(nos(h),[7,6,5,4,3,2,1]);
- assert.deepEqual(kinds(h).map(k=>k[0]),['igs','bank','bank','bank','x','cm','ig']);
- // 되돌리면 다시 1→7
+ assert.deepEqual(nos(h),[7,6,5,3,2,1]);
+ assert.deepEqual(kinds(h).map(k=>k[0]),['igs','bank','bank','x','cm','ig']);
+ // 되돌리면 다시 1→7(전체라 통장 카드 #4는 빠진다)
  run("ui.allSort='asc'");
- assert.deepEqual(nos(run('allView(W())')),[1,2,3,4,5,6,7]);
+ assert.deepEqual(nos(run('allView(W())')),[1,2,3,5,6,7]);
 });
 
 test('예전 게시물(upload·seq가 없는 글)은 등록순에서는 w.posts 배열 차례를 그대로 지키고, 날짜순에서는 우주 안 날짜(p.time)로 정렬한다',()=>{
@@ -185,9 +184,11 @@ test('플랫폼 칩(전체·인스타·인스스·커뮤니티·에타·X·유�
  assert.deepEqual([...all.matchAll(/data-chip="([^"]+)"[^>]*>([^<]+)<\/button>/g)].map(m=>[m[1],m[2]]),
   [['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행'],['dm','DM']]);
  assert.match(all,/class="chips all-chips"/);
- // 전체 차례: 인스타 → 커뮤 → X → 은행(통장·거래2) → 인스스 → 에타 → 유튜브 영상 → 유튜브 커뮤니티 → M스포츠
- assert.deepEqual(kinds(all).map(k=>k[0]),['ig','cm','x','bank','bank','bank','igs','eta','yt','ytc','ms']);
- assert.deepEqual(nos(all),[1,2,3,4,5,6,7,8,9,10,11]);
+ // 전체 차례(v84): 인스타 → 커뮤 → X → 은행 거래2 → 인스스 → 에타 → 유튜브 영상 → 유튜브 커뮤니티 → M스포츠 (통장 잔액 #4는 빠진다)
+ assert.deepEqual(kinds(all).map(k=>k[0]),['ig','cm','x','bank','bank','igs','eta','yt','ytc','ms']);
+ assert.deepEqual(nos(all),[1,2,3,5,6,7,8,9,10,11]);
+ assert.equal(kinds(all).length,10,'전체에는 통장 카드를 뺀 10장');
+ assert.ok(!all.includes('data-all-bankacc'));
  const pick=chip=>{run(`ui.allPlat=${JSON.stringify(chip)}`);return run('allView(W())')};
  assert.deepEqual(kinds(pick('ig')).map(k=>k[0]),['ig']);
  assert.deepEqual(nos(pick('ig')),[1]);
@@ -207,7 +208,7 @@ test('플랫폼 칩(전체·인스타·인스스·커뮤니티·에타·X·유�
  run("ui.allSort='desc'");
  assert.deepEqual(nos(run('allView(W())')),[6,5,4]);
  run("ui.allSort='asc';ui.allPlat='all'");
- assert.equal(nos(run('allView(W())')).length,11);
+ assert.deepEqual(nos(run('allView(W())')),[1,2,3,5,6,7,8,9,10,11]);
  // 칩에 글이 없으면 친절한 빈 문구
  run(`W().posts=W().posts.filter(p=>p.platform!=='eta');W().posts.forEach(p=>{if(p.seq)delete p.seq});ui.allPlat='eta'`);
  assert.ok(run('allView(W())').includes('이 플랫폼에 등록된 게시물이 없어요.'));
@@ -252,11 +253,15 @@ test('카드를 누르면 그 글의 원래 화면(인스타 · 인스스 스토
   assert.ok(card,`${pl} 카드`);
   assert.ok(card.includes(`onclick="allOpen('post','${id(pl)}')"`),`${pl} onclick`);
  }
- // 은행 거래 카드 → 그 거래가 속한 통장 상세로
+ // 은행 거래 카드 → 그 거래가 속한 통장 상세로 (전체 모아보기에는 통장 잔액 카드는 없다)
  const txCard=cards(h).find(c=>c.includes(`data-all-banktx="${tx}"`));
  assert.ok(txCard&&txCard.includes(`onclick="allOpen('bank','${acc}')"`));
- const accCard=cards(h).find(c=>c.includes(`data-all-bankacc="${acc}"`));
+ assert.equal(cards(h).find(c=>c.includes(`data-all-bankacc="${acc}"`)),undefined,'전체에서는 통장 카드 숨김');
+ // 은행 칩에서만 통장 카드가 보인다
+ run("ui.allPlat='bank'");
+ const accCard=cards(run('allView(W())')).find(c=>c.includes(`data-all-bankacc="${acc}"`));
  assert.ok(accCard&&accCard.includes(`onclick="allOpen('bank','${acc}')"`));
+ run("ui.allPlat='all'");
  const go=s=>JSON.parse(run(`(()=>{ui.tab='all';ui.view=null;ui.story=null;ui.edit=true;ui.arm='p1';${s};return JSON.stringify({tab:ui.tab,view:ui.view||null,story:ui.story||null,edit:ui.edit})})()`));
  // 인스타 게시물 상세
  let r=go(`allOpen('post','${id('ig')}')`);
