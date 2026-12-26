@@ -78,8 +78,10 @@ const viewState=(()=>{
   const saved=same?positions.get(current):(!next.view||fromHistory)?positions.get(nextKey):null;
   current=nextKey;currentRoute=next;
   if(!fromHistory){
-   if(!history.state?.mvViewport||history.state.mvViewport.session!==session){depth=0;history.replaceState({...history.state,mvViewport:{session,depth,route:next}},'');}
-   else if(!same){depth++;history.pushState({mvViewport:{session,depth,route:next}},'');}
+   // v87: 그 기록이 '모아보기에서 연 화면'인지(fromAll: 탭|뷰 키)를 history 항목에 함께 적어 둔다 — 뒤로 가기로 돌아와도 돌아가기 버튼이 맞게 살아난다.
+   const fa=typeof ui!=='undefined'&&typeof ui.fromAll==='string'?ui.fromAll:null;
+   if(!history.state?.mvViewport||history.state.mvViewport.session!==session){depth=0;history.replaceState({...history.state,mvViewport:{session,depth,route:next,fromAll:fa}},'');}
+   else if(!same){depth++;history.pushState({mvViewport:{session,depth,route:next,fromAll:fa}},'');}
   }
   fromHistory=false;decorate();restoreDrafts();if(typeof cmIdentity!=='undefined')cmIdentity.refreshComposers();restore(saved||{y:0,anchor:null});
   for(const el of root().querySelectorAll('.ov2')){
@@ -123,7 +125,7 @@ const viewState=(()=>{
    else keep=hasPost;
   }
   const view=keep?r.view:null;
-  fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;ui.epBack=null;
+  fromHistory=true;depth=saved.depth;S.cur=r.world;ui.tab=r.tab;ui.view=view;ui.ct=r.ct;ui.fromAll=saved.fromAll??null;ui.epBack=null;
   ui.story=null;ui.ed=null;ui.np=null;ui.yp=null;ui.ech=null;ui.eda=null;ui.lkl=null;ui.igc=null;ui.msDraft=null;ui.msDirectory=false;ui.msBack=null;ui.epDraft=null;ui.epPicker=false;ui.epPreview=false;
   ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';ui.bc=null;ui.hws=false;ui.wr=null;ui.wrMsg='';ui.wrDone='';ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.bkMsg='';
   render();

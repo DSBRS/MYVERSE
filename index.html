@@ -555,6 +555,11 @@ nav .homebar button.hbtn{flex:none;display:inline-flex;flex-direction:row;align-
 /* v85: 모아보기 아래 바에는 홈 오른쪽에 등록(텍스트 일괄 업로드) 바로가기를 둔다 */
 nav .homebar button.hbtn.hbtn-reg{border-color:transparent;background:var(--ac);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 28%,transparent)}
 nav .homebar button.hbtn svg{display:block}
+/* v87: 모아보기에서 연 화면의 아래 바 — 홈 왼쪽에 '← 모아보기' 한 번에 돌아가기 버튼 */
+nav .homebar button.hbtn.hbtn-allback{border-color:transparent;background:color-mix(in srgb,var(--ac) 13%,var(--bg));color:var(--ac);padding:8px 16px;box-shadow:none}
+/* v87: DM 대화방은 아래 바가 숨으므로(입력줄이 바닥) 입력줄 바로 위에 같은 돌아가기 알약을 띄운다 */
+.dm-allback{position:fixed;left:12px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:6;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:8px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ac) 26%,var(--ln));background:var(--bg);color:var(--ac);font-size:13px;font-weight:700;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+.dm-allback svg{display:block}
 /* v86: 일괄 등록을 마치면 결과 배너 안에 모아보기 바로가기 버튼을 띄운다(등록된 것이 있을 때만). */
 .reg-done{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--ac) 26%,var(--ln));border-radius:12px;background:color-mix(in srgb,var(--ac) 7%,var(--bg))}
 .reg-done .reg-done-msg{flex:1 1 150px;min-width:0;font-size:12.5px;line-height:1.45;color:var(--fg)}
@@ -732,7 +737,7 @@ const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
 const CL=[['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#5E6672','#B4BCC7'],['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6'],['아렌 베어스','AREN BEARS','🧸','#1F3F8C','#93B4EB']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
-let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',regGo:false,arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:'',allSort:'date_asc',allPlat:'all',dmFocusMsg:null,dmScrollTop:false,dmJumpPending:false,dmJumpSeq:0};
+let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',regGo:false,arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:'',allSort:'date_asc',allPlat:'all',dmFocusMsg:null,dmScrollTop:false,dmJumpPending:false,dmJumpSeq:0,fromAll:null};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
 let mem=null;
 const IMG=Object.create(null);
@@ -2974,7 +2979,7 @@ function dmThreadView(w){
  const head=`<div class=top><button class=l aria-label=뒤로 onclick="viewState.back()">${I('back',24)}</button><span class=g><span class=dm-pair>${who(left)}<span class=dm-pair-x>↔</span>${who(right)}</span></span><button class=l aria-label="시점 바꾸기" title="오른쪽·왼쪽 시점 바꾸기" onclick="dmFlip('${eventString(t.id)}')">⇄</button><button class=l aria-label="메시지 편집" title="메시지 수정·삭제" aria-pressed="${ui.dmDel?'true':'false'}" style="${ui.dmDel?'color:#ed4956':''}" onclick="ui.dmDel=ui.dmDel?0:1;ui.dmEd=null;ui.arm='';render()">${I('pen',20)}</button><button class=l aria-label="대화방 삭제" style="${ui.arm=='dm'+t.id?'color:#ed4956;font-weight:700':''}" onclick="dmDrop('${eventString(t.id)}')">${ui.arm=='dm'+t.id?'삭제?':I('close',20)}</button></div>`;
  const body=dmRows(w,t,right);
  const form=`<div class=dm-form data-composer-key="dm:${esc(t.id)}"><button type=button class=dm-as aria-label="보내는 사람 바꾸기(⇄)" title="보내는 사람 바꾸기" onclick="dmFlip('${eventString(t.id)}')"><span class="${second?'':'on'}">@${esc(m0)}</span><span class=dm-as-x>↔</span><span class="${second?'on':''}">@${esc(m1)}</span></button><input id=dm_t class=dm-input placeholder="메시지 보내기..." aria-label="메시지" autocomplete=off value="${esc(ui.dmDraft||'')}" oninput="ui.dmDraft=this.value" onkeydown="if(event.key=='Enter'&&!event.isComposing){event.preventDefault();dmSend('${eventString(t.id)}')}"><button class="p dm-send" type=button onclick="dmSend('${eventString(t.id)}')">보내기</button></div>`;
- return head+`<div class=dm-chat>${body||'<div class=dm-empty>첫 메시지를 보내 보세요.</div>'}<div class=dm-end></div></div>`+form;
+ return head+`<div class=dm-chat>${body||'<div class=dm-empty>첫 메시지를 보내 보세요.</div>'}<div class=dm-end></div></div>`+form+(allBackOn()?`<button type=button class="dm-allback" aria-label="모아보기로 돌아가기" title="모아보기로 돌아가기" onclick="allBack()">${I('back',17)}<span>모아보기</span></button>`:'');
 }
 function dmView(w){return ui.view&&ui.view.id?dmThreadView(w):dmListView(w)}
 function dmNewHtml(w){
@@ -3754,7 +3759,11 @@ function scrollTopAfterReg(){
 // v86: 일괄 등록을 마치면 결과 배너 안에 모아보기 바로가기 버튼을 띄운다(등록된 것이 있을 때만).
 // 버튼은 등록 결과가 있는 동안(새 분석·다른 복원 전까지) 결과 메시지와 함께 남는다.
 function regMsgHtml(){if(!ui.msg)return'';return `<div class="reg-done" role=status><div class="reg-done-msg">${esc(ui.msg)}</div>${ui.regGo?`<button type=button class="reg-all-go" onclick="regGoAll()">모아보기 보기${I('chev',15)}</button>`:''}</div>`}
-function regGoAll(){homeOpen('all');scrollTopAfterReg()}
+// v87: '모아보기 보기'는 맨 위로 올리지 않고, 등록하러 떠나기 전에 읽던 모아보기 위치로 돌아간다.
+// homeOpen('all') → msGo('all',null) → render() → viewState.after()가 탭별로 저장해 둔 모아보기 위치
+// (positions['all']의 y·data-scroll-key 앵커)를 그대로 복원한다. scrollTopAfterReg()를 부르면 viewState.top()이
+// 그 저장 위치를 0으로 덮어써 맨 위로 튀므로 여기서는 절대 부르지 않는다(관리 화면 맨 위로는 allRegOpen·doReg만).
+function regGoAll(){homeOpen('all')}
 /* ---------- upload records ---------- */
 const UP_PLAT={ig:'인스타',igs:'스토리',x:'X',cm:'커뮤니티',eta:'에타',yt:'유튜브',ytc:'유튜브 커뮤니티',ms:'M스포츠',story:'이야기',dm:'DM'};
 const upCodeOf=u=>u&&typeof u.code==='string'?u.code:'';
@@ -3787,7 +3796,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v86 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v87 기준)]
 
 ■ 작성 분량·디테일 요청 (가장 중요 — 꼭 지켜 주세요)
 - 분량은 넉넉하게: 요약하거나 생략하지 말고 본문·댓글·대댓글·답글·대화 흐름을 충분히 길고 풍성하게 써 주세요. 1~2줄짜리 짧은 자리표시 글은 쓰지 마세요.
@@ -5017,8 +5026,8 @@ const BK_WD=['일','월','화','수','목','금','토'];
 const etaUnreadCount=w=>(w&&w.posts||[]).filter(p=>p.platform==='eta'&&(p.unread||(p.comments||[]).some(c=>c.unread))).length;
 function homeDateLabel(){const d=new Date();return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${BK_WD[d.getDay()]}요일`}
 function hmBadge(k,unread,cls){return k==='eta'&&unread>0?`<span class="hm-badge${cls?' '+cls:''}" aria-label="안 읽은 에타 ${unread}개">${unread>99?'99+':unread}</span>`:''}
-function homeOpen(tab){ui.msBack=null;ui.epBack=null;ui.hws=false;ui.wr=null;ui.wrMsg='';ui.wrDone='';ui.edit=false;ui.bkFlash='';ui.bkMsg='';msGo(tab,null)}
-function goHome(){ui.msBack=null;ui.epBack=null;ui.story=null;ui.hws=false;ui.wr=null;ui.wrMsg='';ui.wrDone='';ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.view=null;ui.tab='home';render()}
+function homeOpen(tab){ui.fromAll=null;ui.msBack=null;ui.epBack=null;ui.hws=false;ui.wr=null;ui.wrMsg='';ui.wrDone='';ui.edit=false;ui.bkFlash='';ui.bkMsg='';msGo(tab,null)}
+function goHome(){ui.fromAll=null;ui.msBack=null;ui.epBack=null;ui.story=null;ui.hws=false;ui.wr=null;ui.wrMsg='';ui.wrDone='';ui.bkAc=null;ui.bkTx=null;ui.bkPaste=false;ui.view=null;ui.tab='home';render()}
 function homeSetWorld(id){if(!S.worlds.some(x=>x.id===id))return;S.cur=id;ui.hws=false;ui.wr=null;ui.wrMsg='';ui.wrDone='';ui.view=null;save();render()}
 /* ---------- v74: 세계관 이름 수정 (홈 세계관 시트 · 관리 탭) ---------- */
 // 이름만 바꾼다: w.id·게시글·계정·DM·이야기·은행·구단·읽음 표시는 그대로 두고 save()로 저장·동기화한다.
@@ -5056,7 +5065,14 @@ function homeWorldSheet(w){
  ${ui.wrMsg?`<div class="hmw-err" role=alert>${esc(ui.wrMsg)}</div>`:''}
  <div class="row hmw-actions"><button type=button onclick="worldRenameCancel()">취소</button><button type=submit class=p>저장</button></div></form></div></div>`;
  return `<div class="hmwsheet" role=dialog aria-modal=true aria-label="세계관 전환" onclick="if(event.target===this){homeWorldClose()}"><div class="hmw-cardbox"><div class="hmw-grab"></div><h2>세계관</h2>${ui.wrDone?`<div class="hmw-note" role=status>이름을 ‘${esc(ui.wrDone)}’(으)로 바꿨어요</div>`:''}<div class="hmw-list">${S.worlds.map(x=>`<div class="hmw-row${x.id===S.cur?' on':''}"><button class="hmw-opt" type=button onclick="homeSetWorld('${eventString(x.id)}')"><span class="hmw-name">${esc(x.name)}</span>${x.id===S.cur?`<span class="ck">${I('chev',16)}</span>`:''}</button><button class="hmw-pen" type=button aria-label="${esc(x.name)} 이름 수정" title="이름 수정" onclick="worldRenameStart('${eventString(x.id)}','home')">${I('pen',17)}</button></div>`).join('')}</div><div class="row hmw-foot"><button type=button onclick="homeOpen('ad')">관리에서 새 세계관 만들기</button><button type=button onclick="homeWorldClose()">닫기</button></div></div></div>`}
-function homeBarHtml(){return `<nav><div class="homebar"><button class="hbtn" type=button aria-label="홈으로" onclick="ui.msBack=null;ui.epBack=null;goHome()">${I('home',19)}<span>홈</span></button>${ui.tab==='all'?`<button class="hbtn hbtn-reg" type=button aria-label="등록" title="텍스트 일괄 등록" onclick="allRegOpen()">${I('plus',19)}<span>등록</span></button>`:''}</div></nav>`}
+// v87: 모아보기에서 연 화면이면 아래 바(홈 왼쪽)에 '← 모아보기' 한 번에 돌아가기 버튼을 띄운다.
+// allOpen이 ui.fromAll=true로 표시하면 render()가 그 화면의 경로(탭|뷰t:뷰id)를 적어 두고, 지금 화면이 그 경로
+// 그대로일 때만 버튼이 보인다(다른 화면으로 더 들어가면 자동으로 숨고, 뒤로 돌아오면 다시 보인다).
+// 누르면 viewState.back() — history를 되돌려 모아보기가 저장해 둔 위치(앵커)를 그대로 복원한다.
+function allRouteKey(){return ui.tab+'|'+(ui.view?(ui.view.t||'')+':'+(ui.view.id??''):'')}
+function allBackOn(){return ui.tab!=='all'&&ui.tab!=='home'&&typeof ui.fromAll==='string'&&ui.fromAll===allRouteKey()}
+function allBack(){if(typeof viewState!=='undefined'&&viewState&&typeof viewState.back==='function')viewState.back()}
+function homeBarHtml(){return `<nav><div class="homebar">${allBackOn()?`<button class="hbtn hbtn-allback" type=button aria-label="모아보기로 돌아가기" title="모아보기로 돌아가기" onclick="allBack()">${I('back',19)}<span>모아보기</span></button>`:''}<button class="hbtn" type=button aria-label="홈으로" onclick="ui.msBack=null;ui.epBack=null;goHome()">${I('home',19)}<span>홈</span></button>${ui.tab==='all'?`<button class="hbtn hbtn-reg" type=button aria-label="등록" title="텍스트 일괄 등록" onclick="allRegOpen()">${I('plus',19)}<span>등록</span></button>`:''}</div></nav>`}
 // v85: 모아보기의 등록 바로가기 — 텍스트 일괄 업로드가 있는 관리 화면 맨 위로 바로 간다(이전 관리 스크롤 위치는 되돌리지 않음).
 function allRegOpen(){homeOpen('ad');scrollTopAfterReg()}
 /* ---------- v80: 모아보기 (인스타·커뮤니티·X·인스스·유튜브·M스포츠·은행을 등록한 차례 한 줄로) ---------- */
@@ -5277,6 +5293,7 @@ function allView(w){
 // 모아보기 카드 → 그 글이 있는 원래 앱 화면으로 바로 간다. 은행 카드는 그 통장 상세로, DM 카드는 그 대화방으로.
 function allOpen(kind,id,focusMsgId){
  const w=W();
+ ui.fromAll=true; // v87: render()가 연 화면의 경로를 적는다 — '← 모아보기' 돌아가기 버튼의 기준
  if(kind==='dm'){
   const th=DM(w).find(x=>x.id==id);if(!th)return;
   ui.tab='ig';ui.edit=false;ui.msBack=null;ui.epBack=null;ui.story=null;ui.sc=0;ui.lkl=null;ui.ex=null;ui.arm='';ui.dx=null;
@@ -5621,7 +5638,7 @@ function fabHtml(){
  if(ui.tab=='bank')return `<button class="fab f2" type=button aria-label="새 거래" onclick="bankFabPlus()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" type=button aria-label="편집" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button>`;
  return `<button class="fab f2" onclick="if(ui.tab=='story'){epNew();return}if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:['cm','x','eta'].includes(ui.tab)?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button>`;
 }
-function render(){if(!window.mv?.canRender())return;const overlays=viewState.before(),w=W();cmIdentity.prepare(w);let v=ui.tab=='home'?homeView(w):ui.tab=='bank'?bankView(w):ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='eta'?etaView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):ui.tab=='story'?storyView(w):ui.tab=='all'?allView(w):adminView(w);
+function render(){if(!window.mv?.canRender())return;if(ui.fromAll===true)ui.fromAll=allRouteKey();const overlays=viewState.before(),w=W();cmIdentity.prepare(w);let v=ui.tab=='home'?homeView(w):ui.tab=='bank'?bankView(w):ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='eta'?etaView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):ui.tab=='story'?storyView(w):ui.tab=='all'?allView(w):adminView(w);
  const app=document.getElementById('app'),isHome=ui.tab=='home';
  app.innerHTML=v+(ui.story?storyOv(w):'')+(ui.bc?bcHtml(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.igc?igCollabSheet(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+(ui.epDraft?epEditor(w):'')+(ui.epPicker?epPickerHtml(w):'')+(ui.dmNew?dmNewHtml(w):'')+(ui.dmEd?dmEdHtml(w):'')+(ui.hws?homeWorldSheet(w):'')+(ui.bkAc?bkAccFormHtml(w):'')+(ui.bkTx?bkTxFormHtml(w):'')+(ui.bkPaste?bkPasteHtml():'')+fabHtml()+`<input type=file id=fi accept="image/*" hidden>`+(isHome?homeDockHtml(w):homeBarHtml())+`${ui.tab=='ad'?`<div class=mv-dock>${mv.badge()}</div>`:''}`;
  if(app.classList){const dm=!!(ui.tab=='ig'&&ui.view&&ui.view.t=='dm');app.classList.toggle('dm-on',dm);app.classList.toggle('dm-thread',!!(dm&&ui.view.id));app.classList.toggle('hm-on',isHome)}
