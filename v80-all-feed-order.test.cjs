@@ -168,9 +168,9 @@ test('플랫폼 칩(전체·인스타·인스스·커뮤니티·에타·X·유�
  for(const k of Object.keys(BLOCKS))add(run,BLOCKS[k]);
  const all=run('allView(W())');
  assert.ok(all.includes('총 11개'));
- // 칩 9개가 이 차례대로 한 줄에 있다
+ // 칩 10개(v82에서 DM 추가)가 이 차례대로 한 줄에 있다
  assert.deepEqual([...all.matchAll(/data-chip="([^"]+)"[^>]*>([^<]+)<\/button>/g)].map(m=>[m[1],m[2]]),
-  [['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행']]);
+  [['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행'],['dm','DM']]);
  assert.match(all,/class="chips all-chips"/);
  // 전체 차례: 인스타 → 커뮤 → X → 은행(통장·거래2) → 인스스 → 에타 → 유튜브 영상 → 유튜브 커뮤니티 → M스포츠
  assert.deepEqual(kinds(all).map(k=>k[0]),['ig','cm','x','bank','bank','bank','igs','eta','yt','ytc','ms']);
@@ -299,8 +299,8 @@ test('새 은행 통장·거래도 nextRegSeq로 등록 번호를 받고, 화면
 
 /* ---------- 7. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v81, 전체 양식은 v81 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v82, 전체 양식은 v82 기준이다',()=>{
  const {run}=fixture();
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v81';"));
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v81 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v82';"));
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v82 기준\)\]/);
 });

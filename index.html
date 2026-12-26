@@ -2861,7 +2861,7 @@ function dmOpenPair(a,b){
  ensure(w,a);ensure(w,b);
  const box=dmBox(w);
  let t=dmFind(w,a,b);
- if(!t){t={id:uid(),members:[a,b],msgs:[]};box.push(t)}
+ if(!t){t={id:uid(),members:[a,b],msgs:[],seq:nextRegSeq(w),createdAt:Date.now()};box.push(t)}
  ui.dmMsg='';ui.dmP1='';ui.dmP2='';ui.dmNew=0;
  dmOpen(t.id);save();
 }
@@ -2918,7 +2918,7 @@ function dmImport(w,p,base){
  const [a,b]=p.members;
  ensure(w,a);ensure(w,b);
  let t=dmFind(w,a,b),created=!t;
- if(!t){t={id:uid(),members:[a,b],msgs:[]};dmBox(w).push(t)}
+ if(!t){t={id:uid(),members:[a,b],msgs:[],seq:nextRegSeq(w),createdAt:Date.now()};dmBox(w).push(t)}
  const prev=t.msgs.reduce((max,m)=>Math.max(max,m.time||0),0);
  const start=Number.isFinite(p.postTime)?p.postTime:(prev?prev+60000:base);
  const ids=[];
@@ -3713,7 +3713,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v81 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v82 기준)]
 
 ■ 작성 분량·디테일 요청 (가장 중요 — 꼭 지켜 주세요)
 - 분량은 넉넉하게: 요약하거나 생략하지 말고 본문·댓글·대댓글·답글·대화 흐름을 충분히 길고 풍성하게 써 주세요. 1~2줄짜리 짧은 자리표시 글은 쓰지 마세요.
@@ -4935,6 +4935,7 @@ const HOME_GLYPH={
  ms:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8.5h10M7 12.2h4.5M14 12.2h3M7 15.9h4.5M14 15.9h3"/>',
  story:'<path d="M4 19.5V5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 0 4 23.5"/><path d="M8 7.5h8M8 11.5h5"/>',
  bank:'<path d="M3 9.5L12 4l9 5.5"/><path d="M5.5 10v8M9.8 10v8M14.2 10v8M18.5 10v8"/><path d="M3 20.5h18"/>',
+ dm:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
  ad:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
 };
 const homeGlyph=(k,s=30)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HOME_GLYPH[k]||''}</svg>`;
@@ -4990,9 +4991,10 @@ function nextRegSeq(w){
  for(const p of w.posts||[])if(+p.seq>max)max=+p.seq;
  const b=w.bank;
  if(b){for(const a of b.accounts||[])if(+a.seq>max)max=+a.seq;for(const t of b.txns||[])if(+t.seq>max)max=+t.seq}
+ for(const t of w.dms||[])if(+t.seq>max)max=+t.seq;
  return w.seq=max+1;
 }
-const ALL_FILTERS=[['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행']];
+const ALL_FILTERS=[['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행'],['dm','DM']];
 const ALL_PF={
  ig:{name:'Instagram',glyph:'ig',bg:'linear-gradient(140deg,#F9B45B,#E85D8B 55%,#8A5CF6)'},
  igs:{name:'인스스',glyph:'ig',bg:'linear-gradient(140deg,#F9B45B,#E85D8B 55%,#8A5CF6)'},
@@ -5002,7 +5004,8 @@ const ALL_PF={
  yt:{name:'YouTube',glyph:'yt',bg:'linear-gradient(145deg,#FF5A4E,#E0281E)'},
  ytc:{name:'YouTube',glyph:'yt',bg:'linear-gradient(145deg,#FF5A4E,#E0281E)'},
  ms:{name:'M스포츠',glyph:'ms',bg:'linear-gradient(145deg,#0E8F74,#075342)'},
- bank:{name:'은행',glyph:'bank',bg:'linear-gradient(145deg,#4B9BFF,#1F6BF0)'}
+ bank:{name:'은행',glyph:'bank',bg:'linear-gradient(145deg,#4B9BFF,#1F6BF0)'},
+ dm:{name:'DM',glyph:'dm',bg:'linear-gradient(145deg,#8B6CFF,#4B4DE0)'}
 };
 const allNum=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 const allDay=t=>{if(t==null||!Number.isFinite(+t))return '';const d=new Date(+t);return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`};
@@ -5023,6 +5026,11 @@ function allFeedItems(w){
   for(let i=0;i<(b.accounts||[]).length;i++){const a=b.accounts[i];if(!a)continue;list.push({kind:'bankacc',id:a.id,a,idx:i,t:upTime(a.createdBy)??allNum(a.createdAt),seq:allNum(a.seq),rank:1})}
   for(let i=0;i<(b.txns||[]).length;i++){const t=b.txns[i];if(!t)continue;list.push({kind:'banktx',id:t.id,tx:t,idx:i,t:upTime(t.addedBy)??allNum(t.createdAt),seq:allNum(t.seq),rank:2})}
  }
+ // v82: 인스타 DM 대화방(w.dms)도 한 장씩. 등록 시각은 방을 만든 일괄 등록(uploads[].dms)의 업로드 시각 → 방의 createdAt.
+ // 방은 새로 만들 때 nextRegSeq로 등록 번호(seq)를 받는다. 예전 방(seq 없음)은 데이터를 건드리지 않고 뒤에 차례대로 둔다.
+ const dmUp=new Map();
+ for(const u of w.uploads||[])if(u&&Array.isArray(u.dms)&&typeof u.time==='number'&&Number.isFinite(u.time))for(const g of u.dms)if(g&&g.t!=null)dmUp.set(g.t,u.time);
+ for(let i=0;i<(w.dms||[]).length;i++){const th=w.dms[i];if(!th||!Array.isArray(th.members))continue;list.push({kind:'dm',id:th.id,th,idx:i,t:(dmUp.has(th.id)?dmUp.get(th.id):null)??allNum(th.createdAt),seq:allNum(th.seq),rank:3})}
  list.sort(allFeedCmp);
  return list;
 }
@@ -5040,9 +5048,10 @@ function allFeedCmp(a,b){
 }
 function allFeedMatch(it,chip){
  if(chip==='all')return true;
+ if(it.kind==='dm')return chip==='dm';
  if(it.kind!=='post')return chip==='bank';
  const pl=it.p.platform;
- if(chip==='bank')return false;
+ if(chip==='bank'||chip==='dm')return false;
  if(chip==='yt')return pl==='yt'||pl==='ytc';
  return pl===chip;
 }
@@ -5081,6 +5090,7 @@ function allPostBits(w,p){
  return {who,title,ex,date,foot};
 }
 function allCard(w,it,no){
+ if(it.kind==='dm')return allDmCard(w,it,no);
  if(it.kind!=='post')return allBankCard(w,it,no);
  const p=it.p,pl=p.platform,meta=ALL_PF[pl]||{name:pl,glyph:'x',bg:'#6b7280'},bits=allPostBits(w,p);
  return `<button type="button" class="all-card" data-all="${esc(pl)}" data-all-post="${esc(p.id)}" data-scroll-key="all:${esc(p.id)}" onclick="allOpen('post','${eventString(p.id)}')">`+
@@ -5088,6 +5098,20 @@ function allCard(w,it,no){
   (bits.title?`<div class="all-title">${esc(bits.title)}</div>`:'')+
   (bits.ex?`<div class="all-ex">${esc(bits.ex)}</div>`:'')+
   (bits.foot.length?`<div class="all-foot">${bits.foot.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')+
+ `</button>`;
+}
+// v82: DM 대화방 카드 — 참가자(@a ↔ @b · 닉네임), 마지막 메시지 미리보기, 메시지 수, 마지막 메시지의 우주 안 날짜·시각.
+function allDmCard(w,it,no){
+ const th=it.th,pf=ALL_PF.dm,[a,b]=dmPair(th),ms=th.msgs||[],lm=ms.length?ms[ms.length-1]:null;
+ const nick=id=>{const ac=w.accounts.find(x=>x.id==id);return ac&&String(ac.nick||'').trim()?String(ac.nick).trim():''};
+ const na=nick(a),nb=nick(b),names=(na||nb)?`${na||a} ↔ ${nb||b}`:'';
+ const ex=lm?allCut('@'+lm.from+': '+dmPreview(lm.text)):'대화를 시작해 보세요';
+ const when=lm&&lm.time!=null&&Number.isFinite(+lm.time)?allDayTime(lm.time):'';
+ return `<button type="button" class="all-card all-dm" data-all="dm" data-all-dm="${esc(th.id)}" data-scroll-key="all:dm:${esc(th.id)}" onclick="allOpen('dm','${eventString(th.id)}')">`+
+  `<div class="all-head"><span class="all-no">#${no}</span><span class="all-pf" style="background:${pf.bg}">${homeGlyph(pf.glyph,11)}<b>${pf.name}</b></span><span class="all-author">@${esc(a)} ↔ @${esc(b)}</span>${when?`<span class="all-date">${esc(when)}</span>`:''}</div>`+
+  (names?`<div class="all-title">${esc(names)}</div>`:'')+
+  `<div class="all-ex">${esc(ex)}</div>`+
+  `<div class="all-foot"><span>메시지 ${n(ms.length)}개</span>${lm?`<span>마지막 @${esc(lm.from)}</span>`:''}</div>`+
  `</button>`;
 }
 function allBankCard(w,it,no){
@@ -5122,9 +5146,14 @@ function allView(w){
  if(!rows.length)return h+`<div class=all-empty>${all.length?'이 플랫폼에 등록된 게시물이 없어요.':'아직 등록된 게시물이 없어요.'}</div>`;
  return h+`<main class=all-list>`+rows.map(r=>allCard(w,r.it,r.no)).join('')+`</main>`;
 }
-// 모아보기 카드 → 그 글이 있는 원래 앱 화면으로 바로 간다. 은행 카드는 그 통장 상세로.
+// 모아보기 카드 → 그 글이 있는 원래 앱 화면으로 바로 간다. 은행 카드는 그 통장 상세로, DM 카드는 그 대화방으로.
 function allOpen(kind,id){
  const w=W();
+ if(kind==='dm'){
+  if(!DM(w).some(x=>x.id==id))return;
+  ui.tab='ig';ui.edit=false;ui.msBack=null;ui.epBack=null;ui.story=null;ui.sc=0;ui.lkl=null;ui.ex=null;ui.arm='';ui.dx=null;
+  dmOpen(id);return;
+ }
  if(kind==='bank'){
   if(!bankAccs(w).some(a=>a.id===id))return;
   ui.tab='bank';ui.view={t:'bankacc',id};ui.edit=false;ui.arm='';ui.story=null;ui.msBack=null;ui.epBack=null;render();return;

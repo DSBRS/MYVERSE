@@ -197,11 +197,11 @@ test('인라인 댓글 수정(ceEditor·ceSave)에서도 댓글 작성일을 보
 test('전체 양식 v81·10번 댓글 추가 예시에 **작성일** 지시와 미래 날짜·여러 날짜 안내가 있고, 서비스워커 캐시는 v81이다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v81 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v82 기준\)\]/);
  const sec=form.split('\n\n---\n\n').find(c=>c.startsWith('10) 기존 글 댓글만 추가'));
  assert.ok(sec);
  assert.ok(sec.includes('**작성일** 2027-10-05 20:32'));
  assert.ok(sec.includes('미래 날짜도 그대로'));
  assert.ok(sec.includes('새 날짜로 바뀌어요'));
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v81';"));
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v82';"));
 });
