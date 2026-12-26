@@ -550,14 +550,24 @@ button.hmw-stat{cursor:pointer}
 .hd-ic svg{display:block}
 .hd-lb{font-size:10.5px;font-weight:600;letter-spacing:-.02em;line-height:1.1;color:var(--fg);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hd-badge{top:-5px;right:-5px;min-width:18px;height:18px;font-size:10px}
-nav .homebar{display:flex;align-items:center;justify-content:center;width:100%;max-width:600px;padding:7px 16px 9px}
+nav .homebar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:600px;padding:7px 16px 9px}
 nav .homebar button.hbtn{flex:none;display:inline-flex;flex-direction:row;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:999px;padding:8px 20px;font-size:13px;font-weight:700;line-height:1;color:var(--fg);background:var(--bg);background:color-mix(in srgb,var(--bg) 84%,transparent);min-height:38px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+/* v85: 모아보기 아래 바에는 홈 오른쪽에 등록(텍스트 일괄 업로드) 바로가기를 둔다 */
+nav .homebar button.hbtn.hbtn-reg{border-color:transparent;background:var(--ac);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 28%,transparent)}
 nav .homebar button.hbtn svg{display:block}
-.hmwsheet{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.36);display:flex;align-items:flex-end;justify-content:center}
+/* v85: 세계관 시트가 화면 위로 넘치지 않게 카드 높이를 안전 영역(상태바·다이내믹 아일랜드) 안으로 묶고(flex 열),
+   머리글과 아래 버튼(.hmw-foot)은 고정한 채 세계관 목록(.hmw-list)만 스크롤한다. */
+.hmwsheet{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.36);display:flex;align-items:flex-end;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 0;overflow:hidden;overscroll-behavior:contain}
 html.mv-keyboard .hmwsheet{bottom:auto;height:var(--mv-screen);max-height:var(--mv-screen)}
-.hmwsheet .hmw-cardbox{width:100%;max-width:600px;background:var(--bg);color:var(--fg);border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 36px rgba(0,0,0,.22)}
-.hmwsheet .hmw-grab{width:38px;height:4px;border-radius:2px;background:var(--ln);margin:2px auto 12px}
-.hmwsheet h2{margin:0 0 8px;font-size:16px}
+.hmwsheet .hmw-cardbox{width:100%;max-width:600px;background:var(--bg);color:var(--fg);border-radius:22px 22px 0 0;box-shadow:0 -12px 36px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;padding:10px 0 0;max-height:85vh;max-height:calc(100vh - env(safe-area-inset-top,0px) - 24px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px)}
+html.mv-keyboard .hmwsheet .hmw-cardbox{max-height:calc(var(--mv-screen,100dvh) - env(safe-area-inset-top,0px) - 24px)}
+.hmwsheet .hmw-grab{flex:none;width:38px;height:4px;border-radius:2px;background:var(--ln);margin:2px auto 12px}
+.hmwsheet h2{flex:none;margin:0 0 8px;padding:0 16px;font-size:16px}
+.hmwsheet .hmw-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:0 16px 4px}
+.hmwsheet .hmw-foot{flex:none;flex-wrap:nowrap;gap:8px;margin-top:0;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ln);background:var(--bg)}
+.hmwsheet .hmw-foot button{min-height:44px;min-width:0;padding:8px 12px;font-weight:700;white-space:nowrap}
+.hmwsheet .hmw-foot button:first-child{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
+.hmwsheet .hmw-foot button:last-child{flex:none}
 .hmwsheet .hmw-opt{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-radius:14px;background:none;padding:12px 10px;font-size:15px;font-weight:600;color:var(--fg);text-align:left;min-height:44px}
 .hmwsheet .hmw-opt.on,.hmwsheet .hmw-row.on{background:var(--sub)}
 .hmwsheet .hmw-opt .ck{color:var(--ac);display:inline-flex}
@@ -568,8 +578,8 @@ html.mv-keyboard .hmwsheet{bottom:auto;height:var(--mv-screen);max-height:var(--
 .hmwsheet .hmw-row .ck{flex:none;margin-left:8px}
 .hmwsheet .hmw-pen{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;border:0;border-radius:12px;background:none;color:var(--mut);padding:0}
 .hmwsheet .hmw-pen:active{background:var(--sub);color:var(--fg)}
-.hmwsheet .hmw-note{margin:-2px 0 8px;font-size:12.5px;font-weight:600;line-height:1.5;color:var(--ac)}
-.hmwsheet .hmw-rename{display:flex;flex-direction:column;gap:10px}
+.hmwsheet .hmw-note{flex:none;margin:-2px 0 8px;padding:0 16px;font-size:12.5px;font-weight:600;line-height:1.5;color:var(--ac)}
+.hmwsheet .hmw-rename{flex:0 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:0 16px calc(18px + env(safe-area-inset-bottom,0px))}
 .hmwsheet .hmw-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:var(--mut)}
 .hmwsheet .hmw-field input{width:100%;min-width:0;border:1px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--fg);padding:11px 12px;font-size:16px;font-weight:600;min-height:46px}
 .hmwsheet .hmw-field input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent)}
@@ -3767,7 +3777,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v84 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v85 기준)]
 
 ■ 작성 분량·디테일 요청 (가장 중요 — 꼭 지켜 주세요)
 - 분량은 넉넉하게: 요약하거나 생략하지 말고 본문·댓글·대댓글·답글·대화 흐름을 충분히 길고 풍성하게 써 주세요. 1~2줄짜리 짧은 자리표시 글은 쓰지 마세요.
@@ -5035,8 +5045,10 @@ function homeWorldSheet(w){
  <form class="hmw-rename" onsubmit="event.preventDefault();worldRenameSave()"><label class="hmw-field"><span>세계관 이름</span><input id="wr_name" name="wr_name" value="${esc(ui.wr.val??rn.name)}" placeholder="예: 루나 래빗츠" autocomplete="off" enterkeyhint="done" onfocus="this.select()"></label>
  ${ui.wrMsg?`<div class="hmw-err" role=alert>${esc(ui.wrMsg)}</div>`:''}
  <div class="row hmw-actions"><button type=button onclick="worldRenameCancel()">취소</button><button type=submit class=p>저장</button></div></form></div></div>`;
- return `<div class="hmwsheet" role=dialog aria-modal=true aria-label="세계관 전환" onclick="if(event.target===this){homeWorldClose()}"><div class="hmw-cardbox"><div class="hmw-grab"></div><h2>세계관</h2>${ui.wrDone?`<div class="hmw-note" role=status>이름을 ‘${esc(ui.wrDone)}’(으)로 바꿨어요</div>`:''}${S.worlds.map(x=>`<div class="hmw-row${x.id===S.cur?' on':''}"><button class="hmw-opt" type=button onclick="homeSetWorld('${eventString(x.id)}')"><span class="hmw-name">${esc(x.name)}</span>${x.id===S.cur?`<span class="ck">${I('chev',16)}</span>`:''}</button><button class="hmw-pen" type=button aria-label="${esc(x.name)} 이름 수정" title="이름 수정" onclick="worldRenameStart('${eventString(x.id)}','home')">${I('pen',17)}</button></div>`).join('')}<div class="row" style="margin-top:8px"><button type=button onclick="homeOpen('ad')">관리에서 새 세계관 만들기</button><button type=button onclick="homeWorldClose()">닫기</button></div></div></div>`}
-function homeBarHtml(){return `<nav><div class="homebar"><button class="hbtn" type=button aria-label="홈으로" onclick="ui.msBack=null;ui.epBack=null;goHome()">${I('home',19)}<span>홈</span></button></div></nav>`}
+ return `<div class="hmwsheet" role=dialog aria-modal=true aria-label="세계관 전환" onclick="if(event.target===this){homeWorldClose()}"><div class="hmw-cardbox"><div class="hmw-grab"></div><h2>세계관</h2>${ui.wrDone?`<div class="hmw-note" role=status>이름을 ‘${esc(ui.wrDone)}’(으)로 바꿨어요</div>`:''}<div class="hmw-list">${S.worlds.map(x=>`<div class="hmw-row${x.id===S.cur?' on':''}"><button class="hmw-opt" type=button onclick="homeSetWorld('${eventString(x.id)}')"><span class="hmw-name">${esc(x.name)}</span>${x.id===S.cur?`<span class="ck">${I('chev',16)}</span>`:''}</button><button class="hmw-pen" type=button aria-label="${esc(x.name)} 이름 수정" title="이름 수정" onclick="worldRenameStart('${eventString(x.id)}','home')">${I('pen',17)}</button></div>`).join('')}</div><div class="row hmw-foot"><button type=button onclick="homeOpen('ad')">관리에서 새 세계관 만들기</button><button type=button onclick="homeWorldClose()">닫기</button></div></div></div>`}
+function homeBarHtml(){return `<nav><div class="homebar"><button class="hbtn" type=button aria-label="홈으로" onclick="ui.msBack=null;ui.epBack=null;goHome()">${I('home',19)}<span>홈</span></button>${ui.tab==='all'?`<button class="hbtn hbtn-reg" type=button aria-label="등록" title="텍스트 일괄 등록" onclick="allRegOpen()">${I('plus',19)}<span>등록</span></button>`:''}</div></nav>`}
+// v85: 모아보기의 등록 바로가기 — 텍스트 일괄 업로드가 있는 관리 화면 맨 위로 바로 간다(이전 관리 스크롤 위치는 되돌리지 않음).
+function allRegOpen(){homeOpen('ad');scrollTopAfterReg()}
 /* ---------- v80: 모아보기 (인스타·커뮤니티·X·인스스·유튜브·M스포츠·은행을 등록한 차례 한 줄로) ---------- */
 // 새 게시물·은행 항목은 w.seq 다음 번호(seq)를 받아 등록한 차례를 남긴다. 게시물은 reg()가 이미 p.seq를 매기고,
 // 은행 통장·거래도 같은 번호를 매겨 한 줄에서 섞여도 차례가 정확하다. 이미 있던 게시물은 w.posts 배열 차례가 곧 등록한 차례다.
