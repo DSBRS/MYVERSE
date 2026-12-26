@@ -69,29 +69,30 @@ test('모아보기 한 줄에 DM 대화방이 게시물·은행과 등록한 차
  assert.deepEqual(kinds(h).map(k=>k[0]),['ig','dm','cm','bank','bank','bank','dm','x','igs']);
  assert.deepEqual(kinds(h).map(k=>k[1]),['post','dm','post','bankacc','banktx','banktx','dm','post','post']);
  const dmIds=J(run,'W().dms.map(t=>t.id)');
+ const firstIds=J(run,'W().dms.map(t=>t.msgs[0].id)');
  assert.equal(kinds(h)[1][2],dmIds[0]);
  assert.equal(kinds(h)[6][2],dmIds[1]);
  const cs=cards(h);
- // DM1: @yuha.zip ↔ @seojun · 닉네임 정유하 ↔ 한서준 · 마지막 메시지 미리보기 · 메시지 2개 · 마지막 메시지 시각(18:01)
+ // v84 DM1: @yuha.zip ↔ @seojun · 닉네임 정유하 ↔ 한서준 · 그날 첫 메시지 미리보기 · 그날 메시지 2개 · 날짜(11-25)
  const dm1=cs[1];
  assert.ok(dm1.includes('class="all-card all-dm"'));
  assert.ok(dm1.includes(`data-all="dm"`));
  assert.ok(dm1.includes(`data-all-dm="${dmIds[0]}"`));
- assert.ok(dm1.includes('onclick="allOpen(\'dm\',\''+dmIds[0]+'\')"'));
+ assert.ok(dm1.includes(`onclick="allOpen('dm','${dmIds[0]}','${firstIds[0]}')"`));
  assert.ok(dm1.includes('<b>DM</b>'),'DM 배지');
  const p1=plain(dm1);
- assert.ok(p1.includes('#2 DM @yuha.zip ↔ @seojun 2030. 11. 25. 18:01'),p1);
+ assert.ok(p1.includes('#2 DM @yuha.zip ↔ @seojun 2030. 11. 25.'),p1);
  assert.ok(p1.includes('정유하 ↔ 한서준'),p1);
- assert.ok(p1.includes('@seojun: 9회초에 바로 역전하네 미쳤다'),p1);
- assert.ok(p1.includes('메시지 2개')&&p1.includes('마지막 @seojun'),p1);
- // DM2: @yuha.zip ↔ @haeun.k · 김하은 · 메시지 3개 · 20:02
+ assert.ok(p1.includes('@yuha.zip: 오늘 경기 보는데 심장 터질 것 같아 ㅠㅠ'),p1);
+ assert.ok(p1.includes('그날 메시지 2개')&&p1.includes('그날 첫 메시지로'),p1);
+ // DM2: @yuha.zip ↔ @haeun.k · 김하은 · 그날 메시지 3개 · 날짜(11-26)
  const dm2=cs[6];
  assert.ok(dm2.includes(`data-all-dm="${dmIds[1]}"`));
  const p2=plain(dm2);
- assert.ok(p2.includes('#7 DM @yuha.zip ↔ @haeun.k 2030. 11. 26. 20:02'),p2);
+ assert.ok(p2.includes('#7 DM @yuha.zip ↔ @haeun.k 2030. 11. 26.'),p2);
  assert.ok(p2.includes('정유하 ↔ 김하은'),p2);
- assert.ok(p2.includes('@haeun.k: 다음 경기 같이 가자!!'),p2);
- assert.ok(p2.includes('메시지 3개'),p2);
+ assert.ok(p2.includes('@haeun.k: 오늘 유니폼 공개 봤어?? 미쳤다 진짜'),p2);
+ assert.ok(p2.includes('그날 메시지 3개'),p2);
  // DM 배지는 다른 플랫폼 배지와 다른 색이다
  assert.notEqual(run('ALL_PF.dm.bg'),run('ALL_PF.ig.bg'));
  assert.notEqual(run('ALL_PF.dm.name'),run('ALL_PF.bank.name'));
@@ -244,14 +245,18 @@ test('한 번에 붙여넣은 글 안에 게시물·DM·게시물이 섞여 있�
  // nextRegSeq는 게시물·은행·DM 방 가운데 가장 큰 번호 다음을 준다
  assert.equal(run(`(()=>{const w={posts:[{seq:5}],dms:[{seq:9}],bank:{accounts:[{seq:4}],txns:[{seq:6}]}};return nextRegSeq(w)})()`),10);
  assert.equal(run(`(()=>{const w={posts:[{seq:5}],dms:[{seq:9}],bank:{accounts:[{seq:4}],txns:[{seq:6}]}};nextRegSeq(w);return w.seq})()`),10);
- // 같은 두 사람에게 나중에 메시지를 더 붙여도 방 번호는 처음 번호 그대로다
+ // 같은 두 사람에게 나중 날짜의 메시지를 더 붙여도 방 번호는 처음 번호 그대로이고, 모아보기에는 날짜마다 카드가 하나씩 생긴다
  add(run,`@: Instagram DM | @yuha.zip, @seojun\n**작성일** 2030-11-27 09:00\n\n@seojun: 아침부터 경기 영상 또 봄`);
  assert.deepEqual(J(run,'W().dms.map(t=>t.seq)'),[2]);
  assert.equal(run('W().dms[0].msgs.length'),3);
  h=run('allView(W())');
- assert.deepEqual(nos(h),[1,2,3]);
- assert.ok(plain(cards(h)[1]).includes('@seojun: 아침부터 경기 영상 또 봄'));
- assert.ok(plain(cards(h)[1]).includes('메시지 3개'));
+ assert.deepEqual(nos(h),[1,2,3,4]);
+ assert.deepEqual(kinds(h).map(k=>k[0]),['ig','dm','dm','x']);
+ assert.ok(plain(cards(h)[1]).includes('그날 메시지 2개'));
+ assert.ok(plain(cards(h)[1]).includes('@yuha.zip: 오늘 경기 보는데'));
+ assert.ok(plain(cards(h)[2]).includes('그날 메시지 1개'));
+ assert.ok(plain(cards(h)[2]).includes('2030. 11. 27.'));
+ assert.ok(plain(cards(h)[2]).includes('@seojun: 아침부터 경기 영상 또 봄'));
  // 화면에서 새 대화를 시작하면(dmOpenPair) 새 방도 등록 번호·createdAt을 받는다
  const before=run('W().seq');
  run("dmOpenPair('yuha.zip','new.face')");
@@ -281,8 +286,8 @@ test('seq·upload 기록이 없는 예전 DM 방도 데이터를 바꾸지 않�
  assert.ok(card.includes('data-all-dm="legacy"'));
  const p=plain(card);
  assert.ok(p.includes('@yuha.zip ↔ @seojun'));
- assert.ok(p.includes('@seojun: 여기 분위기 좋다'));
- assert.ok(p.includes('메시지 2개'));
+ assert.ok(p.includes('@yuha.zip: 📷 카페 창가'),'그날 첫 메시지 미리보기');
+ assert.ok(p.includes('그날 메시지 2개'));
  assert.ok(!p.includes('[이미지 1:'),'미리보기에는 [이미지] 태그 대신 사진 사본이 보인다');
  // seq를 새로 붙이지 않는다
  assert.equal(run("W().dms[0].seq"),undefined);
@@ -298,8 +303,8 @@ test('seq·upload 기록이 없는 예전 DM 방도 데이터를 바꾸지 않�
 
 /* ---------- 7. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v83, 전체 양식은 v83 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v84, 전체 양식은 v84 기준이다',()=>{
  const {run}=fixture();
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v83';"));
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v83 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v84';"));
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v84 기준\)\]/);
 });

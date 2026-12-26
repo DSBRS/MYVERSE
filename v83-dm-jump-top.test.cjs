@@ -219,7 +219,7 @@ test('60ms 안에 다른 방을 열면 먼저 예약된 스크롤은 취소되�
  assert.equal(run('ui.dmJumpPending'),false);
 });
 
-test('DM 강조·스크롤 여백 CSS와 allDmCard의 이동 안내(data-dm-jump·처음부터 보기)가 있다',()=>{
+test('DM 강조·스크롤 여백 CSS와 allDmCard의 이동 안내(data-dm-jump·그날 첫 메시지로)가 있다',()=>{
  const {run}=fixture();
  seedMain(run);
  // 윗 고정 헤더에 메시지가 가리지 않도록 scroll-margin-top을 둔다
@@ -227,16 +227,16 @@ test('DM 강조·스크롤 여백 CSS와 allDmCard의 이동 안내(data-dm-jump
  assert.ok(html.includes('.dm-chat{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 52px)}'));
  assert.ok(html.includes('.dm-row.dm-focus{border-radius:18px;animation:dmFocusRow 1.8s ease-out both}'));
  assert.ok(html.includes('@keyframes dmFocusRow{'));
- // DM 카드는 어느 메시지로 가는지 훅과 '처음부터 보기' 안내를 보여 준다
+ // v84 DM 카드는 어느 메시지로 가는지 훅과 '그날 첫 메시지로' 안내를 보여 준다
  const dmIds=J(run,'W().dms.map(t=>t.id)');
  const firsts=J(run,'W().dms.map(t=>t.msgs[0].id)');
  const h=run('allView(W())');
  const cs=cards(h);
  const c1=cs.find(c=>c.includes(`data-all-dm="${dmIds[0]}"`));
  assert.ok(c1.includes(`data-dm-jump="${firsts[0]}"`));
- assert.ok(c1.includes(`onclick="allOpen('dm','${dmIds[0]}')"`));
- assert.ok(plain(c1).includes('처음부터 보기'));
- assert.ok(plain(c1).includes('마지막 @seojun'),'마지막 메시지 미리보기는 그대로');
+ assert.ok(c1.includes(`onclick="allOpen('dm','${dmIds[0]}','${firsts[0]}')"`));
+ assert.ok(plain(c1).includes('그날 첫 메시지로'));
+ assert.ok(plain(c1).includes('@yuha.zip: 오늘 경기 보는데 심장 터질 것 같아 ㅠㅠ'),'그날 첫 메시지 미리보기');
 });
 
 /* ---------- 2. 모아보기 날짜순 정렬 (v83 기본) ---------- */
@@ -263,9 +263,9 @@ test('모아보기의 기본 정렬은 날짜순(오래된→최신)이고, 알�
  assert.ok(plain(cards(h)[3]).includes('#4 은행')&&plain(cards(h)[3]).includes('생활비 통장'));
  assert.ok(plain(cards(h)[4]).includes('#6 은행 생활비 통장 2030. 11. 21. 09:00'));
  assert.ok(plain(cards(h)[5]).includes('#5 은행 생활비 통장 2030. 11. 21. 14:20'));
- // DM 카드는 마지막 메시지 시각을 보여 주고, 그 시각이 곧 날짜순 기준이다
- assert.ok(plain(cards(h)[7]).includes('#2 DM @yuha.zip ↔ @seojun 2030. 11. 25. 18:01'));
- assert.ok(plain(cards(h)[8]).includes('#7 DM @yuha.zip ↔ @haeun.k 2030. 11. 26. 20:02'));
+ // v84 DM 카드는 그날 날짜를 보여 주고, 그날 첫 메시지 시각이 곧 날짜순 기준이다
+ assert.ok(plain(cards(h)[7]).includes('#2 DM @yuha.zip ↔ @seojun 2030. 11. 25.'));
+ assert.ok(plain(cards(h)[8]).includes('#7 DM @yuha.zip ↔ @haeun.k 2030. 11. 26.'));
  // 플랫폼 필터 칩 10개는 그대로
  assert.deepEqual([...h.matchAll(/data-chip="([^"]+)"[^>]*>([^<]+)<\/button>/g)].map(m=>[m[1],m[2]]),
   [['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행'],['dm','DM']]);
@@ -312,21 +312,22 @@ test('날짜순에서도 필터 칩이 같이 먹는다 — DM 칩은 날짜순,
  run("ui.allPlat='all'");
 });
 
-test('DM 방은 여러 날에 걸쳐도 카드에 보이는 마지막 메시지 시각으로 날짜순에 놓인다',()=>{
+test('DM 방은 여러 날에 걸치면 날짜마다 카드로 나뉘어 그날 첫 메시지 시각으로 날짜순에 놓인다',()=>{
  const {run}=fixture();
  add(run,BLOCKS.IG);      // #1 11-23
- add(run,BLOCKS.DM2);     // #2 11-26 20:02 (마지막 메시지)
+ add(run,BLOCKS.DM2);     // #2 11-26
  add(run,BLOCKS.X);       // #3 11-20
- // 여러 날에 걸친 방: 첫 메시지 11-01, 마지막 메시지 11-28 (카드에는 11-28이 보인다)
+ // 여러 날에 걸친 방: 11-01 카드(#4)와 11-28 카드(#5)로 나뉜다
  run(`W().dms.push({id:'long',members:['yuha.zip','seojun'],seq:4,msgs:[
   {id:'a',from:'yuha.zip',text:'11월 1일 시작',time:${Date.UTC(2030,10,1,1,0)}},
   {id:'b',from:'seojun',text:'11월 28일 마무리',time:${Date.UTC(2030,10,28,1,0)}}
  ]})`);
  let h=run('allView(W())');   // 기본 날짜순
- // X(11-20) → 인스타(11-23) → DM2(11-26 20:02) → 긴 방(11-28)
- assert.deepEqual(nos(h),[3,1,2,4]);
+ // 긴 방 11-01(#4) → X(11-20) → 인스타(11-23) → DM2(11-26) → 긴 방 11-28(#5)
+ assert.ok(h.includes('총 5개'));
+ assert.deepEqual(nos(h),[4,3,1,2,5]);
  run("ui.allSort='date_desc'");
- assert.deepEqual(nos(run('allView(W())')),[4,2,1,3]);
+ assert.deepEqual(nos(run('allView(W())')),[5,2,1,3,4]);
 });
 
 test('날짜를 모르는 항목(거래 없는 새 통장·메시지 없는 빈 방)은 숨기지 않고 날짜순 맨 뒤에 둔다',()=>{
@@ -361,8 +362,8 @@ test('날짜를 모르는 항목(거래 없는 새 통장·메시지 없는 빈 
 
 /* ---------- 3. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v83, 전체 양식은 v83 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v84, 전체 양식은 v84 기준이다',()=>{
  const {run}=fixture();
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v83';"));
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v83 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v84';"));
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v84 기준\)\]/);
 });

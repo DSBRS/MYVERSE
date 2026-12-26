@@ -124,7 +124,7 @@ test('커뮤니티 수정 화면에 작성자 배지 체크박스(ec_op_i)가 �
 test('커뮤니티 도움말과 전체 양식(v70)에 작성자 배지 표기가 안내됨',()=>{
  const f=fixture();
  const form=f.run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v83 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v84 기준\)\]/);
  for(const s of ['[글쓴이]','(글쓴이)','[작성자]','(작성자)','**글쓴이** 내용','작성자 배지'])assert.ok(form.includes(s),s);
  const view=f.run('adminView(W())');
  assert.ok(view.includes('작성자 배지'));
