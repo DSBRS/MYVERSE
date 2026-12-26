@@ -395,6 +395,14 @@ main.ep-reading~button.fab{display:none}
 .dm-row{display:flex;align-items:flex-end;gap:8px;margin-top:3px;max-width:100%}
 .dm-row.first{margin-top:10px}
 .dm-row.mine{flex-direction:row-reverse}
+.dm-chat{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 52px)}
+.dm-row{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 56px)}
+/* v83: 모아보기에서 연 메시지는 은은하게 한 번 반짝인 뒤 사라진다 */
+.dm-row.dm-focus{border-radius:18px;animation:dmFocusRow 1.8s ease-out both}
+.dm-row.dm-focus .dm-b{animation:dmFocusBubble 1.8s ease-out both}
+@keyframes dmFocusRow{0%{background-color:rgba(0,149,246,.20)}55%{background-color:rgba(0,149,246,.11)}100%{background-color:rgba(0,149,246,0)}}
+@keyframes dmFocusBubble{0%{box-shadow:0 0 0 4px rgba(0,149,246,.30)}100%{box-shadow:0 0 0 0 rgba(0,149,246,0)}}
+@media(prefers-reduced-motion:reduce){.dm-row.dm-focus,.dm-row.dm-focus .dm-b{animation:none}.dm-row.dm-focus{background-color:rgba(0,149,246,.14)}}
 .dm-sp{width:28px;flex:none;display:inline-flex;align-items:flex-end}
 .dm-b{max-width:76%;padding:8px 13px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:#EFEFEF;color:#111}
 .dm-b-media{max-width:78%;min-width:172px;padding:6px 6px 8px;display:flex;flex-direction:column;gap:6px;white-space:normal}
@@ -708,7 +716,7 @@ const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
 const CL=[['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#5E6672','#B4BCC7'],['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6'],['아렌 베어스','AREN BEARS','🧸','#1F3F8C','#93B4EB']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
-let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:'',allSort:'asc',allPlat:'all'};
+let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:'',allSort:'date_asc',allPlat:'all',dmFocusMsg:null,dmScrollTop:false,dmJumpPending:false,dmJumpSeq:0};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
 let mem=null;
 const IMG=Object.create(null);
@@ -2782,7 +2790,52 @@ function dmShortDate(t){const d=new Date(t),now=new Date();return d.getFullYear(
 const dmWhen=t=>dmDayKey(t)===dmDayKey(Date.now())?dmClock(t):dmShortDate(t);
 function dmGoEnd(){setTimeout(()=>{const el=typeof document!=='undefined'&&document.querySelector?document.querySelector('.dm-end'):null;if(el&&el.scrollIntoView)el.scrollIntoView({block:'end'})},60)}
 function dmListOpen(){ui.view={t:'dm'};ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmP1='';ui.dmP2='';ui.dmMsg='';ui.arm='';render()}
-function dmOpen(id){ui.view={t:'dm',id};ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmMsg='';ui.arm='';render();dmGoEnd()}
+// v83: 모아보기에서 DM 방을 열면 맨 아래(.dm-end)로 가지 않고 그 방을 등록한 일괄 등록(uploads[].dms[])의
+// 첫 메시지 → 없으면 대화방 맨 위 첫 메시지로 내려간다. 대화방에 메시지가 없으면 방 맨 위(.dm-chat)로.
+function dmUploadFirst(w,tid){
+ // uploads는 최근 등록이 앞(unshift)이므로 오래된 등록부터 본다. 방을 처음 만든(g.created) 배치가 우선,
+ // 없으면 가장 먼저 이 방에 메시지를 붙인 배치의 첫 메시지를 쓴다(같은 밀리초 등록도 차례가 흔들리지 않게).
+ const ups=(w.uploads||[]).slice().reverse();
+ let first=null;
+ for(const u of ups){
+  if(!u||!Array.isArray(u.dms))continue;
+  for(const g of u.dms){
+   if(!g||g.t!=tid||!Array.isArray(g.ids)||!g.ids.length)continue;
+   if(g.created)return g;
+   if(!first)first=g;
+  }
+ }
+ return first;
+}
+function dmJumpTarget(w,id){
+ const th=DM(w).find(x=>x.id==id);if(!th)return {msg:null,top:true};
+ const ms=Array.isArray(th.msgs)?th.msgs:[];
+ const g=dmUploadFirst(w,id);
+ if(g)for(const mid of g.ids)if(ms.some(m=>m.id==mid))return {msg:mid,top:false};
+ return ms.length?{msg:ms[0].id,top:false}:{msg:null,top:true};
+}
+function dmJumpToFocus(){
+ const tid=ui.view&&ui.view.id,mid=ui.dmFocusMsg||null,tok=ui.dmJumpSeq=(ui.dmJumpSeq||0)+1;
+ setTimeout(()=>{
+  if(!ui.dmJumpPending||ui.dmJumpSeq!==tok)return;
+  // 스크롤은 한 번만: 플래그를 바로 지워 다음 render()가 스크롤을 되돌리지 않게 한다.
+  ui.dmJumpPending=false;ui.dmFocusMsg=null;ui.dmScrollTop=false;
+  if(ui.tab!=='ig'||!ui.view||ui.view.t!=='dm'||ui.view.id!==tid)return;
+  try{
+   const doc=typeof document!=='undefined'?document:null;if(!doc||!doc.querySelector)return;
+   const sel=mid?'.dm-row[data-msg-id="'+String(mid).replace(/["\\]/g,'\\$&')+'"]':'.dm-chat';
+   const el=doc.querySelector(sel)||doc.querySelector('.dm-chat')||doc.querySelector('.dm-row');
+   if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});
+   if(mid&&typeof viewState!=='undefined'&&viewState&&typeof viewState.reveal==='function')viewState.reveal('dmmsg:'+tid+':'+mid);
+  }catch(e){}
+ },60);
+}
+function dmOpen(id,opts){
+ ui.view={t:'dm',id};ui.dmNew=0;ui.dmDel=0;ui.dmEd=null;ui.dmDraft='';ui.dmMsg='';ui.arm='';
+ if(!(opts&&opts.fromAll)){ui.dmFocusMsg=null;ui.dmScrollTop=false;ui.dmJumpPending=false}
+ render();
+ if(opts&&opts.fromAll)dmJumpToFocus();else dmGoEnd();
+}
 // ⇄ 시점 반전: 오른쪽·왼쪽을 바꾸고 그 방에 기억해 둔다(새로고침·재접속에도 그대로).
 function dmFlip(tid){
  const w=W(),t=DM(w).find(x=>x.id==tid);if(!t)return;
@@ -2877,7 +2930,8 @@ function dmRows(w,t,right){
   if(k!==day){out+=`<div class=dm-day>${esc(dmDayLabel(m.time))}</div>`;day=k;prev=null}
   const first=!prev||prev.from!==m.from||(m.time-prev.time)>300000;
   const next=ms[i+1],last=!next||next.from!==m.from||dmDayKey(next.time)!==k||(next.time-m.time)>300000;
-  out+=`<div class="dm-row${mine?' mine':''}${first?' first':''}" data-msg="${esc(m.id)}">`+
+  const foc=ui.dmFocusMsg===m.id;
+  out+=`<div class="dm-row${mine?' mine':''}${first?' first':''}${foc?' dm-focus':''}" data-msg="${esc(m.id)}" data-msg-id="${esc(m.id)}"${foc?` data-scroll-key="dmmsg:${esc(t.id)}:${esc(m.id)}"`:''}>`+
    (mine?'':`<span class=dm-sp>${first?av(acc(w,m.from),28):''}</span>`)+dmBubble(w,t,m)+
    (last?`<span class=dm-time>${esc(dmClock(m.time))}</span>`:'')+
    (ui.dmDel?`<span class=dm-ctl><button class=dm-e type=button aria-label="메시지 수정" title="메시지 수정" onclick="dmEditOpen('${eventString(t.id)}','${eventString(m.id)}')">${I('pen',14)}</button><button class=dm-x type=button aria-label="메시지 삭제" onclick="dmDel('${eventString(t.id)}','${eventString(m.id)}')">${ui.arm=='x'+m.id?'삭제?':'✕'}</button></span>`:'')+
@@ -3713,7 +3767,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v82 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v83 기준)]
 
 ■ 작성 분량·디테일 요청 (가장 중요 — 꼭 지켜 주세요)
 - 분량은 넉넉하게: 요약하거나 생략하지 말고 본문·댓글·대댓글·답글·대화 흐름을 충분히 길고 풍성하게 써 주세요. 1~2줄짜리 짧은 자리표시 글은 쓰지 마세요.
@@ -4995,6 +5049,8 @@ function nextRegSeq(w){
  return w.seq=max+1;
 }
 const ALL_FILTERS=[['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행'],['dm','DM']];
+// v83: 모아보기 정렬 알약 — 기본은 우주 안 날짜순(오래된→최신). 'desc'는 예전 등록 역순 N→1 호환용(알약 없음).
+const ALL_SORTS=[['date_asc','날짜순'],['date_desc','최신순'],['asc','등록순']];
 const ALL_PF={
  ig:{name:'Instagram',glyph:'ig',bg:'linear-gradient(140deg,#F9B45B,#E85D8B 55%,#8A5CF6)'},
  igs:{name:'인스스',glyph:'ig',bg:'linear-gradient(140deg,#F9B45B,#E85D8B 55%,#8A5CF6)'},
@@ -5019,18 +5075,31 @@ function allFeedItems(w){
  if(!w)return [];
  const ups=new Map();for(const u of w.uploads||[])if(u&&u.id)ups.set(u.id,u);
  const upTime=id=>{const u=id?ups.get(id):null;return u&&typeof u.time==='number'&&Number.isFinite(u.time)?u.time:null};
+ // v83: 날짜순 정렬에 쓰는 우주 안 날짜(dt). 날짜를 모르면 null로 두고 정렬에서 맨 뒤로 보낸다.
+ const dnum=v=>{if(v==null||v==='')return null;const x=+v;return Number.isFinite(x)?x:null};
  const list=[];
- (w.posts||[]).forEach((p,i)=>{if(!p||!p.platform)return;list.push({kind:'post',id:p.id,p,idx:i,t:upTime(p.upl),seq:allNum(p.seq),rank:0})});
+ (w.posts||[]).forEach((p,i)=>{if(!p||!p.platform)return;list.push({kind:'post',id:p.id,p,idx:i,t:upTime(p.upl),seq:allNum(p.seq),rank:0,dt:dnum(p.time)})});
  const b=bankData(w);
  if(b){
-  for(let i=0;i<(b.accounts||[]).length;i++){const a=b.accounts[i];if(!a)continue;list.push({kind:'bankacc',id:a.id,a,idx:i,t:upTime(a.createdBy)??allNum(a.createdAt),seq:allNum(a.seq),rank:1})}
-  for(let i=0;i<(b.txns||[]).length;i++){const t=b.txns[i];if(!t)continue;list.push({kind:'banktx',id:t.id,tx:t,idx:i,t:upTime(t.addedBy)??allNum(t.createdAt),seq:allNum(t.seq),rank:2})}
+  for(let i=0;i<(b.accounts||[]).length;i++){
+   const a=b.accounts[i];if(!a)continue;
+   // 통장 카드는 날짜가 따로 없어 그 통장의 가장 이른 거래 시각 → 통장을 만든 시각 순으로 날짜를 잡는다.
+   let first=null;for(const t of b.txns||[]){if(!t||t.accountId!==a.id)continue;const x=dnum(t.time);if(x!=null&&(first==null||x<first))first=x}
+   list.push({kind:'bankacc',id:a.id,a,idx:i,t:upTime(a.createdBy)??allNum(a.createdAt),seq:allNum(a.seq),rank:1,dt:first??dnum(a.createdAt)});
+  }
+  for(let i=0;i<(b.txns||[]).length;i++){const t=b.txns[i];if(!t)continue;list.push({kind:'banktx',id:t.id,tx:t,idx:i,t:upTime(t.addedBy)??allNum(t.createdAt),seq:allNum(t.seq),rank:2,dt:dnum(t.time)})}
  }
  // v82: 인스타 DM 대화방(w.dms)도 한 장씩. 등록 시각은 방을 만든 일괄 등록(uploads[].dms)의 업로드 시각 → 방의 createdAt.
  // 방은 새로 만들 때 nextRegSeq로 등록 번호(seq)를 받는다. 예전 방(seq 없음)은 데이터를 건드리지 않고 뒤에 차례대로 둔다.
  const dmUp=new Map();
  for(const u of w.uploads||[])if(u&&Array.isArray(u.dms)&&typeof u.time==='number'&&Number.isFinite(u.time))for(const g of u.dms)if(g&&g.t!=null)dmUp.set(g.t,u.time);
- for(let i=0;i<(w.dms||[]).length;i++){const th=w.dms[i];if(!th||!Array.isArray(th.members))continue;list.push({kind:'dm',id:th.id,th,idx:i,t:(dmUp.has(th.id)?dmUp.get(th.id):null)??allNum(th.createdAt),seq:allNum(th.seq),rank:3})}
+ for(let i=0;i<(w.dms||[]).length;i++){
+  const th=w.dms[i];if(!th||!Array.isArray(th.members))continue;
+  // v83: DM 방의 우주 안 날짜는 카드에 보여 주는 마지막 메시지 시각(없으면 첫 메시지) — 카드 날짜와 정렬 차례가 어긋나지 않는다.
+  const ms=Array.isArray(th.msgs)?th.msgs:[],lm=ms.length?ms[ms.length-1]:null;
+  let dt=dnum(lm&&lm.time);if(dt==null)for(const m of ms){const x=dnum(m&&m.time);if(x!=null&&(dt==null||x<dt))dt=x}
+  list.push({kind:'dm',id:th.id,th,idx:i,t:(dmUp.has(th.id)?dmUp.get(th.id):null)??allNum(th.createdAt),seq:allNum(th.seq),rank:3,dt});
+ }
  list.sort(allFeedCmp);
  return list;
 }
@@ -5054,6 +5123,25 @@ function allFeedMatch(it,chip){
  if(chip==='bank'||chip==='dm')return false;
  if(chip==='yt')return pl==='yt'||pl==='ytc';
  return pl===chip;
+}
+// v83: 모아보기 정렬. 기본 'date_asc'(우주 안 날짜 오래된→최신), 'date_desc'(최신→오래된), 'asc'(등록순 1→N), 'desc'(예전 등록 역순 N→1, 호환용).
+function allSortMode(){const k=ui.allSort;return k==='asc'||k==='desc'||k==='date_desc'?k:'date_asc'}
+function allSortDate(it){const x=it&&it.dt;return typeof x==='number'&&Number.isFinite(x)?x:null}
+function allSeqCmp(a,b){const as=a&&a.seq!=null?a.seq:Infinity,bs=b&&b.seq!=null?b.seq:Infinity;return as!==bs?as-bs:allFeedCmp(a,b)}
+function allSortRows(rows,mode){
+ const out=rows.slice();
+ if(mode==='asc')return out;
+ if(mode==='desc')return out.reverse();
+ const desc=mode==='date_desc';
+ out.sort((A,B)=>{
+  const a=A.it,b=B.it,av=allSortDate(a),bv=allSortDate(b);
+  if(av==null&&bv==null)return allSeqCmp(a,b);
+  if(av==null)return 1;          // 날짜를 모르는 항목은 숨기지 않고 맨 뒤에 둔다
+  if(bv==null)return -1;
+  if(av!==bv)return desc?bv-av:av-bv;
+  return allSeqCmp(a,b);         // 같은 시각이면 등록 번호(seq) 차례
+ });
+ return out;
 }
 function allPostBits(w,p){
  const pl=p.platform,imgs=p.imgs||[],cmts=p.comments||[],foot=[];
@@ -5107,11 +5195,13 @@ function allDmCard(w,it,no){
  const na=nick(a),nb=nick(b),names=(na||nb)?`${na||a} ↔ ${nb||b}`:'';
  const ex=lm?allCut('@'+lm.from+': '+dmPreview(lm.text)):'대화를 시작해 보세요';
  const when=lm&&lm.time!=null&&Number.isFinite(+lm.time)?allDayTime(lm.time):'';
- return `<button type="button" class="all-card all-dm" data-all="dm" data-all-dm="${esc(th.id)}" data-scroll-key="all:dm:${esc(th.id)}" onclick="allOpen('dm','${eventString(th.id)}')">`+
+ // v83: 누르면 이 방을 등록한 첫 메시지(없으면 맨 위)로 내려간다 — 카드에 어느 메시지로 가는지 훅과 안내를 남긴다.
+ const jump=dmJumpTarget(w,th.id);
+ return `<button type="button" class="all-card all-dm" data-all="dm" data-all-dm="${esc(th.id)}" data-dm-jump="${esc(jump.msg||'top')}" data-scroll-key="all:dm:${esc(th.id)}" onclick="allOpen('dm','${eventString(th.id)}')">`+
   `<div class="all-head"><span class="all-no">#${no}</span><span class="all-pf" style="background:${pf.bg}">${homeGlyph(pf.glyph,11)}<b>${pf.name}</b></span><span class="all-author">@${esc(a)} ↔ @${esc(b)}</span>${when?`<span class="all-date">${esc(when)}</span>`:''}</div>`+
   (names?`<div class="all-title">${esc(names)}</div>`:'')+
   `<div class="all-ex">${esc(ex)}</div>`+
-  `<div class="all-foot"><span>메시지 ${n(ms.length)}개</span>${lm?`<span>마지막 @${esc(lm.from)}</span>`:''}</div>`+
+  `<div class="all-foot"><span>메시지 ${n(ms.length)}개</span>${lm?`<span>마지막 @${esc(lm.from)}</span>`:''}${ms.length?`<span>처음부터 보기</span>`:''}</div>`+
  `</button>`;
 }
 function allBankCard(w,it,no){
@@ -5134,13 +5224,12 @@ function allBankCard(w,it,no){
  `</button>`;
 }
 function allView(w){
- const all=allFeedItems(w),chip=ALL_FILTERS.some(f=>f[0]===ui.allPlat)?ui.allPlat:'all',rev=ui.allSort==='desc';
+ const all=allFeedItems(w),chip=ALL_FILTERS.some(f=>f[0]===ui.allPlat)?ui.allPlat:'all',mode=allSortMode();
  const picked=all.map((it,i)=>({it,no:i+1})).filter(x=>allFeedMatch(x.it,chip));
- const rows=rev?picked.slice().reverse():picked;
+ const rows=allSortRows(picked,mode);
  let h=`<div class=top><span class=g>모아보기</span><span class=all-count>총 ${n(all.length)}개</span></div>`;
  h+=`<div class=all-ctl><div class=all-seg role=group aria-label="정렬">`
-  +`<button type=button class="${rev?'':'on'}" aria-pressed="${!rev}" onclick="ui.allSort='asc';render()">등록한 순서 1→N</button>`
-  +`<button type=button class="${rev?'on':''}" aria-pressed="${rev}" onclick="ui.allSort='desc';render()">최근 등록순 N→1</button>`
+  +ALL_SORTS.map(([k,l])=>`<button type=button class="${mode===k?'on':''}" aria-pressed="${mode===k}" data-sort="${k}" onclick="ui.allSort='${k}';render()">${l}</button>`).join('')
   +`</div></div>`;
  h+=`<div class="chips all-chips" role=group aria-label="플랫폼">`+ALL_FILTERS.map(([k,l])=>`<button type=button class="${chip===k?'on':''}" aria-pressed="${chip===k}" data-chip="${k}" onclick="ui.allPlat='${k}';render()">${l}</button>`).join('')+`</div>`;
  if(!rows.length)return h+`<div class=all-empty>${all.length?'이 플랫폼에 등록된 게시물이 없어요.':'아직 등록된 게시물이 없어요.'}</div>`;
@@ -5152,7 +5241,10 @@ function allOpen(kind,id){
  if(kind==='dm'){
   if(!DM(w).some(x=>x.id==id))return;
   ui.tab='ig';ui.edit=false;ui.msBack=null;ui.epBack=null;ui.story=null;ui.sc=0;ui.lkl=null;ui.ex=null;ui.arm='';ui.dx=null;
-  dmOpen(id);return;
+  // v83: 모아보기에서 연 대화방은 맨 아래가 아니라 그 방을 등록한 첫 메시지(없으면 맨 위)로 바로 내려간다.
+  const j=dmJumpTarget(w,id);
+  ui.dmFocusMsg=j.msg||null;ui.dmScrollTop=!j.msg;ui.dmJumpPending=true;
+  dmOpen(id,{fromAll:true});return;
  }
  if(kind==='bank'){
   if(!bankAccs(w).some(a=>a.id===id))return;

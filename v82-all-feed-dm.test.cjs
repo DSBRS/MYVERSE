@@ -27,6 +27,8 @@ S={cur:'w',worlds:[{id:'w',name:'세계관',posts:[],accounts:[
 ],clubs:mkClubs(),liked:{},hashes:[],uploads:[],channels:[],subs:[],msPress:[],episodes:[],dms:[],last:{},seen:{}}]};
 mv={writeState:async s=>{saved.push(s)},writeImage:async()=>{}};
 render=()=>{rendered.push(1)};
+// v83: 실제 기본 정렬은 날짜순(ui.allSort='date_asc')이지만(기본값은 v83-dm-jump-top.test.cjs에서 확인),
+// 이 파일은 등록한 차례(ui.allSort='asc') 기준으로 모아보기 DM 카드 차례를 확인한다.
 ui.tab='all';ui.view=null;ui.story=null;ui.edit=false;ui.arm='';ui.allSort='asc';ui.allPlat='all';`);
  return {run,elements};
 }
@@ -296,8 +298,8 @@ test('seq·upload 기록이 없는 예전 DM 방도 데이터를 바꾸지 않�
 
 /* ---------- 7. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v82, 전체 양식은 v82 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v83, 전체 양식은 v83 기준이다',()=>{
  const {run}=fixture();
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v82';"));
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v82 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v83';"));
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v83 기준\)\]/);
 });

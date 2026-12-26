@@ -143,7 +143,7 @@ test('DM 채팅방: 기본은 members[0]이 오른쪽 파랑, members[1]이 왼�
  assert.match(html,/2026년 12월 12일/);
  // 기본: members[0]=alice가 오른쪽(mine), members[1]=bob이 프사 달린 왼쪽
  assert.match(html,/class="dm-row mine first" data-msg="a1"/);
- assert.match(html,/class="dm-row first" data-msg="b1"><span class=dm-sp><span class=av style="width:28px;height:28px">/);
+ assert.match(html,/class="dm-row first" data-msg="b1" data-msg-id="b1"><span class=dm-sp><span class=av style="width:28px;height:28px">/);
  // 연속 발화는 first가 아니고, 5분 이상 벌어지면 다시 first
  assert.match(html,/class="dm-row mine" data-msg="a2"/);
  assert.match(html,/class="dm-row first" data-msg="b2"/);
@@ -153,7 +153,7 @@ test('DM 채팅방: 기본은 members[0]이 오른쪽 파랑, members[1]이 왼�
  run(`dmFlip('t1')`);
  const flipped=run(`dmThreadView(W())`);
  assert.match(flipped,/class="dm-row mine first" data-msg="b1"/);
- assert.match(flipped,/class="dm-row first" data-msg="a1"><span class=dm-sp>/);
+ assert.match(flipped,/class="dm-row first" data-msg="a1" data-msg-id="a1"><span class=dm-sp>/);
  assert.ok(!/class="dm-row mine first" data-msg="a1"/.test(flipped));
  // 본문은 이스케이프되고 **강조**는 굵게
  run(`W().dms[0].msgs[0].text='<b>x</b> **굵게**'`);

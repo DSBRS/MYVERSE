@@ -27,6 +27,8 @@ render=()=>{rendered.push(1)};
 ui.tab='all';ui.view=null;ui.story=null;ui.edit=false;ui.arm='';ui.allSort='asc';ui.allPlat='all';`);
  return {run,elements};
 }
+// v83: 실제 기본값은 날짜순(ui.allSort='date_asc')이다(v83-dm-jump-top.test.cjs에서 확인).
+// 이 파일은 예전처럼 등록한 차례(ui.allSort='asc')를 바탕으로 모아보기 카드·필터·열기 동작을 확인한다.
 
 // 서로 다른 플랫폼 글. 우주 안 날짜(작성일)는 등록한 차례와 일부러 어긋나게 둔다.
 const BLOCKS={
@@ -136,19 +138,23 @@ test('우주 안 날짜(time)가 뒤죽박죽이어도 등록한 차례대로 #1
 test('최근 등록순 N→1 토글은 순서만 거꾸로 뒤집고 등록 번호(#N)는 그대로 남는다',()=>{
  const {run}=fixture();
  seedMain(run);
- assert.ok(run('allView(W())').includes("ui.allSort='desc';render()"));
+ // v83: 정렬 알약은 날짜순·최신순·등록순 3개(등록 모드에서는 등록순이 켜짐)
+ const pills=run('allView(W())');
+ assert.ok(pills.includes("ui.allSort='date_asc';render()"));
+ assert.ok(pills.includes("ui.allSort='date_desc';render()"));
+ assert.ok(pills.includes("ui.allSort='asc';render()"));
+ assert.ok(pills.includes('class="on" aria-pressed="true" data-sort="asc" onclick="ui.allSort=\'asc\';render()">등록순</button>'));
+ // 예전 등록 역순('desc')도 순서만 거꾸로 뒤집고 등록 번호(#N)는 그대로 남긴다
  run("ui.allSort='desc'");
  const h=run('allView(W())');
  assert.deepEqual(nos(h),[7,6,5,4,3,2,1]);
  assert.deepEqual(kinds(h).map(k=>k[0]),['igs','bank','bank','bank','x','cm','ig']);
- assert.ok(h.includes('class="" aria-pressed="false" onclick="ui.allSort=\'asc\';render()"'));
- assert.ok(h.includes('class="on" aria-pressed="true" onclick="ui.allSort=\'desc\';render()"'));
  // 되돌리면 다시 1→7
  run("ui.allSort='asc'");
  assert.deepEqual(nos(run('allView(W())')),[1,2,3,4,5,6,7]);
 });
 
-test('예전 게시물(upload·seq가 없는 글)끼리는 w.posts 배열 차례를 그대로 지킨다 — p.time으로 다시 정렬하지 않는다',()=>{
+test('예전 게시물(upload·seq가 없는 글)은 등록순에서는 w.posts 배열 차례를 그대로 지키고, 날짜순에서는 우주 안 날짜(p.time)로 정렬한다',()=>{
  const {run}=fixture();
  // upload 기록·seq가 없는 예전 데이터: 배열 차례와 p.time 차례가 반대
  run(`W().posts=[
@@ -156,7 +162,14 @@ test('예전 게시물(upload·seq가 없는 글)끼리는 w.posts 배열 차례
   {id:'old2',platform:'x',author:'seojun',body:'배열 둘째 · 날짜는 중간',imgs:[],comments:[],likes:0,time:${Date.UTC(2030,5,1)}},
   {id:'old3',platform:'cm',author:'루나팬',title:'배열 셋째 · 날짜는 가장 빠름',body:'본문',imgs:[],comments:[],likes:0,time:${Date.UTC(2029,0,1)}}
  ]`);
- const h=run('allView(W())');
+ // v83 날짜순: old3(2029) → old2(2030-06) → old1(2030-12), #N은 등록 번호 그대로
+ run("ui.allSort='date_asc'");
+ let h=run('allView(W())');
+ assert.deepEqual(nos(h),[3,2,1]);
+ assert.deepEqual(kinds(h).map(k=>k[2]),['old3','old2','old1']);
+ // 등록순에서는 배열 차례 그대로
+ run("ui.allSort='asc'");
+ h=run('allView(W())');
  assert.deepEqual(nos(h),[1,2,3]);
  assert.deepEqual(kinds(h).map(k=>k[2]),['old1','old2','old3']);
 });
@@ -299,8 +312,8 @@ test('새 은행 통장·거래도 nextRegSeq로 등록 번호를 받고, 화면
 
 /* ---------- 7. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v82, 전체 양식은 v82 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v83, 전체 양식은 v83 기준이다',()=>{
  const {run}=fixture();
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v82';"));
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v82 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v83';"));
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v83 기준\)\]/);
 });
