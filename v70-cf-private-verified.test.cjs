@@ -494,7 +494,7 @@ W().posts=[{id:'old_x',platform:'x',author:'old_a',body:'옛 트윗',time:100,im
 test('전체 양식(v70)에 친친·비계·파딱 규칙이 들어 있고 안내 문구에 이모지가 없다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v88 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v89 기준\)\]/);
  assert.ok(form.includes('**친친** 예'));
  assert.ok(form.includes('[친친]'));
  assert.ok(form.includes('**비계** 예'));

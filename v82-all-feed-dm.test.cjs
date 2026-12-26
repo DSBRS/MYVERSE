@@ -304,8 +304,8 @@ test('seq·upload 기록이 없는 예전 DM 방도 데이터를 바꾸지 않�
 
 /* ---------- 7. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v88, 전체 양식은 v88 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v89, 전체 양식은 v89 기준이다',()=>{
  const {run}=fixture();
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v88';"));
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v88 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v89';"));
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v89 기준\)\]/);
 });

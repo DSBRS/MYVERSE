@@ -475,9 +475,9 @@ test('v88 (진짜 viewState): 예전에 보던 모아보기 위치(700)가 아�
 
 /* ---------- 8. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v88, 전체 양식은 v88 기준이다',()=>{
- assert.ok(sw.includes("const cacheName='myverse-cloud-shell-v88';"));
+test('서비스워커 캐시는 myverse-cloud-shell-v89, 전체 양식은 v89 기준이다',()=>{
+ assert.ok(sw.includes("const cacheName='myverse-cloud-shell-v89';"));
  assert.match(sw,/const cacheName='myverse-cloud-shell-v\d+';/);
  const f=fixture();
- assert.match(f.run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v88 기준\)\]/);
+ assert.match(f.run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v89 기준\)\]/);
 });

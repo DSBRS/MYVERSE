@@ -216,11 +216,11 @@ test('등록된 것이 없으면(전부 중복·미인식) 버튼을 띄우지 �
  assert.ok(h.includes('전체 등록'),'새 미리보기 화면');
 });
 
-test('서비스워커 캐시는 myverse-cloud-shell-v88, 전체 양식은 v88 기준이다',()=>{
- assert.ok(sw.includes("const cacheName='myverse-cloud-shell-v88';"));
+test('서비스워커 캐시는 myverse-cloud-shell-v89, 전체 양식은 v89 기준이다',()=>{
+ assert.ok(sw.includes("const cacheName='myverse-cloud-shell-v89';"));
  assert.match(sw,/const cacheName='myverse-cloud-shell-v\d+';/);
  const {run}=fixture();
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v88 기준\)\]/);
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v89 기준\)\]/);
 });
 
 /* ---------- v87: 모아보기에서 연 화면의 '← 모아보기' 한 번에 돌아가기 버튼 ---------- */

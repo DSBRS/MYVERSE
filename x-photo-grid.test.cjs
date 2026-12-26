@@ -97,16 +97,16 @@ test('X 게시 상세는 타임라인과 다른 xp-dt 마크업·전체 시각/�
  assert.ok(!timeline.includes('xp-dt'));
  assert.ok(!timeline.includes('xp-meta'));
  assert.ok(timeline.includes('2,846,240'));
- // 상세 메타 줄은 아이콘 줄(.xp-act) 다음에 헤어라인(border-top)으로 떨어진다
+ // v89: 실트위터처럼 상세는 메타 줄(시각·조회수) → 헤어라인 → 아이콘 줄(.xp-act) 순서다
  const actAt=detail.indexOf('class="row xp-act"'),metaAt=detail.indexOf('class="xp-meta"');
- assert.ok(actAt>=0&&metaAt>actAt,'메타 줄은 아이콘 줄 아래에 붙어야 해요');
+ assert.ok(actAt>=0&&metaAt>=0&&metaAt<actAt,'메타 줄은 아이콘 줄 위에 있어야 해요');
  // 상세에서는 조회수가 아이콘 줄이 아니라 메타 줄에 한 번만 나온다
- assert.ok(!detail.slice(actAt,metaAt).includes('2,846,240'));
- assert.ok(html.includes('.xp-meta{padding-top:10px;border-top:1px solid var(--ln);color:var(--mut);font-size:13px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}'));
+ assert.ok(!detail.slice(metaAt,actAt).includes('2,846,240'));
+ assert.ok(html.includes('.xp-meta{margin-top:12px;color:var(--mut);font-size:13px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}'));
  // 본문 글씨: 상세 16px, 타임라인 15px
  assert.ok(html.includes('.xp .xp-col>.pw{font-size:15px;line-height:1.5}'));
  assert.ok(html.includes('.xp.xp-dt .xp-col>.pw{font-size:16px;line-height:1.55;letter-spacing:-.003em}'));
- assert.ok(html.includes('.xp.xp-dt .xp-act{font-size:13px;margin-top:10px;padding-bottom:10px}'));
+ assert.ok(html.includes('.xp.xp-dt .xp-act{font-size:13px;margin-top:10px;padding:12px 0 10px;border-top:1px solid var(--ln)}'));
 });
 
 test('X 게시 상세는 보기 모드에서 댓글만 깔끔히 보이고, 수정(편집) 모드에서 답글 입력창·댓글 일괄 추가가 나타난다',()=>{
