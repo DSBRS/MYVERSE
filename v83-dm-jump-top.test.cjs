@@ -372,8 +372,8 @@ test('전체에서는 통장 잔액 카드를 숨기고, 은행 칩에서는 날
 
 /* ---------- 3. 버전 ---------- */
 
-test('서비스워커 캐시는 myverse-cloud-shell-v87, 전체 양식은 v87 기준이다',()=>{
+test('서비스워커 캐시는 myverse-cloud-shell-v88, 전체 양식은 v88 기준이다',()=>{
  const {run}=fixture();
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v87';"));
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v87 기준\)\]/);
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v88';"));
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v88 기준\)\]/);
 });

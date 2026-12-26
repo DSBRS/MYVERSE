@@ -151,7 +151,9 @@ const viewState=(()=>{
  if('scrollRestoration' in history)history.scrollRestoration='manual';
  function reveal(id){
   const element=anchors().find(el=>el.dataset.scrollKey===id);if(!element)return;
-  const offset=(root().querySelector('.top')?.getBoundingClientRect().height||44)+8;
+  // v88: 노치 있는 화면(홈 화면 앱)에서는 고정 헤더가 안전 영역 아래에서 시작하므로 그만큼 더 내려 카드가 헤더에 가리지 않게 한다.
+  let safe=0;try{if(typeof getComputedStyle==='function'&&document.documentElement)safe=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0}catch(e){}
+  const offset=(root().querySelector('.top')?.getBoundingClientRect().height||44)+safe+8;
   restore({y:Math.max(0,y()+element.getBoundingClientRect().top-offset),anchor:{id,offset}});
  }
  return {before,after,back,clearComposer,focusReply,reveal,top(){positions.set(current,{y:0,anchor:null});restore({y:0,anchor:null});}};

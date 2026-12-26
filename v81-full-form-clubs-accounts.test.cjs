@@ -37,7 +37,7 @@ const addBlock=(run,src)=>{run(`window.__up=reg(W(),splitBlocks(${JSON.stringify
 test('전체 양식(v81)에 기본 구단 7종·구단 추가 양식·계정 추가 양식·분량·대댓글·에타 글쓴이 안내가 있다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/^\[MYVERSE 일괄 등록 전체 양식 \(v87 기준\)\]/);
+ assert.match(form,/^\[MYVERSE 일괄 등록 전체 양식 \(v88 기준\)\]/);
  for(const s of ['■ 기본 구단 목록 (7종','■ 구단 추가 양식','■ 계정 추가 양식','■ 작성 분량·디테일 요청','■ 에타·커뮤니티 글쓴이 배지'])assert.ok(form.includes(s),s);
  for(const s of ['분량은 넉넉하게','살아 있는 디테일','여러 플랫폼 섞어서','대댓글(답글)은 꼭 넣어 주세요','ㄴ **달빛 (@dalbit_01)** 대댓글 내용','**글쓴이** 내용','**익명1**','**익명2**','글쓴이 배지'])assert.ok(form.includes(s),s);
  // CL의 7종 구단 이름·영문·색이 그대로 들어 있다
@@ -225,6 +225,6 @@ test('인스타그램 댓글·대댓글은 닉네임이나 @ 없이 아이디만
 
 /* ---------- 6. 버전 ---------- */
 
-test('서비스워커 캐시 이름이 myverse-cloud-shell-v87이다',()=>{
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v87';"));
+test('서비스워커 캐시 이름이 myverse-cloud-shell-v88이다',()=>{
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v88';"));
 });

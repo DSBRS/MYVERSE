@@ -216,11 +216,11 @@ test('등록된 것이 없으면(전부 중복·미인식) 버튼을 띄우지 �
  assert.ok(h.includes('전체 등록'),'새 미리보기 화면');
 });
 
-test('서비스워커 캐시는 myverse-cloud-shell-v87, 전체 양식은 v87 기준이다',()=>{
- assert.ok(sw.includes("const cacheName='myverse-cloud-shell-v87';"));
+test('서비스워커 캐시는 myverse-cloud-shell-v88, 전체 양식은 v88 기준이다',()=>{
+ assert.ok(sw.includes("const cacheName='myverse-cloud-shell-v88';"));
  assert.match(sw,/const cacheName='myverse-cloud-shell-v\d+';/);
  const {run}=fixture();
- assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v87 기준\)\]/);
+ assert.match(run('FULL_FORM_TEXT'),/\[MYVERSE 일괄 등록 전체 양식 \(v88 기준\)\]/);
 });
 
 /* ---------- v87: 모아보기에서 연 화면의 '← 모아보기' 한 번에 돌아가기 버튼 ---------- */
@@ -384,7 +384,10 @@ mv={canRender:()=>true,bindPhotos(){},badge:()=>'<button class=mv-sync id=mv-dot
  return {run,app,win,history};
 }
 
-test('v87: 모아보기에서 등록하러 갔다가 모아보기 보기로 돌아오면 읽던 위치가 그대로 복원된다 (진짜 viewState)',()=>{
+// v88: 이 픽스처의 setTimeout은 실행되지 않으므로 60ms 예약(allJumpToFocus) 전 상태를 본다 —
+// regGoAll 직후에는 viewState.after가 저장해 둔 모아보기 위치가 먼저 복원되고(850), 60ms 뒤 v88 점프가
+// 방금 등록한 카드로 옮긴다(v88-reg-jump-card.test.cjs의 진짜 viewState 통합 테스트에서 확인).
+test('v87/v88: 모아보기 보기 직후에는 저장해 둔 모아보기 위치가 먼저 복원되고, 60ms 예약 전에는 맨 위로 튀지 않는다 (진짜 viewState)',()=>{
  const f=scrollFixture();
  f.run("ui.tab='all';ui.view=null;render()");
  f.win.scrollY=850;
@@ -398,7 +401,8 @@ test('v87: 모아보기에서 등록하러 갔다가 모아보기 보기로 돌�
  f.run('regGoAll()');
  assert.equal(f.run('ui.tab'),'all');
  assert.equal(f.run('ui.view'),null);
- assert.equal(f.win.scrollY,850,'등록하러 떠나기 전 읽던 모아보기 위치로 돌아온다 — 맨 위가 아니다');
+ assert.equal(f.run('ui.allJumpPending'),true,'v88: 60ms 뒤 새 카드로 옮기는 예약이 걸린다');
+ assert.equal(f.win.scrollY,850,'예약 전에는 등록하러 떠나기 전 읽던 모아보기 위치로 복원된다 — 맨 위가 아니다');
  assert.ok(f.app.innerHTML.includes('첫 글'),'방금 등록한 글이 모아보기에 보인다');
  assert.equal(f.app.innerHTML.includes('hbtn-allback'),false);
  // 한 번 더 그려도(이미지 로딩 보정 등) 그 위치를 지킨다
