@@ -674,6 +674,32 @@ main.bk-detail~button.fab{display:none}
 .xunp{display:inline-flex;align-items:center;gap:2px;margin-left:4px;padding:1px 6px 1px 4px;border:1px solid var(--ln);border-radius:999px;color:var(--mut);font-size:10.5px;font-weight:600;line-height:1.5;vertical-align:1px;white-space:nowrap}
 .ov2.ea-sheet{background:var(--bg);isolation:isolate}
 label.tog:has(>#e_prot),label.tog:has(>#n_prot){display:none}
+/* ---------- v80: 모아보기 (전체 게시물 등록순) ---------- */
+.all-ctl{display:flex;align-items:center;gap:8px;padding:8px 16px 0}
+.all-seg{display:inline-flex;flex:none;background:var(--sub);border-radius:12px;padding:2px;gap:2px}
+.all-seg button{border:0;border-radius:10px;background:none;padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--mut);white-space:nowrap;line-height:1.1}
+.all-seg button.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.14);font-weight:700}
+.all-count{flex:none;font-size:12.5px;font-weight:600;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.all-chips{padding:8px 16px 10px;border-bottom:1px solid var(--ln)}
+.all-list{padding-bottom:28px}
+.all-card{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:var(--bg);color:var(--fg);padding:12px 16px;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.all-card:active{background:var(--sub)}
+.all-head{display:flex;align-items:center;gap:6px;min-width:0}
+.all-no{flex:none;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);background:var(--sub);border-radius:6px;padding:4px 6px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.all-pf{flex:none;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px 3px 6px;color:#fff;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.all-pf svg{display:block;flex:none}
+.all-pf b{font-weight:700}
+.all-author{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--mut);font-weight:600}
+.all-date{margin-left:auto;flex:none;font-size:11px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.all-title{margin-top:7px;font-size:15px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.all-txline{display:flex;align-items:baseline;gap:10px}
+.all-txline>span{flex:1;min-width:0}
+.all-amt{flex:none;font-size:15px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.all-amt.all-in{color:#00a36c}
+.all-amt.all-out{color:#f04452}
+.all-ex{margin-top:4px;font-size:13.5px;line-height:1.45;opacity:.88;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.all-foot{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:11.5px;color:var(--mut);font-weight:600}
+.all-empty{padding:54px 16px;text-align:center;color:var(--mut);font-size:14px}
 </style></head><body><div id="app"></div>
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -682,7 +708,7 @@ const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'
 const n=x=>(+x||0).toLocaleString(),uid=()=>Math.random().toString(36).slice(2,9);
 const CL=[['루나 래빗츠','LUNA RABBITS','🐰','#D68FA5','#f3c6d4'],['루멘 폭시스','LUMEN FOXES','🦊','#E87932','#fbb68a'],['오로라 스태그스','AURORA STAGS','🦌','#164C43','#6bc2b3'],['버텍스 팬서스','VERTEX PANTHERS','🐈‍⬛','#292B32','#9aa0a6'],['제니스 이글스','ZENITH EAGLES','🦅','#679FCB','#b3d4ee'],['마린 돌핀스','MARINE DOLPHINS','🐬','#7868B2','#bdb2e6'],['아렌 베어스','AREN BEARS','🧸','#131230','#7C85B8']];
 const mkClubs=()=>CL.map(c=>({name:c[0],en:c[1],short:c[0].split(' ')[0],emoji:c[2],color:c[3],sub:c[4]}));
-let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:''};
+let S,ui={tab:'home',view:null,cf:'all',sort:'new',q:'',story:null,pv:null,msg:'',arm:'',ur:0,uo:'',epSort:'desc',epDraft:null,epPicker:false,epQ:'',epPreview:false,epStyle:'chat',dmNew:0,dmDel:0,dmP1:'',dmP2:'',dmDraft:'',dmMsg:'',dmEd:null,igc:null,hws:false,bkAc:null,bkTx:null,bkPaste:false,bkFlash:'',bkMsg:'',wr:null,wrMsg:'',wrDone:'',allSort:'asc',allPlat:'all'};
 const W=()=>S.worlds.find(w=>w.id==S.cur),postNow=()=>Date.now();
 let mem=null;
 const IMG=Object.create(null);
@@ -2313,10 +2339,10 @@ function reg(w,blocks,base,label,commentsRead=false,cmAuthor=null){
    const b=bankEnsure(w);
    for(const a of p.accounts||[]){
     let acc=b.accounts.find(x=>String(x.name||'').trim()===a.name);
-    if(!acc){acc={id:uid(),name:a.name,owner:a.owner||'',bank:a.bank||'',number:a.number||'',baseBalance:+a.baseBalance||0,color:a.color||BANK_COLORS[b.accounts.length%BANK_COLORS.length],createdAt:Date.now(),createdBy:up.id};if(a.shared||(a.members||[]).length>=2)acc.shared=true;if((a.members||[]).length)acc.members=a.members.slice();b.accounts.push(acc);(up.bankNewAccs||(up.bankNewAccs=[])).push(acc.id)}
+    if(!acc){acc={id:uid(),name:a.name,owner:a.owner||'',bank:a.bank||'',number:a.number||'',baseBalance:+a.baseBalance||0,color:a.color||BANK_COLORS[b.accounts.length%BANK_COLORS.length],createdAt:Date.now(),createdBy:up.id,seq:nextRegSeq(w)};if(a.shared||(a.members||[]).length>=2)acc.shared=true;if((a.members||[]).length)acc.members=a.members.slice();b.accounts.push(acc);(up.bankNewAccs||(up.bankNewAccs=[])).push(acc.id)}
     else{if(a.shared)acc.shared=true;if((a.members||[]).length){const merged=bkMembers(acc);for(const m of a.members)if(!merged.includes(m))merged.push(m);if(merged.length){acc.members=merged;if(merged.length>=2)acc.shared=true}}}
     up.ids.push(acc.id);
-    for(const t of a.txns||[]){const tx={id:uid(),accountId:acc.id,amount:+t.amount||0,title:t.title||'거래',memo:t.memo||'',cat:t.cat||'',time:t.time,createdAt:Date.now(),addedBy:up.id};if(t.by)tx.by=t.by;b.txns.push(tx);(up.bankTxns||(up.bankTxns=[])).push(tx.id)}
+    for(const t of a.txns||[]){const tx={id:uid(),accountId:acc.id,amount:+t.amount||0,title:t.title||'거래',memo:t.memo||'',cat:t.cat||'',time:t.time,createdAt:Date.now(),addedBy:up.id,seq:nextRegSeq(w)};if(t.by)tx.by=t.by;b.txns.push(tx);(up.bankTxns||(up.bankTxns=[])).push(tx.id)}
    }
    continue;
   }
@@ -3582,7 +3608,7 @@ async function copyUp(id,btn){
  try{const pre=btn?.closest('.up-body')?.querySelector('pre');if(pre){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}}catch(e){}
  if(btn){btn.textContent='복사 실패';setTimeout(()=>{if(btn.isConnected)btn.textContent='복사'},1500)}
 }
-const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v79 기준)]
+const FULL_FORM_TEXT=`[MYVERSE 일괄 등록 전체 양식 (v80 기준)]
 
 ■ 공통 규칙
 - 여러 게시물을 한 번에 넣을 때는 사이를 --- 로 구분 (이야기 EP 안의 --- 는 장면 구분선으로 유지)
@@ -4709,6 +4735,7 @@ function epPasted(){
 }
 /* ---------- v73: 폰 홈화면 · 미니멀 홈 바 ---------- */
 const HOME_APPS=[
+ {k:'all',label:'모아보기',bg:'linear-gradient(145deg,#F8B84E,#E08A00)'},
  {k:'ig',label:'인스타',bg:'linear-gradient(140deg,#F9B45B,#E85D8B 55%,#8A5CF6)'},
  {k:'x',label:'X',bg:'linear-gradient(145deg,#2A2E35,#0B0D10)'},
  {k:'cm',label:'커뮤니티',bg:'linear-gradient(145deg,#2FBF8F,#0E8A63)'},
@@ -4721,6 +4748,7 @@ const HOME_APPS=[
 ];
 const HOME_DOCK=['ig','cm','x','bank','ad'];
 const HOME_GLYPH={
+ all:'<path d="M12 3.5 20.6 7.8 12 12.1 3.4 7.8z"/><path d="M3.4 12.1 12 16.4l8.6-4.3"/><path d="M3.4 16.4 12 20.7l8.6-4.3"/>',
  ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.05" fill="#fff" stroke="none"/>',
  x:'<path fill="#fff" stroke="none" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>',
  cm:'<path d="M4 5.5h11.5A2.5 2.5 0 0 1 18 8v4.5a2.5 2.5 0 0 1-2.5 2.5H9.2L5 18.2v-3.4A2.5 2.5 0 0 1 2.5 12V8A2.5 2.5 0 0 1 5 5.5z"/><path d="M18.3 9.5h.7A2.5 2.5 0 0 1 21.5 12v3.5a2.5 2.5 0 0 1-2.2 2.48V20.5l-3.2-2.5h-3.4"/>',
@@ -4776,6 +4804,165 @@ function homeWorldSheet(w){
  <div class="row hmw-actions"><button type=button onclick="worldRenameCancel()">취소</button><button type=submit class=p>저장</button></div></form></div></div>`;
  return `<div class="hmwsheet" role=dialog aria-modal=true aria-label="세계관 전환" onclick="if(event.target===this){homeWorldClose()}"><div class="hmw-cardbox"><div class="hmw-grab"></div><h2>세계관</h2>${ui.wrDone?`<div class="hmw-note" role=status>이름을 ‘${esc(ui.wrDone)}’(으)로 바꿨어요</div>`:''}${S.worlds.map(x=>`<div class="hmw-row${x.id===S.cur?' on':''}"><button class="hmw-opt" type=button onclick="homeSetWorld('${eventString(x.id)}')"><span class="hmw-name">${esc(x.name)}</span>${x.id===S.cur?`<span class="ck">${I('chev',16)}</span>`:''}</button><button class="hmw-pen" type=button aria-label="${esc(x.name)} 이름 수정" title="이름 수정" onclick="worldRenameStart('${eventString(x.id)}','home')">${I('pen',17)}</button></div>`).join('')}<div class="row" style="margin-top:8px"><button type=button onclick="homeOpen('ad')">관리에서 새 세계관 만들기</button><button type=button onclick="homeWorldClose()">닫기</button></div></div></div>`}
 function homeBarHtml(){return `<nav><div class="homebar"><button class="hbtn" type=button aria-label="홈으로" onclick="ui.msBack=null;ui.epBack=null;goHome()">${I('home',19)}<span>홈</span></button></div></nav>`}
+/* ---------- v80: 모아보기 (인스타·커뮤니티·X·인스스·유튜브·M스포츠·은행을 등록한 차례 한 줄로) ---------- */
+// 새 게시물·은행 항목은 w.seq 다음 번호(seq)를 받아 등록한 차례를 남긴다. 게시물은 reg()가 이미 p.seq를 매기고,
+// 은행 통장·거래도 같은 번호를 매겨 한 줄에서 섞여도 차례가 정확하다. 이미 있던 게시물은 w.posts 배열 차례가 곧 등록한 차례다.
+function nextRegSeq(w){
+ let max=+w.seq||0;
+ for(const p of w.posts||[])if(+p.seq>max)max=+p.seq;
+ const b=w.bank;
+ if(b){for(const a of b.accounts||[])if(+a.seq>max)max=+a.seq;for(const t of b.txns||[])if(+t.seq>max)max=+t.seq}
+ return w.seq=max+1;
+}
+const ALL_FILTERS=[['all','전체'],['ig','인스타'],['igs','인스스'],['cm','커뮤니티'],['eta','에타'],['x','X'],['yt','유튜브'],['ms','M스포츠'],['bank','은행']];
+const ALL_PF={
+ ig:{name:'Instagram',glyph:'ig',bg:'linear-gradient(140deg,#F9B45B,#E85D8B 55%,#8A5CF6)'},
+ igs:{name:'인스스',glyph:'ig',bg:'linear-gradient(140deg,#F9B45B,#E85D8B 55%,#8A5CF6)'},
+ cm:{name:'커뮤니티',glyph:'cm',bg:'linear-gradient(145deg,#2FBF8F,#0E8A63)'},
+ eta:{name:'에타',glyph:null,bg:'linear-gradient(145deg,#F05242,#C62917)'},
+ x:{name:'X',glyph:null,bg:'linear-gradient(145deg,#2A2E35,#0B0D10)'},
+ yt:{name:'YouTube',glyph:'yt',bg:'linear-gradient(145deg,#FF5A4E,#E0281E)'},
+ ytc:{name:'YouTube',glyph:'yt',bg:'linear-gradient(145deg,#FF5A4E,#E0281E)'},
+ ms:{name:'M스포츠',glyph:'ms',bg:'linear-gradient(145deg,#0E8F74,#075342)'},
+ bank:{name:'은행',glyph:'bank',bg:'linear-gradient(145deg,#4B9BFF,#1F6BF0)'}
+};
+const allNum=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+const allDay=t=>{if(t==null||!Number.isFinite(+t))return '';const d=new Date(+t);return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`};
+const allDayTime=t=>{if(t==null||!Number.isFinite(+t))return '';const d=new Date(+t);return `${allDay(t)} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const allPlain=s=>String(s||'').replace(/\{\{(?:cm|eta|igs|ig|ytc|yt|ms|dm|x):[^{}\s]+\}\}/g,' ').replace(/\[(?:이미지|영상|동영상|비디오|사진)\s*\d+\s*:[^\]]*\]/g,' ').replace(/\*\*/g,' ').replace(/\s+/g,' ').trim();
+const allCut=(s,n=110)=>{const t=allPlain(s);return t.length>n?t.slice(0,n).trimEnd()+'…':t};
+// 한 줄에 섞어 보여 줄 전체 항목: 게시물(w.posts) + 은행 통장·거래(w.bank).
+// 차례: 게시물끼리는 w.posts 배열 차례 그대로(우주 안 날짜 p.time으로 다시 정렬하지 않는다).
+// 게시물과 은행이 섞일 때는 등록한 실제 시각(업로드 시각·createdAt) → 같으면 등록 번호(seq) → 통장·거래 차례.
+function allFeedItems(w){
+ if(!w)return [];
+ const ups=new Map();for(const u of w.uploads||[])if(u&&u.id)ups.set(u.id,u);
+ const upTime=id=>{const u=id?ups.get(id):null;return u&&typeof u.time==='number'&&Number.isFinite(u.time)?u.time:null};
+ const list=[];
+ (w.posts||[]).forEach((p,i)=>{if(!p||!p.platform)return;list.push({kind:'post',id:p.id,p,idx:i,t:upTime(p.upl),seq:allNum(p.seq),rank:0})});
+ const b=bankData(w);
+ if(b){
+  for(let i=0;i<(b.accounts||[]).length;i++){const a=b.accounts[i];if(!a)continue;list.push({kind:'bankacc',id:a.id,a,idx:i,t:upTime(a.createdBy)??allNum(a.createdAt),seq:allNum(a.seq),rank:1})}
+  for(let i=0;i<(b.txns||[]).length;i++){const t=b.txns[i];if(!t)continue;list.push({kind:'banktx',id:t.id,tx:t,idx:i,t:upTime(t.addedBy)??allNum(t.createdAt),seq:allNum(t.seq),rank:2})}
+ }
+ list.sort(allFeedCmp);
+ return list;
+}
+function allFeedCmp(a,b){
+ if(a.kind==='post'&&b.kind==='post')return a.idx-b.idx;
+ const at=a.t==null?Infinity:a.t,bt=b.t==null?Infinity:b.t;
+ if(at!==bt){
+  // 한쪽만 등록 시각을 모를 때(예: 관리 화면에서 바로 쓴 기사)는 등록 번호(seq)로 견준다.
+  if((a.t==null||b.t==null)&&a.seq!=null&&b.seq!=null&&a.seq!==b.seq)return a.seq-b.seq;
+  return at-bt;
+ }
+ if(a.seq!=null&&b.seq!=null&&a.seq!==b.seq)return a.seq-b.seq;
+ if(a.kind!==b.kind)return a.rank-b.rank;
+ return a.idx-b.idx;
+}
+function allFeedMatch(it,chip){
+ if(chip==='all')return true;
+ if(it.kind!=='post')return chip==='bank';
+ const pl=it.p.platform;
+ if(chip==='bank')return false;
+ if(chip==='yt')return pl==='yt'||pl==='ytc';
+ return pl===chip;
+}
+function allPostBits(w,p){
+ const pl=p.platform,imgs=p.imgs||[],cmts=p.comments||[],foot=[];
+ let who='',title='',ex='';
+ const date=allDay(p.time);
+ const addImg=()=>{if(imgs.length)foot.push(`사진 ${imgs.length}장`)};
+ if(pl==='ig'){
+  who='@'+(p.author||'');ex=allCut(p.body)||allCut(imgs.map(s=>s.desc).filter(Boolean).join(' · '));addImg();
+  if(+p.likes)foot.push(`좋아요 ${n(p.likes)}`);if(cmts.length)foot.push(`댓글 ${cmts.length}`);
+ }else if(pl==='igs'){
+  who='@'+(p.author||'');
+  const v=igMumuView(p),mm=v.mumu;let s=allCut(v.body);
+  if(mm){const q=allPlain(mm.question),an=allPlain(mm.answer),mt=allPlain(mm.title);const m=mm.kind==='answer'?('Q. '+(q||'질문')+(an?' · A. '+an:'')):('[무물] '+(mt||MUMU_TITLE));s=allCut(s?m+' · '+s:m)}
+  ex=s;addImg();if(p.cf)foot.push('친한 친구');if(p.protected)foot.push('비계');
+ }else if(pl==='x'){
+  who='@'+(p.author||'');ex=allCut(p.body);addImg();
+  if(+p.likes)foot.push(`좋아요 ${n(p.likes)}`);if(+p.rt)foot.push(`리트윗 ${n(p.rt)}`);if(cmts.length)foot.push(`댓글 ${cmts.length}`);if(+p.views)foot.push(`조회 ${n(p.views)}`);
+ }else if(pl==='cm'){
+  who=p.author||'익명';title=p.title||'';ex=allCut(p.body);addImg();
+  if(lk(w,p))foot.push(`추천 ${n(lk(w,p))}`);if(cmts.length)foot.push(`댓글 ${cmts.length}`);if(+p.views)foot.push(`조회 ${n(p.views)}`);if(p.club)foot.push(p.club);
+ }else if(pl==='eta'){
+  who=p.author||'익명';title=p.title||'';ex=allCut(p.body);addImg();foot.push(etaBoard(p));
+  if(etaLikes(w,p))foot.push(`공감 ${n(etaLikes(w,p))}`);if(cmts.length)foot.push(`댓글 ${cmts.length}`);
+ }else if(pl==='yt'){
+  who=chById(w,p.ch).name||p.chn||'';title=p.title||'';ex=allCut(p.body);
+  if(+p.views)foot.push(`조회 ${n(p.views)}`);if(+p.likes)foot.push(`좋아요 ${n(p.likes)}`);if(cmts.length)foot.push(`댓글 ${cmts.length}`);
+ }else if(pl==='ytc'){
+  who=chById(w,p.ch).name||p.chn||'';ex=allCut(p.body);
+  if(+p.likes)foot.push(`좋아요 ${n(p.likes)}`);if(cmts.length)foot.push(`댓글 ${cmts.length}`);if(p.poll)foot.push('투표');
+ }else if(pl==='ms'){
+  who=[p.outlet,p.author].filter(Boolean).join(' · ');title=p.title||'';ex=allCut(p.body);addImg();
+  if(+p.views)foot.push(`조회 ${n(p.views)}`);if(cmts.length)foot.push(`댓글 ${cmts.length}`);
+ }else{who=p.author||'';ex=allCut(p.body)}
+ return {who,title,ex,date,foot};
+}
+function allCard(w,it,no){
+ if(it.kind!=='post')return allBankCard(w,it,no);
+ const p=it.p,pl=p.platform,meta=ALL_PF[pl]||{name:pl,glyph:'x',bg:'#6b7280'},bits=allPostBits(w,p);
+ return `<button type="button" class="all-card" data-all="${esc(pl)}" data-all-post="${esc(p.id)}" data-scroll-key="all:${esc(p.id)}" onclick="allOpen('post','${eventString(p.id)}')">`+
+  `<div class="all-head"><span class="all-no">#${no}</span><span class="all-pf" style="background:${meta.bg}">${meta.glyph?homeGlyph(meta.glyph,11):''}<b>${esc(meta.name)}</b></span><span class="all-author">${esc(bits.who)}</span>${bits.date?`<span class="all-date">${esc(bits.date)}</span>`:''}</div>`+
+  (bits.title?`<div class="all-title">${esc(bits.title)}</div>`:'')+
+  (bits.ex?`<div class="all-ex">${esc(bits.ex)}</div>`:'')+
+  (bits.foot.length?`<div class="all-foot">${bits.foot.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')+
+ `</button>`;
+}
+function allBankCard(w,it,no){
+ const pf=ALL_PF.bank;
+ if(it.kind==='bankacc'){
+  const a=it.a,bal=bankBalance(w,a),mem=bkMembers(a),sub=[a.bank,a.owner,a.number].filter(Boolean).join(' · ');
+  return `<button type="button" class="all-card all-bank" data-all="bank" data-all-bankacc="${esc(a.id)}" data-scroll-key="all:ba:${esc(a.id)}" onclick="allOpen('bank','${eventString(a.id)}')">`+
+   `<div class="all-head"><span class="all-no">#${no}</span><span class="all-pf" style="background:${pf.bg}">${homeGlyph(pf.glyph,11)}<b>${pf.name}</b></span><span class="all-author">${esc(sub||'통장')}</span></div>`+
+   `<div class="all-title all-txline"><span>${esc(a.name||'통장')}</span><b class="all-amt">${n(bal)}원</b></div>`+
+   `<div class="all-foot"><span>통장 잔액</span>${bkIsShared(a)?'<span>공유 통장</span>':''}${mem.length?`<span>멤버 ${esc(mem.join(' · '))}</span>`:''}</div>`+
+  `</button>`;
+ }
+ const t=it.tx,acc=bankAccs(w).find(x=>x.id===t.accountId),amount=+t.amount||0,dep=amount>=0,amt=Math.abs(amount);
+ const extra=[t.by?bkByLabel(t,dep):'',t.cat,bkIsShared(acc)?'공유 통장':''].filter(Boolean);
+ return `<button type="button" class="all-card all-bank" data-all="bank" data-all-banktx="${esc(t.id)}" data-scroll-key="all:bt:${esc(t.id)}" onclick="allOpen('bank','${eventString(t.accountId)}')">`+
+  `<div class="all-head"><span class="all-no">#${no}</span><span class="all-pf" style="background:${pf.bg}">${homeGlyph(pf.glyph,11)}<b>${pf.name}</b></span><span class="all-author">${esc(acc?acc.name:'통장')}</span>${t.time!=null?`<span class="all-date">${esc(allDayTime(t.time))}</span>`:''}</div>`+
+  `<div class="all-title all-txline"><span>${esc(t.title||'거래')}</span><b class="all-amt ${dep?'all-in':'all-out'}">${dep?'+':'-'}${n(amt)}원</b></div>`+
+  (t.memo?`<div class="all-ex">${esc(allCut(t.memo,90))}</div>`:'')+
+  (extra.length?`<div class="all-foot">${extra.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')+
+ `</button>`;
+}
+function allView(w){
+ const all=allFeedItems(w),chip=ALL_FILTERS.some(f=>f[0]===ui.allPlat)?ui.allPlat:'all',rev=ui.allSort==='desc';
+ const picked=all.map((it,i)=>({it,no:i+1})).filter(x=>allFeedMatch(x.it,chip));
+ const rows=rev?picked.slice().reverse():picked;
+ let h=`<div class=top><span class=g>모아보기</span><span class=all-count>총 ${n(all.length)}개</span></div>`;
+ h+=`<div class=all-ctl><div class=all-seg role=group aria-label="정렬">`
+  +`<button type=button class="${rev?'':'on'}" aria-pressed="${!rev}" onclick="ui.allSort='asc';render()">등록한 순서 1→N</button>`
+  +`<button type=button class="${rev?'on':''}" aria-pressed="${rev}" onclick="ui.allSort='desc';render()">최근 등록순 N→1</button>`
+  +`</div></div>`;
+ h+=`<div class="chips all-chips" role=group aria-label="플랫폼">`+ALL_FILTERS.map(([k,l])=>`<button type=button class="${chip===k?'on':''}" aria-pressed="${chip===k}" data-chip="${k}" onclick="ui.allPlat='${k}';render()">${l}</button>`).join('')+`</div>`;
+ if(!rows.length)return h+`<div class=all-empty>${all.length?'이 플랫폼에 등록된 게시물이 없어요.':'아직 등록된 게시물이 없어요.'}</div>`;
+ return h+`<main class=all-list>`+rows.map(r=>allCard(w,r.it,r.no)).join('')+`</main>`;
+}
+// 모아보기 카드 → 그 글이 있는 원래 앱 화면으로 바로 간다. 은행 카드는 그 통장 상세로.
+function allOpen(kind,id){
+ const w=W();
+ if(kind==='bank'){
+  if(!bankAccs(w).some(a=>a.id===id))return;
+  ui.tab='bank';ui.view={t:'bankacc',id};ui.edit=false;ui.arm='';ui.story=null;ui.msBack=null;ui.epBack=null;render();return;
+ }
+ const p=FP(id);if(!p)return;
+ const pl=p.platform;
+ ui.msBack=null;ui.epBack=null;ui.story=null;ui.sc=0;ui.lkl=null;ui.ex=null;ui.arm='';ui.edit=false;ui.dx=null;
+ if(pl==='igs'){epGoIgs(p.id);return}
+ if(pl==='cm'){ui.tab='cm';openCmPost(p.id);return}
+ if(pl==='eta'){ui.tab='eta';openEtaPost(p.id);return}
+ if(pl==='ig'){ui.tab='ig';ui.view={t:'igpost',id:p.id};render();return}
+ if(pl==='x'){ui.tab='x';ui.view={t:'post',id:p.id};render();return}
+ if(pl==='yt'){ui.tab='yt';ui.view={t:'vid',id:p.id};render();return}
+ if(pl==='ytc'){ui.tab='yt';ui.view={t:'ytc',id:p.id};render();return}
+ if(pl==='ms'){msOpen(p.id);return}
+}
 /* ---------- v73: 가상 은행 (bank) ---------- */
 const BANK_COLORS=['#3182f6','#00b887','#7c5cff','#f04452','#ff8a00','#00a8c6'];
 /* v74: 공유통장(커플·모임통장) — 통장의 선택 필드 shared·members와 거래의 선택 필드 by. 없는 예전 데이터와 100% 호환. */
@@ -4833,7 +5020,7 @@ function bkAccSave(){
  const sharedEl=el('bk_a_shared'),members=bkMemberList(gv('bk_a_members')),shared=!!(sharedEl&&sharedEl.checked)||members.length>=2;
  const a=st.id?b.accounts.find(x=>x.id===st.id):null;
  if(a){Object.assign(a,fields);if(shared||members.length){a.shared=shared;if(members.length)a.members=members;else delete a.members}else{delete a.shared;delete a.members}}
- else{const acc=Object.assign({id:uid(),createdAt:Date.now()},fields);if(shared||members.length){acc.shared=shared;if(members.length)acc.members=members}b.accounts.push(acc)}
+ else{const acc=Object.assign({id:uid(),createdAt:Date.now(),seq:nextRegSeq(w)},fields);if(shared||members.length){acc.shared=shared;if(members.length)acc.members=members}b.accounts.push(acc)}
  ui.bkAc=null;ui.bkMsg='';save();render();
 }
 function bkAccDel(id,fromForm){
@@ -4867,7 +5054,7 @@ function bkTxSave(){
  const by=gv('bk_t_by');if(by)fields.by=by;
  const tx=st.id?b.txns.find(x=>x.id===st.id):null;
  if(tx){Object.assign(tx,fields);if(!by)delete tx.by}
- else b.txns.push(Object.assign({id:uid(),createdAt:Date.now()},fields));
+ else b.txns.push(Object.assign({id:uid(),createdAt:Date.now(),seq:nextRegSeq(w)},fields));
  ui.bkTx=null;ui.bkMsg='';save();render();
 }
 function bkTxDel(id,fromForm){
@@ -5085,10 +5272,11 @@ function navHtml(){
 }
 function fabHtml(){
  if(ui.tab=='home')return '';
+ if(ui.tab=='all')return '';
  if(ui.tab=='bank')return `<button class="fab f2" type=button aria-label="새 거래" onclick="bankFabPlus()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" type=button aria-label="편집" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button>`;
  return `<button class="fab f2" onclick="if(ui.tab=='story'){epNew();return}if(ui.tab=='ms'){msStart();return}if(ui.tab=='yt')ui.yp={k:'vid'};else ui.np={pl:['cm','x','eta'].includes(ui.tab)?ui.tab:'ig'};render()">${I('plus',20)}</button><button class="fab${ui.edit?' on':''}" onclick="ui.edit=!ui.edit;render()">${I('pen',20)}</button>`;
 }
-function render(){if(!window.mv?.canRender())return;const overlays=viewState.before(),w=W();cmIdentity.prepare(w);let v=ui.tab=='home'?homeView(w):ui.tab=='bank'?bankView(w):ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='eta'?etaView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):ui.tab=='story'?storyView(w):adminView(w);
+function render(){if(!window.mv?.canRender())return;const overlays=viewState.before(),w=W();cmIdentity.prepare(w);let v=ui.tab=='home'?homeView(w):ui.tab=='bank'?bankView(w):ui.tab=='ig'?igView(w):ui.tab=='x'?xView(w):ui.tab=='cm'?cmView(w):ui.tab=='eta'?etaView(w):ui.tab=='yt'?ytView(w):ui.tab=='ms'?msView(w):ui.tab=='story'?storyView(w):ui.tab=='all'?allView(w):adminView(w);
  const app=document.getElementById('app'),isHome=ui.tab=='home';
  app.innerHTML=v+(ui.story?storyOv(w):'')+(ui.bc?bcHtml(w):'')+(ui.ed?edHtml(w):'')+(ui.np?npHtml(w):'')+(ui.yp?ypHtml(w):'')+(ui.ech?chEdHtml(w):'')+(ui.lkl?lkHtml(w):'')+(ui.igc?igCollabSheet(w):'')+(ui.eda?eaHtml(w):'')+(ui.msDraft?msEditor(w):'')+(ui.msDirectory?msDirectory(w):'')+(ui.epDraft?epEditor(w):'')+(ui.epPicker?epPickerHtml(w):'')+(ui.dmNew?dmNewHtml(w):'')+(ui.dmEd?dmEdHtml(w):'')+(ui.hws?homeWorldSheet(w):'')+(ui.bkAc?bkAccFormHtml(w):'')+(ui.bkTx?bkTxFormHtml(w):'')+(ui.bkPaste?bkPasteHtml():'')+fabHtml()+`<input type=file id=fi accept="image/*" hidden>`+(isHome?homeDockHtml(w):homeBarHtml())+`${ui.tab=='ad'?`<div class=mv-dock>${mv.badge()}</div>`:''}`;
  if(app.classList){const dm=!!(ui.tab=='ig'&&ui.view&&ui.view.t=='dm');app.classList.toggle('dm-on',dm);app.classList.toggle('dm-thread',!!(dm&&ui.view.id));app.classList.toggle('hm-on',isHome)}

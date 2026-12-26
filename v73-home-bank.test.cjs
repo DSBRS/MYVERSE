@@ -50,20 +50,20 @@ function seedBank(run){
 }
 
 /* ---------- 1. 기본 진입 탭 · 홈 화면 ---------- */
-test('기본 탭은 home이고, 진입하면 9개 SVG 앱 아이콘·위젯·독·홈 바가 있는 폰 홈화면이 그려진다',()=>{
+test('기본 탭은 home이고, 진입하면 10개 SVG 앱 아이콘·위젯·독·홈 바가 있는 폰 홈화면이 그려진다',()=>{
  const {run,app}=fixture();
  assert.equal(run('ui.tab'),'home');
  run('render()');
  const h=app.innerHTML;
  assert.match(h,/<main class="hm">/);
  assert.ok(app.classList.contains('hm-on'));
- // 9개 앱 아이콘(인스타·X·커뮤니티·에타·유튜브·M스포츠·이야기·은행·관리)
- for(const k of ['ig','x','cm','eta','yt','ms','story','bank','ad'])assert.ok(h.includes(`class="hm-app" type=button data-app="${k}"`),k);
- assert.equal((h.match(/class="hm-app"/g)||[]).length,9);
+ // 10개 앱 아이콘(모아보기·인스타·X·커뮤니티·에타·유튜브·M스포츠·이야기·은행·관리) — v80에서 모아보기 추가
+ for(const k of ['all','ig','x','cm','eta','yt','ms','story','bank','ad'])assert.ok(h.includes(`class="hm-app" type=button data-app="${k}"`),k);
+ assert.equal((h.match(/class="hm-app"/g)||[]).length,10);
  const apps=h.match(/<button class="hm-app"[\s\S]*?<\/button>/g)||[];
- assert.equal(apps.length,9);
+ assert.equal(apps.length,10);
  for(const b of apps)assert.ok(b.includes('<svg'),'앱 아이콘은 인라인 SVG');
- for(const label of ['인스타','X','커뮤니티','에타','유튜브','M스포츠','이야기','은행','관리'])assert.ok(h.includes(`<span class="hm-lb">${label}</span>`),label);
+ for(const label of ['모아보기','인스타','X','커뮤니티','에타','유튜브','M스포츠','이야기','은행','관리'])assert.ok(h.includes(`<span class="hm-lb">${label}</span>`),label);
  // v74: 하단 독 5개(인스타·커뮤니티·X·은행·관리) — 사용자가 정한 순서 그대로
  assert.ok(h.includes('<nav><div class="hdock">'));
  const dock=h.match(/<div class="hdock">([\s\S]*?)<\/div><\/nav>/);
@@ -566,7 +566,7 @@ test('은행 앱의 일괄 등록 시트에서 붙여넣으면 통장·거래가
 test('전체 양식(v74)에 은행 안내와 16번 예시가 들어 있고, 16번 예시가 경고 없이 파싱된다',()=>{
  const {run}=fixture();
  const form=run('FULL_FORM_TEXT');
- assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v79 기준\)\]/);
+ assert.match(form,/\[MYVERSE 일괄 등록 전체 양식 \(v80 기준\)\]/);
  assert.ok(form.includes('은행(통장 놀이)'));
  assert.ok(form.includes('16) 은행 (통장 놀이)'));
  assert.ok(form.includes('통장: 생활비 통장 (루나뱅크 | 1002-123-456789)'));
@@ -584,7 +584,7 @@ test('전체 양식(v74)에 은행 안내와 16번 예시가 들어 있고, 16�
  const admin=run('adminView(W())');
  assert.ok(admin.includes('은행 (통장 놀이) 함께 붙여넣기'));
  // 서비스워커 캐시 버전
- assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v79';"));
+ assert.ok(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').includes("const cacheName='myverse-cloud-shell-v80';"));
 });
 
 /* ---------- 10. view-state 호환 ---------- */
